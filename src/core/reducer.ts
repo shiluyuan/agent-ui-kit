@@ -17,6 +17,10 @@ function identity(kind: string, runId: string | null, id: string) {
 }
 function entityId(e: AgentEvent): string {
   const d = e.data;
+  if ("changeId" in d) return d.changeId;
+  if ("terminalId" in d) return d.terminalId;
+  if ("nativeChildId" in d) return d.nativeChildId;
+  if ("clientRequestId" in d) return d.clientRequestId;
   if ("messageId" in d) return d.messageId;
   if ("requestId" in d) return d.requestId;
   if ("activityId" in d) return d.activityId;
@@ -53,6 +57,39 @@ function apply(
   entries: Map<string, Entry>,
 ) {
   const run = e.runId === null ? undefined : runs.get(e.runId);
+  if (e.type === "run.options") {
+    if (!e.runId) throw new ProtocolError("Missing run identity");
+    runs.set(e.runId, {
+      id: e.runId,
+      status: "running",
+      meta: {},
+      ...run,
+      options: { ...run?.options, ...e.data },
+    });
+    return;
+  }
+  if (e.type === "run.capabilities") {
+    if (!e.runId) throw new ProtocolError("Missing run identity");
+    runs.set(e.runId, {
+      id: e.runId,
+      status: "running",
+      meta: {},
+      ...run,
+      capabilities: e.data,
+    });
+    return;
+  }
+  if (e.type === "run.diagnostic") {
+    if (!e.runId) throw new ProtocolError("Missing Run");
+    runs.set(e.runId, {
+      id: e.runId,
+      status: "running",
+      meta: {},
+      ...run,
+      code: e.data.code,
+    });
+    return;
+  }
   if (e.type === "run.started" || e.type === "run.status") {
     if (!e.runId) throw new ProtocolError("Missing Run");
     const status = e.type === "run.started" ? "running" : e.data.status;
@@ -69,9 +106,13 @@ function apply(
     }
     runs.set(e.runId, {
       id: e.runId,
+      capabilities: run?.capabilities,
+      options: run?.options,
       status,
       meta: e.type === "run.started" ? e.data : (run?.meta ?? {}),
-      error: e.type === "run.status" ? e.data.error : undefined,
+      error:
+        e.type === "run.status" ? (e.data.error ?? run?.error) : run?.error,
+      code: e.type === "run.status" ? (e.data.code ?? run?.code) : run?.code,
     });
     if (isClosed(status)) settle(entries, e.runId);
     return;
@@ -100,10 +141,13 @@ function apply(
       "approval",
       "interaction",
       "activity",
+      "diff",
+      "terminal",
     ].includes(family)
   )
     throw new ProtocolError("New execution content after closure");
   switch (e.type) {
+    case "message.snapshot":
     case "message.delta":
     case "message.completed":
     case "reasoning.delta":
@@ -117,9 +161,13 @@ function apply(
       save({
         kind: family === "message" ? "message" : "reasoning",
         role,
-        text: complete ? e.data.text : (prev?.text ?? "") + e.data.text,
+        text:
+          complete || e.type === "message.snapshot"
+            ? e.data.text
+            : (prev?.text ?? "") + e.data.text,
         status: complete ? "complete" : "streaming",
-        parts: "parts" in e.data ? e.data.parts : undefined,
+        parts: "parts" in e.data ? e.data.parts : prev?.parts,
+        phase: "phase" in e.data ? e.data.phase : prev?.phase,
       });
       break;
     }
@@ -230,6 +278,7 @@ function apply(
       save({
         kind: "task",
         value: {
+          ...old.value,
           ...e.data,
           originRunId: old.value.originRunId,
           originMessageId: old.value.originMessageId,
@@ -244,6 +293,45 @@ function apply(
         canonical(old.value) !== canonical(e.data)
       )
         throw new ProtocolError("Artifact version conflict");
+      break;
+    case "diff.updated":
+      save({ kind: "diff", value: e.data });
+      break;
+    case "terminal.output": {
+      const previous =
+        old?.kind === "terminal" && e.data.mode === "delta"
+          ? old.value
+          : undefined;
+      const full = (previous?.text ?? "") + e.data.text;
+      let start = Math.max(0, full.length - 65536);
+      if (
+        start &&
+        full.charCodeAt(start) >= 0xdc00 &&
+        full.charCodeAt(start) <= 0xdfff
+      )
+        start++;
+      save({
+        kind: "terminal",
+        value: {
+          ...e.data,
+          mode: "snapshot",
+          text: full.slice(start),
+          truncated:
+            e.data.truncated || Boolean(previous?.truncated) || start > 0,
+        },
+      });
+      break;
+    }
+    case "input.receipt":
+      if (old?.kind === "input" && canonical(old.value) !== canonical(e.data))
+        throw new ProtocolError("Conflicting input receipt");
+      save({ kind: "input", value: e.data });
+      break;
+    case "delegation.observed":
+      save({
+        kind: "delegation",
+        value: { ...(old?.kind === "delegation" ? old.value : {}), ...e.data },
+      });
       break;
     case "usage.observed":
     case "extension.published": {
@@ -283,6 +371,8 @@ export function applyEvents(
       throw new ResyncRequired("Unseen historical event");
     apply(event, runs, entries);
     seen.set(event.id, digest);
+    if (state.seenLimit && seen.size > state.seenLimit)
+      seen.delete(seen.keys().next().value!);
     sequence = event.sequence;
   }
   return sequence === state.sequence

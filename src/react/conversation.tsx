@@ -1,5 +1,5 @@
 "use client";
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
@@ -10,6 +10,8 @@ import {
 } from "../core/index.js";
 import { useSettings, type Display } from "./theme.js";
 import { Approval, Interaction, type Controls } from "./interactive.js";
+import { conversationTimeline } from "./timeline.js";
+import { WorkspaceOutput } from "./workspace.js";
 import { useAction } from "./actions.js";
 
 const pretty = (v: unknown) =>
@@ -18,6 +20,8 @@ export interface ConversationProps extends Omit<Controls, "sessionId"> {
   state: ConversationState;
   connection?: Connection;
   display?: Partial<Display>;
+  /** Number of most recent timeline entries to render in each page. */
+  pageSize?: number;
   renderEntry?: (entry: Entry) => ReactNode | undefined;
   renderToolOutput?: (entry: Extract<Entry, { kind: "tool" }>) => ReactNode;
   renderResource?: (part: {
@@ -112,6 +116,34 @@ function Resource({
     </div>
   );
 }
+function TaskLink({ control, taskId }: { control: Controls; taskId: string }) {
+  const action = useAction(),
+    { labels } = useSettings();
+  if (!control.actions?.openTask || !control.capabilities?.openTask)
+    return null;
+  return (
+    <>
+      <button
+        type="button"
+        disabled={action.busy}
+        onClick={() =>
+          action.perform(
+            taskId,
+            () =>
+              control.actions!.openTask!({
+                sessionId: control.sessionId,
+                taskId,
+              }),
+            false,
+          )
+        }
+      >
+        {labels.openTask}
+      </button>
+      {action.error && <span role="alert">{action.error}</span>}
+    </>
+  );
+}
 function Row({
   e,
   p,
@@ -132,7 +164,7 @@ function Row({
   switch (e.kind) {
     case "message":
       return (
-        <article className={"auk-message auk-" + e.role}>
+        <article className={"auk-message auk-" + e.role} data-phase={e.phase}>
           <header>{labels[e.role]}</header>
           <Markdown
             remarkPlugins={[remarkGfm]}
@@ -204,6 +236,7 @@ function Row({
           <strong>{e.value.title}</strong>{" "}
           <small data-status={e.value.status}>{e.value.status}</small>
           {mode.tasks === "detailed" && <p>{e.value.summary}</p>}
+          <TaskLink control={control} taskId={e.id} />
         </section>
       );
     case "usage":
@@ -225,6 +258,25 @@ function Row({
           </dl>
         </details>
       );
+    case "diff":
+    case "terminal":
+      return <WorkspaceOutput entry={e} mode={mode} />;
+    case "input":
+      return mode.inputReceipts === "summary" ? (
+        <p className="auk-process">
+          {labels.inputReceipt} · {labels[e.value.state]}
+        </p>
+      ) : null;
+    case "delegation":
+      return mode.subagents === "hidden" ? null : (
+        <section className="auk-card">
+          <strong>{e.value.agentId ?? e.value.nativeChildId}</strong>{" "}
+          <small>{e.value.status ?? e.value.phase}</small>
+          {mode.subagents === "detailed" && e.value.summary && (
+            <p>{e.value.summary}</p>
+          )}
+        </section>
+      );
     case "extension":
       return e.value.fallback ? <p>{e.value.fallback}</p> : null;
   }
@@ -232,6 +284,24 @@ function Row({
 export function Conversation(p: ConversationProps) {
   const { display, labels } = useSettings(),
     mode = { ...display, ...p.display };
+  const [window, setWindow] = useState({
+    sessionId: p.state.sessionId,
+    extra: 0,
+  });
+  const page =
+    Number.isSafeInteger(p.pageSize) && p.pageSize! > 0
+      ? p.pageSize!
+      : Infinity;
+  const limit =
+    page + (window.sessionId === p.state.sessionId ? window.extra : 0);
+  const { standalone, anchors } = conversationTimeline(
+    p.state,
+    mode,
+    Boolean(p.renderEntry),
+  );
+  const failures = [...p.state.runs.values()].filter(
+    (r) => r.status === "failed" || r.status === "interrupted" || r.error,
+  );
   return (
     <section className="auk-conversation" aria-label={labels.input}>
       {p.connection && p.connection !== "connected" && (
@@ -239,25 +309,42 @@ export function Conversation(p: ConversationProps) {
           {p.connection === "connecting" ? labels.connecting : labels.offline}
         </p>
       )}
-      {!p.state.entries.size && <p>{labels.empty}</p>}
-      {[...p.state.entries.values()]
-        .filter(
-          (e) =>
-            mode.subagents !== "hidden" ||
-            !e.runId ||
-            !p.state.runs.get(e.runId)?.meta.parentRunId ||
-            e.kind === "task",
-        )
+      {!p.state.entries.size && !failures.length && <p>{labels.empty}</p>}
+      {standalone.length > limit && (
+        <button
+          type="button"
+          onClick={() =>
+            setWindow({ sessionId: p.state.sessionId, extra: limit })
+          }
+        >
+          {labels.earlier}
+        </button>
+      )}
+      {standalone
+        .slice(Math.max(0, standalone.length - limit))
+        .flatMap((e) => [
+          e,
+          ...(e.kind === "message"
+            ? (anchors.get(JSON.stringify([e.runId, e.id])) ?? [])
+            : []),
+        ])
         .map((e) => (
           <Row key={e.key} e={e} p={p} mode={mode} />
         ))}
-      {[...p.state.runs.values()]
-        .filter((r) => r.error)
-        .map((r) => (
-          <p role="alert" key={r.id}>
-            {r.error}
-          </p>
-        ))}
+      {failures.map((r) => (
+        <p role="alert" key={r.id} data-run-id={r.id}>
+          {r.error ??
+            (r.code === "claude.authentication_failed"
+              ? labels.authFailed
+              : r.code === "claude.rate_limit"
+                ? labels.rateLimited
+                : r.code === "runtime.deadline"
+                  ? labels.deadline
+                  : r.status === "interrupted"
+                    ? labels.interrupted
+                    : labels.failed)}
+        </p>
+      ))}
     </section>
   );
 }

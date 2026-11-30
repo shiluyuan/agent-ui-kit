@@ -6,10 +6,9 @@ import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
-import { isDeepStrictEqual } from "node:util";
 import { build } from "esbuild";
 import { chromium } from "playwright-core";
-import { projectKernelEvent } from "../dist/adapters/kernel.js";
+import { openJournal } from "../examples/sqlite-host.mjs";
 const kit = fileURLToPath(new URL("../", import.meta.url)),
   kernel = resolve(process.env.KERNEL_REPO ?? join(kit, "../agent-kernel"));
 const { createKernelClient } = await import(
@@ -21,50 +20,12 @@ const db = new DatabaseSync(join(tmp, "host.db")),
   streams = new Set();
 let worker, browser, server;
 try {
-  db.exec(
-    "CREATE TABLE facts (seq TEXT PRIMARY KEY, frame TEXT NOT NULL); CREATE TABLE ui (seq INTEGER PRIMARY KEY, frame TEXT NOT NULL)",
-  );
-  const put = (draft) => {
-    const i = db.prepare("select coalesce(max(seq),0)+1 as n from ui").get().n;
-    db.prepare("insert into ui values(?,?)").run(
-      i,
-      JSON.stringify({
-        ...draft,
-        id: "e-" + i,
-        sequence: i,
-        sessionId: "integration",
-        version: 1,
-        createdAt: new Date().toISOString(),
-      }),
-    );
-  };
-  const page = (after) => {
-    const events = db
-      .prepare("select frame from ui where seq>? order by seq")
-      .all(Number(after))
-      .map((row) => JSON.parse(row.frame));
-    return { events, nextCursor: String(events.at(-1)?.sequence ?? after) };
-  };
+  const journal = openJournal(db);
+  const put = (draft) => journal.publish("integration", draft);
+  const page = (after) => journal.readPage("integration", after);
   put({ runId: "r", type: "run.started", data: {} });
   function commitEvent(e) {
-    db.exec("BEGIN IMMEDIATE");
-    try {
-      const prev = db
-        .prepare("select frame from facts where seq=?")
-        .get(e.runtimeSequence);
-      if (prev) assert.ok(isDeepStrictEqual(JSON.parse(prev.frame), e));
-      else {
-        db.prepare("insert into facts values(?,?)").run(
-          e.runtimeSequence,
-          JSON.stringify(e),
-        );
-        for (const draft of projectKernelEvent(e)) put(draft);
-      }
-      db.exec("COMMIT");
-    } catch (err) {
-      db.exec("ROLLBACK");
-      throw err;
-    }
+    journal.commitFact(e);
     for (const stream of streams) stream.flush();
   }
   const cfg = live ? resolve(live) : join(tmp, "config.json");
@@ -155,10 +116,7 @@ try {
       res.setHeader("Content-Type", "application/json");
       if (url.pathname === "/page") return res.end(JSON.stringify(page(after)));
       if (url.pathname === "/snapshot") {
-        const p = page("0");
-        return res.end(
-          JSON.stringify({ events: p.events, cursor: p.nextCursor }),
-        );
+        return res.end(JSON.stringify(journal.snapshot("integration")));
       }
       if (
         url.pathname === "/decision" &&
@@ -222,8 +180,69 @@ try {
   assert.equal(end.data.outcome, "succeeded", String(end.data.reason));
   const answer = live ? "42" : "a=yes,b=no";
   await tab.getByText(answer, { exact: true }).waitFor();
+  if (!live) {
+    put({
+      runId: null,
+      type: "message.completed",
+      data: { messageId: "shared", role: "user", text: "Run two tasks" },
+    });
+    for (const taskId of ["A", "B"])
+      put({
+        runId: "r",
+        type: "task.linked",
+        data: {
+          taskId,
+          title: "Task " + taskId,
+          status: "queued",
+          revision: 1,
+          requestedRevision: 1,
+          appliedRevision: 0,
+          originRunId: "r",
+          originMessageId: "shared",
+        },
+      });
+    for (const [taskId, status] of [
+      ["A", "waiting_input"],
+      ["B", "cancelling"],
+    ])
+      put({
+        runId: null,
+        type: "task.updated",
+        data: { taskId, title: "Task " + taskId, status, revision: 2 },
+      });
+    const other = { ...end, executionId: "other", runId: "r2" };
+    commitEvent({
+      ...other,
+      runtimeSequence: "1",
+      type: "diagnostic",
+      data: {
+        code: "claude.authentication_failed",
+        severity: "error",
+        message: "operator-only",
+      },
+    });
+    commitEvent({
+      ...other,
+      runtimeSequence: "2",
+      type: "run.closed",
+      data: { outcome: "failed", cleanup: "confirmed" },
+    });
+    await tab
+      .getByRole("alert")
+      .filter({ hasText: "route permissions" })
+      .waitFor();
+  }
   await tab.reload();
   await tab.getByText(answer, { exact: true }).waitFor();
+  if (!live) {
+    await tab
+      .getByRole("alert")
+      .filter({ hasText: "route permissions" })
+      .waitFor();
+    await tab.getByText("waiting_input", { exact: true }).waitFor();
+    await tab.getByText("cancelling", { exact: true }).waitFor();
+    assert.equal(await tab.getByText("operator-only").count(), 0);
+  }
   assert.deepEqual(errors, []);
   console.log(
     "Passed " +

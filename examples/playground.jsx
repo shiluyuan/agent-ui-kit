@@ -5,10 +5,12 @@ import {
   Conversation,
   Composer,
   RunTree,
+  RunOptions,
   zhCN,
 } from "../dist/react/index.js";
 import { applyEvents, replayEvents } from "../dist/core/index.js";
 import initial from "../docs/examples/conversation.jsonl";
+import workspace from "../docs/examples/workspace.jsonl";
 import background from "../docs/examples/background.jsonl";
 import "../dist/styles.css";
 const rows = (s) =>
@@ -16,7 +18,12 @@ const rows = (s) =>
     .trim()
     .split("\n")
     .map((l) => JSON.parse(l));
+const workspaceState = replayEvents(
+  "workspace",
+  rows(workspace).filter((row) => row.runId === "one"),
+);
 function Demo() {
+  const [mode, setMode] = useState("review");
   const [dark, theme] = useState(false),
     [large, size] = useState(false),
     [details, tools] = useState(true);
@@ -47,11 +54,23 @@ function Demo() {
         status: optionId === "deny" ? "denied" : "succeeded",
       });
     },
-    send({ text }) {
+    pickAttachments() {
+      return [{ resourceId: "docs/selection-1", label: "README 选区" }];
+    },
+    send({ text, attachments }) {
       append("message.completed", {
         messageId: crypto.randomUUID(),
         role: "user",
         text,
+        ...(attachments?.length
+          ? {
+              parts: attachments.map((a) => ({
+                kind: "attachment",
+                resourceId: a.resourceId,
+                label: a.label,
+              })),
+            }
+          : {}),
       });
     },
   };
@@ -105,14 +124,31 @@ function Demo() {
         <Composer
           sessionId={state.sessionId}
           actions={actions}
-          capabilities={{ send: true }}
+          capabilities={{ send: true, pickAttachments: true }}
         />
       </AgentUI>
+      <details className="secondary">
+        <summary>工作区审阅</summary>
+        <AgentUI
+          labels={zhCN}
+          display={{ diffs: "detailed", terminal: "detailed" }}
+        >
+          <RunOptions
+            options={workspaceState.runs.get("one").options}
+            modeId={mode}
+            onModeChange={setMode}
+          />
+          <Conversation state={workspaceState} />
+        </AgentUI>
+      </details>
       <details className="secondary">
         <summary>后台任务与子 Agent</summary>
         <AgentUI labels={zhCN}>
           <RunTree state={replayEvents("s-work", rows(background))} />
-          <Conversation state={replayEvents("s-work", rows(background))} />
+          <Conversation
+            pageSize={2}
+            state={replayEvents("s-work", rows(background))}
+          />
         </AgentUI>
       </details>
     </main>

@@ -26,11 +26,30 @@ try {
   assert.equal(await root.locator(".auk-process").count(), 0);
   await page.getByRole("button", { name: "允许一次" }).click();
   assert.equal(await page.getByRole("button", { name: "允许一次" }).count(), 0);
+  const attach = page.getByRole("button", { name: "添加上下文" });
+  await attach.click();
+  const remove = page.getByRole("button", { name: /README 选区/ });
+  await remove.click();
+  assert.equal(await remove.count(), 0);
+  await attach.click();
   await page.getByRole("textbox", { name: "消息" }).fill("来自宿主的消息");
   await page.getByRole("textbox", { name: "消息" }).press("Enter");
   await page.getByText("来自宿主的消息", { exact: true }).waitFor();
+  await page.getByText("README 选区", { exact: true }).waitFor();
+  assert.equal(await remove.count(), 0);
   await page.getByText("后台任务与子 Agent", { exact: true }).click();
   await page.getByRole("navigation", { name: "Agent 执行" }).waitFor();
+  const history = page.getByRole("button", { name: "显示更早的记录" });
+  await history.waitFor();
+  await history.click();
+  await page.getByText("整理摘要", { exact: true }).waitFor();
+  await page.getByText("工作区审阅", { exact: true }).click();
+  const modes = page.getByRole("combobox", { name: "模式" });
+  await modes.selectOption("read");
+  assert.equal(await modes.inputValue(), "read");
+  await page.getByText("draft", { exact: true }).waitFor();
+  await page.getByText("ready", { exact: true }).waitFor();
+  await page.getByText("completed", { exact: true }).waitFor();
   await page.setViewportSize({ width: 375, height: 780 });
   assert.ok(
     await page.evaluate(
@@ -39,7 +58,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "Chromium passed: theme, font, display policy, approval, composer, background runs and mobile width",
+    "Chromium passed: theme, font, display policy, approval, attachments, background runs, mode selection, diff and terminal snapshot, mobile width",
   );
 } finally {
   await browser.close();

@@ -10,7 +10,7 @@ Python 3.10+，安装 `jsonschema[format]>=4.18,<5` 后在仓库根目录运行�
 python docs/examples/check.py
 ```
 
-检查器校验 schema、三份 JSONL、命名与作用域、工具和审批顺序、最终正文、后台任务跨轮归属，以及几个故意构造的无效样本。[单次工具调用](examples/conversation.jsonl)与[两个并行后台任务](examples/background.jsonl)可直接用于第一批组件测试。[可选能力样例](examples/optional-families.jsonl)覆盖并行问答与审批、计划修订、摘要、用量和宿主扩展。
+检查器校验 schema、四份 JSONL、命名与作用域、工具和审批顺序、最终正文、后台任务跨轮归属，以及几个故意构造的无效样本。[单次工具调用](examples/conversation.jsonl)与[两个并行后台任务](examples/background.jsonl)可直接用于第一批组件测试。[可选能力样例](examples/optional-families.jsonl)覆盖并行问答与审批、计划修订、摘要、用量和宿主扩展。
 
 ## 实施次序
 
@@ -41,3 +41,9 @@ python docs/examples/check.py
 ## 交付记录
 
 每次验收保存两个仓库的 commit、宿主版本、引擎/模型、浏览器、屏幕尺寸、启用的能力、期望/实际和复现夹具。性能测试使用固定规模历史和流式批次，报告首次重放用时、单批更新耗时、内存峰值和渲染次数。流速与硬件一并记录，再设置可比较的预算。针对包发布，分别检查 JavaScript/CSS 导出、peer dependencies、SSR hydration、窄屏和浏览器性能。引擎未原生支持的能力标记为 unsupported，尚未测试的标记为 unverified。
+
+## 0.2.0 跨宿主验证
+
+四份 JSONL 共 69 条样例事件，覆盖全部 32 种公共事件。每个中间位点均验证了建立检查点、恢复和继续重放。绑定资源的 Composer 在 Chromium 中完成选择、移除、再次选择、真实发送和正文附件呈现。字体、字号、深浅主题、按需显示、移动端宽度、授权按钮和分页也经过浏览器操作验证。
+
+Rust → SQLite → SSE → React → Chromium 路径使用真实 Codex/Luna 回答并刷新恢复。独立场景使用 Ark 的原生 JobService、事件与 PGlite 创建两张任务卡，执行重试、修订、取消、状态恢复。Loom 的真实 Messages 队列接受原生 Codex 的当前轮回执，并保持下一轮输入排队。OpenMausBot 适配器使用其公开 wire 类型构造的回归数据，验证增量和完整快照、原生 item ID、工具回执及公开字段投影。外部 Claude 网关返回 403 的情况以无正文错误状态显示。[配套 Kernel 实测记录](https://github.com/shiluyuan/agent-kernel/blob/main/docs/release.md)

@@ -41,3 +41,7 @@
 | 自有设计系统 | 沿用相同能力 | 按实体选择状态，用宿主渲染器绘制 |
 
 如果服务端只授权查看工具摘要，就只传摘要。面对完整授权数据，`display.tools = "hidden"` 只改变可见性，状态归约和恢复仍然运行。后端能力协商、法律/业务访问策略、前端视觉设置各自生效。
+
+累计文本快照、当前轮输入回执、子 Agent 观察和无正文失败的字段与渲染方式见 [Loom 与 Ark 接入指南](host-scenarios.md)。
+
+工作区事件包含 `diff.updated` 和 `terminal.output`。运行中的能力与可选项分别由 `run.capabilities` 和 `run.options` 表示，可用于按引擎显示操作。[逐事件回放](examples/workspace.jsonl) · [组件参数](external-apps.md)

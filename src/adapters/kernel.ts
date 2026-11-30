@@ -15,6 +15,11 @@ export interface KernelFact {
   data: Record<string, unknown>;
 }
 const direct = new Set<EventType>([
+  "diff.updated",
+  "terminal.output",
+  "run.options",
+  "input.receipt",
+  "delegation.observed",
   "message.delta",
   "message.completed",
   "reasoning.delta",
@@ -58,8 +63,37 @@ export function projectKernelEvent(fact: KernelFact): DraftEvent[] {
     (fact.scope === "run") !== (fact.runId !== null)
   )
     throw new Error("Invalid kernel envelope");
+  if (
+    (fact.type === "interaction.expired" || fact.type === "approval.expired") &&
+    fact.data.reason === "native request withdrawn"
+  )
+    return [
+      validatedDraft(fact.runId, fact.type, {
+        ...fact.data,
+        reason: "dismissed",
+      }),
+    ];
+  if (fact.type === "capabilities.updated" && fact.runId)
+    return [validatedDraft(fact.runId, "run.capabilities", fact.data)];
   if (direct.has(fact.type as EventType))
     return [validatedDraft(fact.runId, fact.type, fact.data)];
+  if (
+    fact.type === "diagnostic" &&
+    fact.runId &&
+    fact.data.severity === "error"
+  ) {
+    const code = String(fact.data.code);
+    if (
+      [
+        "claude.authentication_failed",
+        "claude.billing_error",
+        "claude.rate_limit",
+        "claude.server_error",
+        "claude.invalid_request",
+      ].includes(code)
+    )
+      return [validatedDraft(fact.runId, "run.diagnostic", { code })];
+  }
   if (fact.type === "run.closed") {
     const { outcome, reason, cleanup } = fact.data;
     if (
@@ -70,7 +104,9 @@ export function projectKernelEvent(fact: KernelFact): DraftEvent[] {
     return [
       validatedDraft(fact.runId, "run.status", {
         status: outcome,
-        ...(reason ? { error: reason } : {}),
+        ...(reason === "execution deadline exceeded"
+          ? { code: "runtime.deadline" }
+          : {}),
       }),
     ];
   }

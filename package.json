@@ -1,6 +1,6 @@
 {
   "name": "@shiluyuan/agent-ui-kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Composable, event-driven Agent UI for React, with a framework-independent replay core.",
   "type": "module",
   "sideEffects": [
@@ -30,7 +30,11 @@
       "import": "./dist/adapters/ag-ui.js"
     },
     "./styles.css": "./dist/styles.css",
-    "./schema": "./docs/contracts/ui-event.schema.json"
+    "./schema": "./docs/contracts/ui-event.schema.json",
+    "./adapters/openmausbot": {
+      "types": "./dist/adapters/openmausbot.d.ts",
+      "import": "./dist/adapters/openmausbot.js"
+    }
   },
   "files": [
     "dist/",

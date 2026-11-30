@@ -1,0 +1,16 @@
+{"version":1,"id":"work:1","sequence":1,"sessionId":"workspace","runId":"one","createdAt":"2026-12-01T00:00:01Z","type":"run.started","data":{"engine":"acp-v1"}}
+{"version":1,"id":"work:2","sequence":2,"sessionId":"workspace","runId":"one","createdAt":"2026-12-01T00:00:02Z","type":"run.capabilities","data":{"enabled":["session-options","file-diffs"]}}
+{"version":1,"id":"work:3","sequence":3,"sessionId":"workspace","runId":"one","createdAt":"2026-12-01T00:00:03Z","type":"run.options","data":{"modes":[{"id":"review","label":"审阅"},{"id":"read","label":"阅读"}],"currentModeId":"review"}}
+{"version":1,"id":"work:4","sequence":4,"sessionId":"workspace","runId":"one","createdAt":"2026-12-01T00:00:04Z","type":"run.options","data":{"commands":[{"id":"info","label":"信息"}]}}
+{"version":1,"id":"work:5","sequence":5,"sessionId":"workspace","runId":"one","createdAt":"2026-12-01T00:00:05Z","type":"message.snapshot","data":{"messageId":"m","role":"assistant","text":"在看"}}
+{"version":1,"id":"work:6","sequence":6,"sessionId":"workspace","runId":"one","createdAt":"2026-12-01T00:00:06Z","type":"message.snapshot","data":{"messageId":"m","role":"assistant","text":"在看 README"}}
+{"version":1,"id":"work:7","sequence":7,"sessionId":"workspace","runId":"one","createdAt":"2026-12-01T00:00:07Z","type":"diff.updated","data":{"changeId":"d","callId":"edit","path":"README.md","oldText":"draft","newText":"ready","truncated":false}}
+{"version":1,"id":"work:8","sequence":8,"sessionId":"workspace","runId":"one","createdAt":"2026-12-01T00:00:08Z","type":"terminal.output","data":{"terminalId":"t","mode":"delta","text":"running","truncated":false}}
+{"version":1,"id":"work:9","sequence":9,"sessionId":"workspace","runId":"one","createdAt":"2026-12-01T00:00:09Z","type":"terminal.output","data":{"terminalId":"t","mode":"snapshot","text":"completed","truncated":false}}
+{"version":1,"id":"work:10","sequence":10,"sessionId":"workspace","runId":"one","createdAt":"2026-12-01T00:00:10Z","type":"delegation.observed","data":{"nativeChildId":"child","phase":"ended","status":"succeeded"}}
+{"version":1,"id":"work:11","sequence":11,"sessionId":"workspace","runId":"one","createdAt":"2026-12-01T00:00:11Z","type":"input.receipt","data":{"clientRequestId":"steer","nativeTurnId":"native","state":"accepted"}}
+{"version":1,"id":"work:12","sequence":12,"sessionId":"workspace","runId":"one","createdAt":"2026-12-01T00:00:12Z","type":"message.completed","data":{"messageId":"m","role":"assistant","text":"已核对。"}}
+{"version":1,"id":"work:13","sequence":13,"sessionId":"workspace","runId":"one","createdAt":"2026-12-01T00:00:13Z","type":"run.status","data":{"status":"succeeded"}}
+{"version":1,"id":"work:14","sequence":14,"sessionId":"workspace","runId":"two","createdAt":"2026-12-01T00:00:14Z","type":"run.started","data":{"engine":"claude"}}
+{"version":1,"id":"work:15","sequence":15,"sessionId":"workspace","runId":"two","createdAt":"2026-12-01T00:00:15Z","type":"run.diagnostic","data":{"code":"claude.authentication_failed"}}
+{"version":1,"id":"work:16","sequence":16,"sessionId":"workspace","runId":"two","createdAt":"2026-12-01T00:00:16Z","type":"run.status","data":{"status":"failed"}}

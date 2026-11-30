@@ -16,3 +16,7 @@ Agent UI Kit 给应用开发者一套可组合的 Agent 交互。后端提供标
 **从一个工具调用开始。** [示例会话](examples/conversation.jsonl)包含一次请求、权限卡、工具结果和最终正文；[后台任务样例](examples/background.jsonl)展示前台对话结束后任务继续更新。两者均符合[事件 JSON Schema](contracts/ui-event.schema.json)。[离线检查器](examples/check.py)可以在编写组件之前运行。
 
 应用已有自己的设计系统时，可仅使用无 DOM 的状态层和选择器，也可采用默认 React 组件并替换局部渲染。传输、业务鉴权、数据库和模型 SDK 由宿主管理；事件目录与组件清单不要求应用安装或开启所有功能。
+
+[Loom 与 Ark 的接入场景](host-scenarios.md)
+
+[Orca、AionUi 与 OpenMausBot 的能力对照](external-apps.md)

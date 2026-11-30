@@ -21,6 +21,9 @@ export interface Run {
   status: RunStatus;
   meta: D["run.started"];
   error?: string;
+  code?: string;
+  capabilities?: D["run.capabilities"];
+  options?: D["run.options"];
 }
 export type Content = {
   kind: "message" | "reasoning";
@@ -28,6 +31,7 @@ export type Content = {
   status: "streaming" | "complete" | "interrupted";
   role: "user" | "assistant" | "system";
   parts?: D["message.completed"]["parts"];
+  phase?: D["message.completed"]["phase"];
 };
 export type Tool = {
   kind: "tool";
@@ -62,6 +66,10 @@ export type Body =
   | { kind: "activity"; value: D["activity.snapshot"] }
   | { kind: "task"; value: D["task.linked"] }
   | { kind: "artifact"; value: D["artifact.saved"] }
+  | { kind: "delegation"; value: D["delegation.observed"] }
+  | { kind: "input"; value: D["input.receipt"] }
+  | { kind: "diff"; value: D["diff.updated"] }
+  | { kind: "terminal"; value: D["terminal.output"] }
   | { kind: "usage"; value: D["usage.observed"] }
   | { kind: "extension"; value: D["extension.published"] };
 export type Entry = Body & {
@@ -76,6 +84,7 @@ export interface ConversationState {
   readonly entries: ReadonlyMap<string, Entry>;
   readonly runs: ReadonlyMap<string, Run>;
   readonly seen: ReadonlyMap<string, string>;
+  readonly seenLimit?: number;
 }
 export class ProtocolError extends Error {}
 export class ResyncRequired extends ProtocolError {}

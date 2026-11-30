@@ -49,14 +49,15 @@ def check_log(rows, validator):
             call = (run, data["callId"])
             require(tools.get(call) != "tool.completed", "tool updated after result")
             tools[call] = kind
-        elif kind in {"message.delta", "message.completed"}:
+        elif kind in {"message.delta", "message.snapshot", "message.completed"}:
             msg = (run, data["messageId"])
             before, complete = messages.get(msg, ("", False))
             if kind == "message.delta":
                 require(not complete, "delta after final")
                 messages[msg] = (before + data["text"], False)
             else:
-                messages[msg] = (data["text"], True)
+                require(not complete, "message already complete")
+                messages[msg] = (data["text"], kind == "message.completed")
         elif kind.startswith("activity."):
             activity = (run, data["activityId"])
             current = revisions.get(activity, 0)
@@ -86,10 +87,11 @@ def main():
     schema = json.loads((DOCS / "contracts/ui-event.schema.json").read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
-    single, background, options = [read(name) for name in (
-        "conversation.jsonl", "background.jsonl", "optional-families.jsonl"
+    single, background, options, workspace = [read(name) for name in (
+        "conversation.jsonl", "background.jsonl", "optional-families.jsonl", "workspace.jsonl"
     )]
-    covered = {e["type"] for e in single + background + options}
+    covered = {e["type"] for e in single + background + options + workspace}
+    check_log(workspace, validator)
     require(covered == set(schema["properties"]["type"]["enum"]), "event catalog coverage mismatch")
     messages, _, _, pending = check_log(single + single[-1:], validator)
     require(messages[("r-1","m-answer")] == ("提交时附上运行记录。", True) and not pending, "final text or approval")
@@ -123,7 +125,7 @@ def main():
         except ValueError:
             continue
         raise ValueError("invalid transition accepted")
-    print(f"OK: {len(single)+len(background)+len(options)} events, {len(covered)} event types, 6 negative cases rejected")
+    print(f"OK: {len(single)+len(background)+len(options)+len(workspace)} events, {len(covered)} event types, 6 negative cases rejected")
 
 
 if __name__ == "__main__":

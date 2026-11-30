@@ -1,3 +1,7 @@
+import {
+  restoreCheckpoint,
+  type ConversationCheckpoint,
+} from "./checkpoint.js";
 import { applyEvents, replayEvents } from "./reducer.js";
 import {
   createConversation,
@@ -11,10 +15,14 @@ export interface Page {
   hasMore?: boolean;
 }
 export interface EventSourceAdapter {
+  initialSnapshot?: boolean;
   readPage(after: string | null, signal: AbortSignal): Promise<Page>;
   readSnapshot(
     signal: AbortSignal,
-  ): Promise<{ events: readonly unknown[]; cursor: string }>;
+  ): Promise<
+    | { events: readonly unknown[]; cursor: string }
+    | { checkpoint: ConversationCheckpoint; cursor: string }
+  >;
   /** Replay everything strictly after the cursor, then tail live updates. */
   subscribe(
     after: string,
@@ -40,7 +48,7 @@ export function watchConversation(
     generation = 0;
   let unsubscribe: (() => void) | undefined,
     timer: ReturnType<typeof setTimeout> | undefined,
-    needsSnapshot = false;
+    needsSnapshot = source.initialSnapshot ?? false;
   const controller = new AbortController();
   const emit = (connection: Connection, reason?: unknown) => {
     if (!stopped)
@@ -79,10 +87,13 @@ export function watchConversation(
         if (
           !snap ||
           typeof snap.cursor !== "string" ||
-          !Array.isArray(snap.events)
+          (!("checkpoint" in snap) && !Array.isArray(snap.events))
         )
           throw new ResyncRequired("Invalid history snapshot");
-        state = replayEvents(sessionId, snap.events);
+        state =
+          "checkpoint" in snap
+            ? restoreCheckpoint(sessionId, snap.checkpoint)
+            : replayEvents(sessionId, snap.events);
         cursor = snap.cursor;
         needsSnapshot = false;
       }
@@ -126,6 +137,7 @@ export function watchConversation(
 /** HTTP pages + cursor-aware SSE with MessageEvent.data containing one Page. */
 export function httpEventSource(
   urls: {
+    initialSnapshot?: boolean;
     page: (cursor: string | null) => string;
     snapshot: () => string;
     stream: (cursor: string) => string;
@@ -143,6 +155,7 @@ export function httpEventSource(
     return res.json();
   }
   return {
+    initialSnapshot: urls.initialSnapshot,
     readPage: (cursor, signal) => get(urls.page(cursor), signal),
     readSnapshot: (signal) => get(urls.snapshot(), signal),
     subscribe(cursor, batch, disconnect) {

@@ -47,6 +47,9 @@ export interface Display {
   activities: Detail;
   tasks: Detail;
   subagents: Detail;
+  diffs?: Detail;
+  terminal?: Detail;
+  inputReceipts?: "summary" | "hidden";
   artifacts: "hidden" | "link" | "card";
   usage: Detail;
 }
@@ -58,10 +61,15 @@ const defaults: Display = {
   activities: "summary",
   tasks: "summary",
   subagents: "summary",
+  diffs: "hidden",
+  terminal: "hidden",
+  inputReceipts: "hidden",
   artifacts: "card",
   usage: "hidden",
 };
 const en = {
+  model: "Model",
+  mode: "Mode",
   send: "Send",
   stop: "Stop",
   answer: "Submit answer",
@@ -75,6 +83,26 @@ const en = {
   summary: "Public summary",
   artifact: "Open artifact",
   empty: "No messages yet",
+  earlier: "Show earlier entries",
+  filesChanged: "File changes",
+  terminal: "Command output",
+  before: "Before",
+  after: "After",
+  truncated: "Output truncated",
+  attach: "Attach context",
+  removeAttachment: "Remove attachment",
+  openTask: "Open task",
+  steer: "Send to current turn",
+  failed: "The run failed.",
+  interrupted: "The run was interrupted.",
+  authFailed:
+    "The model provider rejected this request. Check the credential and its route permissions.",
+  rateLimited: "The model provider rate limit was reached.",
+  deadline: "The run exceeded its time limit.",
+  inputReceipt: "Additional input",
+  accepted: "Accepted by the agent",
+  rejected: "Rejected by the agent",
+  unconfirmed: "Delivery unconfirmed",
   agents: "Agent runs",
   unknown: "Result unknown",
   user: "You",
@@ -88,6 +116,8 @@ const en = {
 };
 export type Labels = typeof en;
 export const zhCN: Labels = {
+  model: "模型",
+  mode: "模式",
   send: "发送",
   stop: "停止",
   answer: "提交回答",
@@ -101,6 +131,25 @@ export const zhCN: Labels = {
   summary: "公开摘要",
   artifact: "打开产物",
   empty: "暂无消息",
+  earlier: "显示更早的记录",
+  filesChanged: "文件变更",
+  terminal: "命令输出",
+  before: "变更前",
+  after: "变更后",
+  truncated: "内容已截断",
+  attach: "添加上下文",
+  removeAttachment: "移除附件",
+  openTask: "打开任务",
+  steer: "追加到当前轮",
+  failed: "本次运行失败。",
+  interrupted: "本次运行已中断。",
+  authFailed: "模型服务拒绝了请求，请检查凭据及接口权限。",
+  rateLimited: "模型服务已达到限流阈值。",
+  deadline: "本次运行超过了时间限制。",
+  inputReceipt: "追加输入",
+  accepted: "引擎已接收",
+  rejected: "引擎已拒绝",
+  unconfirmed: "交付未确认",
   agents: "Agent 执行",
   unknown: "结果未知",
   user: "你",

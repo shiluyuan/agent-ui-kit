@@ -21,7 +21,12 @@ const read = (name) =>
     .split("\n")
     .map((line) => JSON.parse(line));
 const frames = read("conversation");
-for (const name of ["conversation", "background", "optional-families"]) {
+for (const name of [
+  "conversation",
+  "background",
+  "optional-families",
+  "workspace",
+]) {
   test("replay and redeliver " + name, () => {
     const rows = read(name),
       s = replayEvents(rows[0].sessionId, [...rows].reverse());
@@ -102,11 +107,7 @@ test("kernel projection honors native completion, cleanup and host-owned busines
     sessionId: "s",
     runtimeSequence: "1",
   };
-  for (const type of [
-    "runtime.session_bound",
-    "run.native_ended",
-    "delegation.observed",
-  ])
+  for (const type of ["runtime.session_bound", "run.native_ended"])
     assert.deepEqual(projectKernelEvent({ ...base, type, data: {} }), []);
   assert.deepEqual(
     projectKernelEvent({

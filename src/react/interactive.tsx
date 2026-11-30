@@ -2,7 +2,12 @@
 import { useState, type FormEvent } from "react";
 import { checkAnswers, type Entry, type Payload } from "../core/index.js";
 import { useSettings } from "./theme.js";
-import { useAction, type Actions, type Capabilities } from "./actions.js";
+import {
+  useAction,
+  type Actions,
+  type AttachmentRef,
+  type Capabilities,
+} from "./actions.js";
 export interface Controls {
   sessionId: string;
   actions?: Actions;
@@ -184,37 +189,89 @@ export function Interaction({
     </form>
   );
 }
-export function Composer(
-  c: Controls & { runId?: string; placeholder?: string },
-) {
+export type ComposerProps = Controls & {
+  runId?: string;
+  placeholder?: string;
+  steerTarget?: { runId: string; expectedTurnId: string };
+};
+export function Composer(c: ComposerProps) {
+  return (
+    <ComposerForm
+      key={JSON.stringify([
+        c.sessionId,
+        c.steerTarget?.runId,
+        c.steerTarget?.expectedTurnId,
+      ])}
+      {...c}
+    />
+  );
+}
+function ComposerForm(c: ComposerProps) {
   const { labels } = useSettings(),
     send = useAction(),
+    pick = useAction(),
+    [attachments, setAttachments] = useState<readonly AttachmentRef[]>([]),
     [value, set] = useState("");
+  const target = c.steerTarget;
+  const enabled = target
+    ? Boolean(c.actions?.steer && c.capabilities?.steer)
+    : Boolean(c.actions?.send && c.capabilities?.send);
   async function submit(e: FormEvent) {
     e.preventDefault();
     const text = value.trim();
-    if (!text || !c.actions?.send || !c.capabilities?.send) return;
-    if (
-      await send.perform(
+    if ((!text && !attachments.length) || !enabled || pick.busy) return;
+    const sent = await send.perform(
+      JSON.stringify([
+        c.sessionId,
+        target?.runId,
+        target?.expectedTurnId,
+        attachments.map((a) => a.resourceId),
         text,
-        (id) =>
-          c.actions!.send!({
-            sessionId: c.sessionId,
-            text,
-            clientRequestId: id,
-          }),
-        false,
-      )
-    )
+      ]),
+      (id) => {
+        const request = { sessionId: c.sessionId, text, clientRequestId: id };
+        return target
+          ? c.actions!.steer!({ ...request, ...target })
+          : c.actions!.send!({
+              ...request,
+              ...(attachments.length ? { attachments } : {}),
+            });
+      },
+      false,
+    );
+    if (sent) {
       set((cur) => (cur.trim() === text ? "" : cur));
+      setAttachments((a) => a.filter((item) => !attachments.includes(item)));
+    }
   }
   return (
     <form className="auk-composer" onSubmit={submit}>
+      {attachments.length > 0 && (
+        <ul>
+          {attachments.map((a) => (
+            <li key={a.resourceId}>
+              {a.label}{" "}
+              <button
+                type="button"
+                aria-label={labels.removeAttachment + " " + a.label}
+                disabled={send.busy}
+                onClick={() =>
+                  setAttachments((previous) =>
+                    previous.filter((x) => x.resourceId !== a.resourceId),
+                  )
+                }
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <textarea
         aria-label={labels.input}
         placeholder={c.placeholder ?? labels.input}
         value={value}
-        disabled={!c.capabilities?.send || !c.actions?.send}
+        disabled={!enabled}
         onChange={(e) => set(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -224,12 +281,56 @@ export function Composer(
         }}
       />
       <div className="auk-options">
+        {!target &&
+          enabled &&
+          c.actions?.pickAttachments &&
+          c.capabilities?.pickAttachments && (
+            <button
+              type="button"
+              disabled={pick.busy || send.busy}
+              onClick={() =>
+                pick.perform(
+                  c.sessionId,
+                  async () => {
+                    const chosen = await c.actions!.pickAttachments!({
+                      sessionId: c.sessionId,
+                    });
+                    if (
+                      chosen.some(
+                        (a) => !a.resourceId?.trim() || !a.label?.trim(),
+                      )
+                    )
+                      throw Error("Invalid resource reference");
+                    setAttachments((previous) =>
+                      Array.from(
+                        new Map(
+                          [...previous, ...chosen].map((a) => [
+                            a.resourceId,
+                            a,
+                          ]),
+                        ).values(),
+                      ),
+                    );
+                  },
+                  false,
+                )
+              }
+            >
+              {labels.attach}
+            </button>
+          )}
+        {pick.error && <span role="alert">{pick.error}</span>}
         {c.runId && c.actions?.cancel && c.capabilities?.cancel && (
           <CancelButton key={c.runId} {...c} runId={c.runId} />
         )}
-        {c.capabilities?.send && c.actions?.send && (
-          <button className="auk-primary" disabled={send.busy || !value.trim()}>
-            {labels.send}
+        {enabled && (
+          <button
+            className="auk-primary"
+            disabled={
+              send.busy || pick.busy || (!value.trim() && !attachments.length)
+            }
+          >
+            {target ? labels.steer : labels.send}
           </button>
         )}
       </div>

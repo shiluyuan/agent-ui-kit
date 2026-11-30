@@ -1,0 +1,58 @@
+// Called by an authorized host while it commits an Ark outbox record to a session journal.
+import { validatedDraft } from "../dist/adapters/kernel.js";
+export function projectArk(
+  type,
+  payload,
+  { runId, sourceSequence, originRunId = runId },
+) {
+  switch (type) {
+    case "run.started":
+      return [validatedDraft(runId, "run.started", { agentId: payload.botId })];
+    case "message.delta":
+      return [
+        validatedDraft(runId, "message.snapshot", {
+          messageId: payload.messageId,
+          role: payload.role,
+          text: payload.content,
+        }),
+      ];
+    case "message.committed": {
+      const { message } = payload;
+      return [
+        validatedDraft(runId, "message.completed", {
+          messageId: message.id,
+          role: message.role,
+          text: message.content,
+        }),
+      ];
+    }
+    case "job.created":
+    case "job.ended":
+    case "job.command.accepted":
+    case "job.command.applied":
+    case "job.updated": {
+      const { job } = payload,
+        created = type === "job.created";
+      const data = {
+        taskId: job.id,
+        title: job.title,
+        status: job.status,
+        summary: job.progress,
+        revision: sourceSequence,
+        requestedRevision: job.revision,
+        appliedRevision: job.appliedRevision,
+      };
+      return [
+        validatedDraft(
+          created ? originRunId : null,
+          created ? "task.linked" : "task.updated",
+          created
+            ? { ...data, originRunId, originMessageId: "accepted:" + job.id }
+            : data,
+        ),
+      ];
+    }
+    default:
+      return [];
+  }
+}

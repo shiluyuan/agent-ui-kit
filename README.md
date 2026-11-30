@@ -36,6 +36,7 @@ const state = replayEvents(sessionId, authorizedEvents);
 | `/react` 或默认入口 | 主题容器、会话、工具卡、待处理请求、输入框、子 Agent 树和实时 Hook |
 | `/adapters/kernel` | 将授权的 Kernel 事实投影为 UI 事件草稿，宿主事务分配 ID 与序号 |
 | `/adapters/ag-ui` | 显式与紧凑格式的消息、工具、Run、子 Agent，以及可扩展的中断和活动映射 |
+| `/adapters/openmausbot` | OpenMausBot 的公开正文、工具、运行状态和授权命令输出 |
 | `/styles.css`、`/schema` | 组件局部样式与机器可读 v1 事件契约 |
 
 每个宿主可单独控制字体、字号、行高、语义色、边框、圆角、密度、卡片间距和列宽。长度接受 CSS 字符串或以像素计的数值。操作需要宿主显式提供对应回调和能力，提交后以持久事件确认。宿主负责传输鉴权、幂等写入、任务调度与产物授权。
@@ -54,3 +55,7 @@ KERNEL_REPO=../agent-kernel CHROMIUM_PATH=/usr/bin/chromium node test/interop.mj
 ```
 
 指定 `KERNEL_E2E_CONFIG` 和 `KERNEL_MODEL` 可改用账号下的 Codex 完成真实模型到浏览器的验收。本次已用 Codex 0.147.0 和 gpt-5.6-luna 验证。打包后的 UI Kit 也已分别安装到 React 18.3.1、19.2.0 的独立宿主，验证公共入口与服务端渲染。
+
+[Loom 与 Ark 接入指南](docs/host-scenarios.md)
+
+[工作区输出、模型与模式选择、附件接入示例](docs/external-apps.md)

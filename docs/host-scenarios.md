@@ -1,0 +1,38 @@
+# 同一套组件接入不同 Agent 应用
+
+宿主为公共事件提供可重放的顺序，并在会话内使用稳定的运行、消息和任务标识。应用可以按场景启用事件族、替换渲染器，并在组件作用域内覆盖字体、字号、颜色和间距。
+
+## Ark 的聊天与后台任务
+
+累计全文更新应按消息快照处理，增量文本按追加处理。同一消息的最终内容具有权威性。任务卡使用业务任务 ID，绑定最初接单的消息。任务事件的投影版本随每一次可见状态变化递增，提示词的请求版本和执行版本可以独立变化。这样，同一条需求创建的两个任务可以分别等待输入、取消或完成。
+
+## Loom 的运行时间线
+
+宿主可分别展示运行中的说明文字、最终答复以及子 Agent 状态。追加输入的交付状态依据引擎回执更新。前端使用宿主分配的会话游标重连，恢复后继续在原任务卡上展示更新。长对话可由宿主提供检查点，并按需限制初始渲染的消息数。
+
+## 无文本的失败
+
+运行在产生首段文本前停止时，默认会话视图也应显示结果。投影层只向用户展示经过筛选的诊断信息，默认文案可由接入方替换。检查点恢复和完整重放应得到相同的运行状态与可见内容。
+
+## 接入契约
+
+| 来源 | 公共事件或参数 | 接入要点 |
+| --- | --- | --- |
+| Ark 累计消息 | `message.snapshot` | 传 `messageId, role, text`。允许覆盖或缩短草稿，最后用 `message.completed` 保存权威正文。 |
+| Ark 两个 Bot | `run.started.agentId` | Bot 与执行分别有稳定 ID。同一群聊的会话级用户消息可以作为多个任务的共同来源。 |
+| 接单与进度 | `task.linked`、`task.updated` | 使用首次接单的 `originRunId` 与 `originMessageId`。更新传会话级 `runId: null`。用宿主事件顺序作为 `revision`，另传 `requestedRevision` 和 `appliedRevision`。状态包含 `waiting_input`、`cancelling`。 |
+| 任务操作 | `capabilities.openTask`、`actions.openTask` | 参数是 `sessionId, taskId`。宿主负责导航、权限及任务详情。 |
+| Loom 消息与子 Agent | `phase`、`delegation.observed` | 消息可携带 `commentary` 或 `final_answer`。子 Agent 使用原生子标识，仅在宿主确有独立运行时才创建子 Run。 |
+| 当前轮追加输入 | `Composer.steerTarget`、`actions.steer`、`input.receipt` | 传 `runId, expectedTurnId`，启用 `capabilities.steer`。宿主使用控件传来的 `clientRequestId`。设置 `display.inputReceipts="summary"` 显示最终交付结果。 |
+| 无正文的失败 | `run.diagnostic`、`run.status` | Kernel 投影仅发布识别的诊断代码。失败或中断时有可本地化的提示。宿主可以在自己的 `run.status.error` 中提供经授权的公开文案。 |
+
+## 检查点和长记录
+
+```ts
+const snapshot = { checkpoint: createCheckpoint(state), cursor };
+const source = httpEventSource({ initialSnapshot: true, page, snapshot: snapshotUrl, stream });
+```
+
+服务端在相同的事务视图内生成检查点与游标。客户端可用 `restoreCheckpoint(sessionId, checkpoint)` 恢复，也可交给 `useConversation`。恢复保留所有实体的最终投影、未完成的交互和最多 256 个近期事件的去重记录，检查点内去重数据上限为 256 KiB。遇到这个窗口之前的未知事件会请求重新同步。旧宿主使用的 `{events,cursor}` 快照仍可使用。给 `Conversation` 传入 `pageSize={40}` 可分批显示历史行，同一条消息下的任务卡一起显示。
+
+[Ark 事件映射示例](../examples/ark-events.mjs)覆盖累计输出、接单、进度和命令生效。[SQLite 宿主示例](../examples/sqlite-host.mjs)按 execution、epoch 与原生顺序去重，在同一事务保存原生事实和会话投影，也演示宿主工具的业务写入、任务卡与回执如何一起提交。跨外部服务的副作用需要目标服务支持幂等键与结果查询。

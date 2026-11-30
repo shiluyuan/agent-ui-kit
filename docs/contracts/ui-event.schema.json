@@ -35,7 +35,15 @@
         "task.linked",
         "task.updated",
         "artifact.saved",
-        "extension.published"
+        "extension.published",
+        "message.snapshot",
+        "run.diagnostic",
+        "delegation.observed",
+        "input.receipt",
+        "diff.updated",
+        "terminal.output",
+        "run.capabilities",
+        "run.options"
       ]
     },
     "data": {"type": "object"}
@@ -168,7 +176,8 @@
       "properties": {
         "messageId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
         "text": {"type": "string"},
-        "role": {"enum": ["user", "assistant", "system"]}
+        "role": {"enum": ["user", "assistant", "system"]},
+        "phase": {"enum": ["commentary", "final_answer"]}
       },
       "required": ["messageId", "text", "role"],
       "additionalProperties": false
@@ -179,7 +188,8 @@
         "messageId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
         "text": {"type": "string"},
         "role": {"enum": ["user", "assistant", "system"]},
-        "parts": {"type": "array", "items": {"$ref": "#/$defs/part"}}
+        "parts": {"type": "array", "items": {"$ref": "#/$defs/part"}},
+        "phase": {"enum": ["commentary", "final_answer"]}
       },
       "required": ["messageId", "text", "role"],
       "additionalProperties": false
@@ -392,11 +402,24 @@
         "taskId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
         "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
         "title": {"type": "string", "minLength": 1},
-        "status": {"enum": ["queued", "running", "succeeded", "failed", "cancelled", "interrupted"]},
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "interrupted",
+            "waiting_input",
+            "cancelling"
+          ]
+        },
         "currentRunId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
         "summary": {"type": "string"},
         "originRunId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "originMessageId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+        "originMessageId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+        "requestedRevision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "appliedRevision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
       },
       "required": ["taskId", "revision", "title", "status", "originRunId"],
       "additionalProperties": false
@@ -407,9 +430,22 @@
         "taskId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
         "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
         "title": {"type": "string", "minLength": 1},
-        "status": {"enum": ["queued", "running", "succeeded", "failed", "cancelled", "interrupted"]},
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "interrupted",
+            "waiting_input",
+            "cancelling"
+          ]
+        },
         "currentRunId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "summary": {"type": "string"}
+        "summary": {"type": "string"},
+        "requestedRevision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "appliedRevision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
       },
       "required": ["taskId", "revision", "title", "status"],
       "additionalProperties": false
@@ -437,6 +473,144 @@
         "fallback": {"type": "string"}
       },
       "required": ["namespace", "kind", "entityId", "revision", "payload"],
+      "additionalProperties": false
+    },
+    "message.snapshot": {
+      "type": "object",
+      "properties": {
+        "messageId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+        "text": {"type": "string"},
+        "role": {"enum": ["user", "assistant", "system"]},
+        "phase": {"enum": ["commentary", "final_answer"]}
+      },
+      "required": ["messageId", "text", "role"],
+      "additionalProperties": false
+    },
+    "run.diagnostic": {
+      "type": "object",
+      "properties": {"code": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}},
+      "required": ["code"],
+      "additionalProperties": false
+    },
+    "delegation.observed": {
+      "type": "object",
+      "properties": {
+        "nativeChildId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+        "phase": {"enum": ["started", "updated", "ended"]},
+        "agentId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+        "summary": {"type": "string"},
+        "background": {"type": "boolean"},
+        "status": {"enum": ["pending", "running", "succeeded", "failed", "interrupted", "closed", "unknown"]}
+      },
+      "required": ["nativeChildId", "phase"],
+      "additionalProperties": false
+    },
+    "input.receipt": {
+      "type": "object",
+      "properties": {
+        "clientRequestId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+        "nativeTurnId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+        "state": {"enum": ["accepted", "rejected", "unconfirmed"]}
+      },
+      "required": ["clientRequestId", "nativeTurnId", "state"],
+      "additionalProperties": false
+    },
+    "diff.updated": {
+      "type": "object",
+      "properties": {
+        "changeId": {"type": "string", "minLength": 1, "maxLength": 1024, "pattern": "\\S"},
+        "callId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+        "path": {"type": "string", "maxLength": 4096},
+        "patch": {"type": "string", "maxLength": 65536},
+        "truncated": {"type": "boolean"},
+        "oldText": {"type": "string", "maxLength": 65536},
+        "newText": {"type": "string", "maxLength": 65536}
+      },
+      "required": ["changeId", "truncated"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "required": ["patch"],
+              "not": {"anyOf": [{"required": ["oldText"]}, {"required": ["newText"]}]}
+            },
+            {"required": ["newText"], "not": {"required": ["patch"]}}
+          ]
+        }
+      ]
+    },
+    "terminal.output": {
+      "type": "object",
+      "properties": {
+        "terminalId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+        "callId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+        "text": {"type": "string", "maxLength": 65536},
+        "truncated": {"type": "boolean"},
+        "mode": {"enum": ["delta", "snapshot"]}
+      },
+      "required": ["terminalId", "text", "truncated", "mode"],
+      "additionalProperties": false
+    },
+    "run.capabilities": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+          "uniqueItems": true
+        },
+        "limitations": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["enabled"],
+      "additionalProperties": false
+    },
+    "run.options": {
+      "type": "object",
+      "properties": {
+        "commands": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+              "label": {"type": "string", "maxLength": 512}
+            },
+            "required": ["id", "label"],
+            "additionalProperties": false
+          }
+        },
+        "models": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+              "label": {"type": "string", "maxLength": 512}
+            },
+            "required": ["id", "label"],
+            "additionalProperties": false
+          }
+        },
+        "modes": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+              "label": {"type": "string", "maxLength": 512}
+            },
+            "required": ["id", "label"],
+            "additionalProperties": false
+          }
+        },
+        "currentModeId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+        "currentModelId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+      },
+      "minProperties": 1,
       "additionalProperties": false
     }
   },
@@ -608,6 +782,68 @@
     {
       "if": {"properties": {"type": {"const": "task.updated"}}},
       "then": {"properties": {"runId": {"type": "null"}}}
+    },
+    {
+      "if": {"properties": {"type": {"const": "message.snapshot"}}},
+      "then": {"properties": {"data": {"$ref": "#/$defs/message.snapshot"}}}
+    },
+    {
+      "if": {"properties": {"type": {"const": "run.diagnostic"}}},
+      "then": {
+        "properties": {
+          "data": {"$ref": "#/$defs/run.diagnostic"},
+          "runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"type": {"const": "delegation.observed"}}},
+      "then": {"properties": {"data": {"$ref": "#/$defs/delegation.observed"}}}
+    },
+    {
+      "if": {"properties": {"type": {"const": "input.receipt"}}},
+      "then": {
+        "properties": {
+          "data": {"$ref": "#/$defs/input.receipt"},
+          "runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"type": {"const": "diff.updated"}}},
+      "then": {
+        "properties": {
+          "data": {"$ref": "#/$defs/diff.updated"},
+          "runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"type": {"const": "terminal.output"}}},
+      "then": {
+        "properties": {
+          "data": {"$ref": "#/$defs/terminal.output"},
+          "runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"type": {"const": "run.capabilities"}}},
+      "then": {
+        "properties": {
+          "data": {"$ref": "#/$defs/run.capabilities"},
+          "runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"type": {"const": "run.options"}}},
+      "then": {
+        "properties": {
+          "data": {"$ref": "#/$defs/run.options"},
+          "runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+        }
+      }
     }
   ]
 }

@@ -9,6 +9,7 @@ import {
 import { httpEventSource } from "../dist/core/index.js";
 import "../dist/styles.css";
 const source = httpEventSource({
+  initialSnapshot: true,
   page: (c) => "/page?after=" + encodeURIComponent(c ?? "0"),
   snapshot: () => "/snapshot",
   stream: (c) => "/stream?after=" + encodeURIComponent(c),

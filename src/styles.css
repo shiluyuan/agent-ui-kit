@@ -84,7 +84,7 @@
 .auk *::after {
   box-sizing: border-box;
 }
-.auk :where(button, textarea, input) {
+.auk :where(button, textarea, input, select) {
   font: inherit;
   accent-color: var(--auk-accent);
 }
@@ -96,13 +96,15 @@
   cursor: pointer;
 }
 .auk button,
+.auk select,
 .auk textarea {
   color: var(--auk-fg);
   background: var(--auk-bg);
   border: 1px solid var(--auk-input-border);
   border-radius: var(--auk-radius);
 }
-.auk button {
+.auk button,
+.auk select {
   font-size: var(--auk-text-control);
   min-height: var(--auk-control-height);
   padding: var(--auk-space) calc(var(--auk-space) * 3);

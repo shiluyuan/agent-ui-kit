@@ -2,7 +2,14 @@ import { useRef, useState } from "react";
 import type { Payload } from "../core/types.js";
 export type Capabilities = Partial<
   Record<
-    "send" | "cancel" | "answer" | "resolveApproval" | "openArtifact",
+    | "pickAttachments"
+    | "send"
+    | "steer"
+    | "openTask"
+    | "cancel"
+    | "answer"
+    | "resolveApproval"
+    | "openArtifact",
     boolean
   >
 >;
@@ -11,8 +18,22 @@ interface Intent {
   sessionId: string;
   clientRequestId: string;
 }
+export type AttachmentRef = {
+  resourceId: string;
+  label: string;
+  mediaType?: string;
+};
 export interface Actions {
-  send?: (req: Intent & { text: string }) => Outcome;
+  pickAttachments?: (request: {
+    sessionId: string;
+  }) => Promise<readonly AttachmentRef[]> | readonly AttachmentRef[];
+  send?: (
+    req: Intent & { text: string; attachments?: readonly AttachmentRef[] },
+  ) => Outcome;
+  steer?: (
+    req: Intent & { runId: string; expectedTurnId: string; text: string },
+  ) => Outcome;
+  openTask?: (req: { sessionId: string; taskId: string }) => Outcome;
   cancel?: (req: Intent & { runId: string }) => Outcome;
   answer?: (
     req: Intent & {
