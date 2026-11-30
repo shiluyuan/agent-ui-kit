@@ -43,3 +43,14 @@ const state = replayEvents(sessionId, authorizedEvents);
 `npm run test:browser` 使用已安装的 Chromium 浏览器，可用 `CHROMIUM_PATH` 指定可执行文件。集成测试覆盖小屏宽度、真实点击、主题与 CSS 字号、发送消息、审批和后台任务。发布时运行 `npm pack` 并在目标应用安装生成的包。
 
 [事件目录与示例](docs/events.md) · [主题参数](docs/theming.md) · [重放和重连](docs/protocol.md) · [适配器边界](docs/adapters.md)
+
+## 与 Rust Kernel 一起验证
+
+将两个仓库放在同一目录，在 Kernel 仓库执行 `cargo build --locked`，然后在本仓库运行以下命令。测试会启动 Rust worker、一个临时 SQLite 宿主、SSE 服务和 Chromium。浏览器实际处理两张同时到达的权限卡，并在刷新后重新读取已提交的会话。
+
+```sh
+npm run build
+KERNEL_REPO=../agent-kernel CHROMIUM_PATH=/usr/bin/chromium node test/interop.mjs
+```
+
+指定 `KERNEL_E2E_CONFIG` 和 `KERNEL_MODEL` 可改用账号下的 Codex 完成真实模型到浏览器的验收。本次已用 Codex 0.147.0 和 gpt-5.6-luna 验证。打包后的 UI Kit 也已分别安装到 React 18.3.1、19.2.0 的独立宿主，验证公共入口与服务端渲染。
