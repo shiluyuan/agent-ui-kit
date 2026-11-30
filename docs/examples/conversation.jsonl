@@ -1,0 +1,12 @@
+{"version":1,"id":"s-1:1","sequence":1,"sessionId":"s-1","runId":"r-1","createdAt":"2026-11-30T00:00:01Z","type":"run.started","data":{"engine":"codex"}}
+{"version":1,"id":"s-1:2","sequence":2,"sessionId":"s-1","runId":"r-1","createdAt":"2026-11-30T00:00:02Z","type":"message.completed","data":{"messageId":"m-user","role":"user","text":"请读取说明文件并总结。"}}
+{"version":1,"id":"s-1:3","sequence":3,"sessionId":"s-1","runId":"r-1","createdAt":"2026-11-30T00:00:03Z","type":"tool.input.delta","data":{"callId":"c-1","name":"read_note","text":"{\"path\":"}}
+{"version":1,"id":"s-1:4","sequence":4,"sessionId":"s-1","runId":"r-1","createdAt":"2026-11-30T00:00:04Z","type":"tool.input.ready","data":{"callId":"c-1","name":"read_note","input":{"path":"notes.txt"}}}
+{"version":1,"id":"s-1:5","sequence":5,"sessionId":"s-1","runId":"r-1","createdAt":"2026-11-30T00:00:05Z","type":"approval.requested","data":{"requestId":"perm-1","callId":"c-1","title":"读取说明文件","options":[{"id":"allow_once","label":"允许一次","effect":"allow","scope":"once"},{"id":"deny","label":"拒绝","effect":"deny","scope":"once"}]}}
+{"version":1,"id":"s-1:6","sequence":6,"sessionId":"s-1","runId":"r-1","createdAt":"2026-11-30T00:00:06Z","type":"approval.resolved","data":{"requestId":"perm-1","optionId":"allow_once"}}
+{"version":1,"id":"s-1:7","sequence":7,"sessionId":"s-1","runId":"r-1","createdAt":"2026-11-30T00:00:07Z","type":"tool.started","data":{"callId":"c-1","name":"read_note"}}
+{"version":1,"id":"s-1:8","sequence":8,"sessionId":"s-1","runId":"r-1","createdAt":"2026-11-30T00:00:08Z","type":"tool.progress","data":{"callId":"c-1","message":"读取第 1 页","completed":1,"total":1}}
+{"version":1,"id":"s-1:9","sequence":9,"sessionId":"s-1","runId":"r-1","createdAt":"2026-11-30T00:00:09Z","type":"tool.completed","data":{"callId":"c-1","status":"succeeded","output":{"text":"每次提交附运行记录。"}}}
+{"version":1,"id":"s-1:10","sequence":10,"sessionId":"s-1","runId":"r-1","createdAt":"2026-11-30T00:00:10Z","type":"message.delta","data":{"messageId":"m-answer","role":"assistant","text":"提交时"}}
+{"version":1,"id":"s-1:11","sequence":11,"sessionId":"s-1","runId":"r-1","createdAt":"2026-11-30T00:00:11Z","type":"message.completed","data":{"messageId":"m-answer","role":"assistant","text":"提交时附上运行记录。"}}
+{"version":1,"id":"s-1:12","sequence":12,"sessionId":"s-1","runId":"r-1","createdAt":"2026-11-30T00:00:12Z","type":"run.status","data":{"status":"succeeded"}}
