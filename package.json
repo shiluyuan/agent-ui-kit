@@ -1,0 +1,70 @@
+{
+  "name": "@shiluyuan/agent-ui-kit",
+  "version": "0.1.0",
+  "description": "Composable, event-driven Agent UI for React, with a framework-independent replay core.",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "main": "./dist/react/index.js",
+  "types": "./dist/react/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js"
+    },
+    "./adapters/kernel": {
+      "types": "./dist/adapters/kernel.d.ts",
+      "import": "./dist/adapters/kernel.js"
+    },
+    "./adapters/ag-ui": {
+      "types": "./dist/adapters/ag-ui.d.ts",
+      "import": "./dist/adapters/ag-ui.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./schema": "./docs/contracts/ui-event.schema.json"
+  },
+  "files": [
+    "dist/",
+    "docs/contracts/ui-event.schema.json",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:browser": "npm run build && node test/browser.mjs",
+    "prepack": "npm run build",
+    "demo": "npm run build && node examples/serve.mjs"
+  },
+  "peerDependencies": {
+    "react": ">=18.3 <20",
+    "react-dom": ">=18.3 <20"
+  },
+  "dependencies": {
+    "fast-json-patch": "3.1.1",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "esbuild": "0.25.12",
+    "playwright-core": "1.56.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}

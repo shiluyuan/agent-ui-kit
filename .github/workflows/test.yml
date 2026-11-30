@@ -1,0 +1,22 @@
+name: Test UI Kit
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        react: ['18.3.1', '19.2.0']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false react@${{ matrix.react }} react-dom@${{ matrix.react }}
+      - run: npm test
+      - run: npx playwright-core install --with-deps chromium
+      - run: CHROMIUM_PATH="$(node --input-type=module -e "import {chromium} from 'playwright-core';console.log(chromium.executablePath())")" node test/browser.mjs
+      - run: npm pack

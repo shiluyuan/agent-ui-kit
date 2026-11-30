@@ -1,0 +1,33 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import {
+  createConversation,
+  watchConversation,
+  type EventSourceAdapter,
+  type LiveState,
+} from "../core/index.js";
+export * from "./theme.js";
+export * from "./actions.js";
+export * from "./interactive.js";
+export * from "./conversation.js";
+export function useConversation({
+  sessionId,
+  source,
+}: {
+  sessionId: string;
+  source: EventSourceAdapter;
+}): LiveState {
+  const initial = useMemo<LiveState>(
+    () => ({ state: createConversation(sessionId), connection: "connecting" }),
+    [sessionId, source],
+  );
+  const [snapshot, setSnapshot] = useState({ owner: initial, value: initial });
+  useEffect(
+    () =>
+      watchConversation(sessionId, source, (value) =>
+        setSnapshot({ owner: initial, value }),
+      ),
+    [sessionId, source, initial],
+  );
+  return snapshot.owner === initial ? snapshot.value : initial;
+}

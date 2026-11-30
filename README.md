@@ -1,0 +1,45 @@
+# Agent UI Kit
+
+为 React 应用接入 Agent 对话、工具过程、授权、问答、后台任务、产物和子 Agent。宿主提供有序事件和操作回调。一个项目可以只显示对话，另一个项目可以为同一条事件流展示完整的工具和任务面板。
+
+## 本地运行与安装
+
+需要 Node.js 20.19 或更高版本，React 18.3 或 19。Git 仓库包含源代码与依赖锁文件。
+
+```sh
+npm ci
+npm test
+npm run demo
+# 在另一个项目使用 npm pack 生成的 tgz
+npm pack
+```
+
+打开 `http://127.0.0.1:4173`，试用中英文案、字号、颜色、审批与输入框。示例内的交互由本地宿主响应。对接产品时将操作回调换成自己的 API。
+
+```tsx
+import {AgentUI, Conversation, zhCN} from '@shiluyuan/agent-ui-kit';
+import {replayEvents} from '@shiluyuan/agent-ui-kit/core';
+import '@shiluyuan/agent-ui-kit/styles.css';
+
+const state = replayEvents(sessionId, authorizedEvents);
+<AgentUI labels={zhCN} theme="light" density="compact"
+  tokens={{fontFamily:'Inter, system-ui, sans-serif', fontSizeBody:15,
+           accentColor:'#21647e', borderRadius:4}}
+  display={{tools:'summary', reasoning:'hidden', usage:'hidden'}}>
+  <Conversation state={state} actions={hostActions} capabilities={{resolveApproval:true}}/>
+</AgentUI>;
+```
+
+| 入口 | 能力 |
+| --- | --- |
+| `/core` | 无 DOM 的事件校验、不可变批次归约、分页、恢复、监听与取消订阅 |
+| `/react` 或默认入口 | 主题容器、会话、工具卡、待处理请求、输入框、子 Agent 树和实时 Hook |
+| `/adapters/kernel` | 将授权的 Kernel 事实投影为 UI 事件草稿，宿主事务分配 ID 与序号 |
+| `/adapters/ag-ui` | 显式与紧凑格式的消息、工具、Run、子 Agent，以及可扩展的中断和活动映射 |
+| `/styles.css`、`/schema` | 组件局部样式与机器可读 v1 事件契约 |
+
+每个宿主可单独控制字体、字号、行高、语义色、边框、圆角、密度、卡片间距和列宽。长度接受 CSS 字符串或以像素计的数值。操作需要宿主显式提供对应回调和能力，提交后以持久事件确认。宿主负责传输鉴权、幂等写入、任务调度与产物授权。
+
+`npm run test:browser` 使用已安装的 Chromium 浏览器，可用 `CHROMIUM_PATH` 指定可执行文件。集成测试覆盖小屏宽度、真实点击、主题与 CSS 字号、发送消息、审批和后台任务。发布时运行 `npm pack` 并在目标应用安装生成的包。
+
+[事件目录与示例](docs/events.md) · [主题参数](docs/theming.md) · [重放和重连](docs/protocol.md) · [适配器边界](docs/adapters.md)

@@ -1,0 +1,100 @@
+import type { Definitions as D, EventType } from "./generated/types.js";
+export type { EventType };
+export type Payload<T extends EventType> = D[T];
+export interface Envelope {
+  readonly version: 1;
+  readonly id: string;
+  readonly sequence: number;
+  readonly sessionId: string;
+  readonly runId: string | null;
+  readonly createdAt: string;
+}
+export type AgentEvent<T extends EventType = EventType> = T extends EventType
+  ? Envelope & { readonly type: T; readonly data: D[T] }
+  : never;
+export type DraftEvent<T extends EventType = EventType> = T extends EventType
+  ? Pick<Envelope, "runId"> & { type: T; data: D[T] }
+  : never;
+export type RunStatus = D["run.status"]["status"];
+export interface Run {
+  id: string;
+  status: RunStatus;
+  meta: D["run.started"];
+  error?: string;
+}
+export type Content = {
+  kind: "message" | "reasoning";
+  text: string;
+  status: "streaming" | "complete" | "interrupted";
+  role: "user" | "assistant" | "system";
+  parts?: D["message.completed"]["parts"];
+};
+export type Tool = {
+  kind: "tool";
+  name: string;
+  status: "preparing" | "ready" | "running" | D["tool.completed"]["status"];
+  partial: string;
+  input?: unknown;
+  output?: unknown;
+  progress?: D["tool.progress"];
+  error?: string;
+  contentRef?: string;
+};
+export type Approval = {
+  kind: "approval";
+  request: D["approval.requested"];
+  status: "pending" | "resolved" | "expired";
+  optionId?: string;
+  reason?: string;
+};
+export type Interaction = {
+  kind: "interaction";
+  request: D["interaction.requested"];
+  status: "pending" | "answered" | "expired";
+  answers?: D["answers"];
+  reason?: string;
+};
+export type Body =
+  | Content
+  | Tool
+  | Approval
+  | Interaction
+  | { kind: "activity"; value: D["activity.snapshot"] }
+  | { kind: "task"; value: D["task.linked"] }
+  | { kind: "artifact"; value: D["artifact.saved"] }
+  | { kind: "usage"; value: D["usage.observed"] }
+  | { kind: "extension"; value: D["extension.published"] };
+export type Entry = Body & {
+  key: string;
+  id: string;
+  runId: string | null;
+  createdAt: string;
+};
+export interface ConversationState {
+  readonly sessionId: string;
+  readonly sequence: number;
+  readonly entries: ReadonlyMap<string, Entry>;
+  readonly runs: ReadonlyMap<string, Run>;
+  readonly seen: ReadonlyMap<string, string>;
+}
+export class ProtocolError extends Error {}
+export class ResyncRequired extends ProtocolError {}
+export function createConversation(sessionId: string): ConversationState {
+  if (!sessionId.trim()) throw new ProtocolError("Missing sessionId");
+  return {
+    sessionId,
+    sequence: 0,
+    runs: new Map(),
+    entries: new Map(),
+    seen: new Map(),
+  };
+}
+export const isClosed = (s?: RunStatus) =>
+  !!s &&
+  ["succeeded", "failed", "cancelled", "interrupted", "paused"].includes(s);
+export const pendingEntries = (s: ConversationState) =>
+  [...s.entries.values()].filter(
+    (e) =>
+      (e.kind === "approval" || e.kind === "interaction") &&
+      e.status === "pending",
+  );

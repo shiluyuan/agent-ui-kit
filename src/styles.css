@@ -1,0 +1,227 @@
+.auk[data-root] {
+  --auk-font: system-ui, sans-serif;
+  --auk-mono: ui-monospace, monospace;
+  --auk-text-body: 14px;
+  --auk-text-control: 13px;
+  --auk-text-caption: 12px;
+  --auk-text-code: 13px;
+  --auk-leading: 1.6;
+  --auk-heading-scale: 1.15;
+  --auk-radius: 4px;
+  --auk-card-radius: 6px;
+  --auk-space: 4px;
+  --auk-content-max-width: 52rem;
+}
+.auk[data-theme="light"],
+.auk[data-theme="auto"] {
+  --auk-bg: #fff;
+  --auk-surface: #f4f5f7;
+  --auk-fg: #20242b;
+  --auk-muted: #565f6b;
+  --auk-border: #dadde3;
+  --auk-input-border: #7c8490;
+  --auk-accent: #245fc2;
+  --auk-on-accent: #fff;
+  --auk-focus: #245fc2;
+  --auk-success: #226734;
+  --auk-warning: #835100;
+  --auk-danger: #ac2533;
+  color-scheme: light;
+}
+.auk[data-theme="dark"] {
+  --auk-bg: #1e2228;
+  --auk-surface: #2a3039;
+  --auk-fg: #f3f5f8;
+  --auk-muted: #bcc4ce;
+  --auk-border: #49525f;
+  --auk-input-border: #8994a2;
+  --auk-accent: #a2c6ff;
+  --auk-on-accent: #132d50;
+  --auk-focus: #a2c6ff;
+  --auk-success: #92d8a2;
+  --auk-warning: #ecc078;
+  --auk-danger: #ffabb4;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  .auk[data-theme="auto"] {
+    --auk-bg: #1e2228;
+    --auk-surface: #2a3039;
+    --auk-fg: #f3f5f8;
+    --auk-muted: #bcc4ce;
+    --auk-border: #49525f;
+    --auk-input-border: #8994a2;
+    --auk-accent: #a2c6ff;
+    --auk-on-accent: #132d50;
+    --auk-focus: #a2c6ff;
+    --auk-success: #92d8a2;
+    --auk-warning: #ecc078;
+    --auk-danger: #ffabb4;
+    color-scheme: dark;
+  }
+}
+.auk[data-density="compact"] {
+  --auk-row-gap: calc(var(--auk-space) * 2);
+  --auk-card-padding: calc(var(--auk-space) * 3);
+  --auk-control-height: 32px;
+}
+.auk[data-density="comfortable"] {
+  --auk-row-gap: calc(var(--auk-space) * 4);
+  --auk-card-padding: calc(var(--auk-space) * 5);
+  --auk-control-height: 40px;
+}
+.auk {
+  font-family: var(--auk-font);
+  font-size: var(--auk-text-body);
+  line-height: var(--auk-leading);
+  color: var(--auk-fg);
+  background: var(--auk-bg);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.auk *,
+.auk *::before,
+.auk *::after {
+  box-sizing: border-box;
+}
+.auk :where(button, textarea, input) {
+  font: inherit;
+  accent-color: var(--auk-accent);
+}
+.auk :focus-visible {
+  outline: 2px solid var(--auk-focus);
+  outline-offset: 2px;
+}
+.auk :where(button, summary) {
+  cursor: pointer;
+}
+.auk button,
+.auk textarea {
+  color: var(--auk-fg);
+  background: var(--auk-bg);
+  border: 1px solid var(--auk-input-border);
+  border-radius: var(--auk-radius);
+}
+.auk button {
+  font-size: var(--auk-text-control);
+  min-height: var(--auk-control-height);
+  padding: var(--auk-space) calc(var(--auk-space) * 3);
+}
+.auk button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.auk textarea {
+  width: 100%;
+  padding: var(--auk-row-gap);
+  resize: vertical;
+}
+.auk .auk-primary {
+  background: var(--auk-accent);
+  color: var(--auk-on-accent);
+  border-color: var(--auk-accent);
+}
+.auk small,
+.auk header {
+  font-size: var(--auk-text-caption);
+  color: var(--auk-muted);
+}
+.auk :where(h1, h2, h3, legend) {
+  font-size: calc(var(--auk-text-body) * var(--auk-heading-scale));
+}
+.auk pre,
+.auk code {
+  font: var(--auk-text-code) / var(--auk-leading) var(--auk-mono);
+  max-width: 100%;
+  overflow: auto;
+  background: var(--auk-surface);
+  border-radius: var(--auk-radius);
+}
+.auk pre {
+  padding: var(--auk-card-padding);
+  max-height: 22rem;
+}
+.auk :where(table) {
+  display: block;
+  max-width: 100%;
+  overflow: auto;
+  border-collapse: collapse;
+}
+.auk :where(td, th) {
+  padding: var(--auk-space);
+  border-bottom: 1px solid var(--auk-border);
+}
+.auk .auk-conversation,
+.auk .auk-composer {
+  max-width: var(--auk-content-max-width);
+  margin-inline: auto;
+}
+.auk .auk-conversation {
+  display: grid;
+  gap: var(--auk-row-gap);
+}
+.auk .auk-conversation > * {
+  min-width: 0;
+}
+.auk .auk-message {
+  padding: var(--auk-row-gap);
+  border-radius: var(--auk-card-radius);
+}
+.auk .auk-message p {
+  margin: var(--auk-space) 0;
+}
+.auk .auk-user {
+  background: var(--auk-surface);
+  max-width: 90%;
+  justify-self: end;
+}
+.auk .auk-card,
+.auk .auk-composer {
+  border: 1px solid var(--auk-border);
+  border-radius: var(--auk-card-radius);
+  padding: var(--auk-card-padding);
+}
+.auk .auk-composer {
+  margin-block: var(--auk-row-gap);
+}
+.auk .auk-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--auk-row-gap);
+  align-items: center;
+}
+.auk .auk-process summary,
+.auk .auk-card summary {
+  padding: var(--auk-space);
+  font-size: var(--auk-text-control);
+}
+.auk fieldset {
+  border: 0;
+  padding: var(--auk-space);
+  min-width: 0;
+}
+.auk label {
+  display: block;
+}
+.auk :where([role="alert"], [data-status="failed"]) {
+  color: var(--auk-danger);
+}
+.auk [data-status="succeeded"] {
+  color: var(--auk-success);
+}
+.auk [data-status="unknown"] {
+  color: var(--auk-warning);
+}
+.auk a,
+.auk .auk-resource {
+  color: var(--auk-accent);
+}
+.auk .auk-resource {
+  margin-inline-end: var(--auk-space);
+}
+@media (pointer: coarse) {
+  .auk button,
+  .auk .auk-process summary {
+    min-height: max(var(--auk-control-height), 44px);
+  }
+}
