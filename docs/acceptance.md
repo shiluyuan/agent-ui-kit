@@ -57,3 +57,5 @@ Rust → SQLite → SSE → React → Chromium 路径使用真实 Codex/Luna 回
 - 真实 Codex 0.147.0 使用 gpt-5.6-luna 回答 42，经 Rust、SQLite、SSE 到达 React，Chromium 刷新后再次显示 42。故障注入使用可重复的协议进程。
 
 升级时先更新消费端及其 JSON Schema，再启用发送 ended 的 Ark 投影。宿主仍保留完整持久事件；SQLite 检查点可由事件日志重建。
+
+CI 的浏览器矩阵固定 Ubuntu 24.04。锁定的 Playwright 1.56.1 可在此版本安装 Chromium。GitHub 将 ubuntu-latest 升为 26.04 后，旧工作流在安装浏览器时提前退出。
