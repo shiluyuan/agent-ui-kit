@@ -76,3 +76,9 @@ KERNEL_WORKTREE_PROOF=/tmp/worktree-proof.json node test/vue-group.mjs
 Vue 3.3.13 和 3.5.46 的独立工程都能从 npm 归档导入组件，通过 TypeScript 检查并进行服务端渲染。浏览器仅导入 Vue 入口时不会把 React 打入 bundle。
 
 跨仓库 Vue 作业使用 Ubuntu 26.04 runner 自带的 Chrome，并在该系统的原生沙箱运行 Codex。Ubuntu 24.04 runner 在同一个原生补丁测试中拒绝 bwrap 的 RTM_NEWADDR 操作。两组作业按各自运行环境验证，均使用原有系统隔离配置。
+
+## 0.5.0 宿主关闭、登录恢复与 Ark 验收
+
+配套 Kernel 为 0.3.1。登录恢复覆盖历史页、快照、SSE 握手、跨订阅合并刷新及卸载。浏览器在 SSE 从 401 变为 403 后保持暂停，宿主恢复访问后沿原游标继续。退避测试核对每次延迟、30 秒上限和收到数据后的重置。协议合成样例通过 72 条事件及 6 个无效样例检查，本轮 Node 测试共 40 项。Chromium 验收涵盖 React 的权限恢复、ACP 审批和页面刷新，以及 Vue 群聊中的分支隔离。发行包在独立 Vue 3.3.13 应用中通过类型和 SSR 测试。
+
+Ark 验收使用其任务 HTTP 路由、双槽调度器和 PGlite。直接创建的任务将卡片挂在会话级接单消息，取消一个任务后，刷新仍能处理另一项审批。完成的任务交付一份 Markdown，重复接单请求返回原任务。第二轮以真实 gpt-5.6-luna 计算随机加法，核对 Ark 持久化的正文。两轮均检查原生进程的清理回执；真实模型网关返回 HTTP 200。复验命令见 [宿主场景](host-scenarios.md)。

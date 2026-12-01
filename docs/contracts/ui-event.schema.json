@@ -422,7 +422,8 @@
         "requestedRevision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "appliedRevision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
       },
-      "required": ["taskId", "revision", "title", "status", "originRunId"],
+      "required": ["taskId", "revision", "title", "status"],
+      "allOf": [{"anyOf": [{"required": ["originRunId"]}, {"required": ["originMessageId"]}]}],
       "additionalProperties": false
     },
     "task.updated": {

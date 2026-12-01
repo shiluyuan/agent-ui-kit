@@ -36,6 +36,18 @@ export function projectArk(
         }),
       ];
     }
+    case "artifact.version.ready": {
+      const { artifact } = payload;
+      return [
+        validatedDraft(runId, "artifact.saved", {
+          artifactId: artifact.id,
+          version: artifact.currentVersion,
+          title: artifact.name,
+          mediaType: artifact.mimeType,
+          ...(artifact.jobId ? { taskId: artifact.jobId } : {}),
+        }),
+      ];
+    }
     case "job.created":
     case "job.ended":
     case "job.command.accepted":
@@ -57,7 +69,11 @@ export function projectArk(
           created ? originRunId : null,
           created ? "task.linked" : "task.updated",
           created
-            ? { ...data, originRunId, originMessageId: "accepted:" + job.id }
+            ? {
+                ...data,
+                ...(originRunId == null ? {} : { originRunId }),
+                originMessageId: "accepted:" + job.id,
+              }
             : data,
         ),
       ];

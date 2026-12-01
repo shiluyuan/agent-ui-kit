@@ -8,11 +8,26 @@ import {
   type Entry,
   type Connection,
 } from "../core/index.js";
-import { useSettings, type Display } from "./theme.js";
+import { useSettings, type Display, type Labels } from "./theme.js";
 import { Approval, Interaction, type Controls } from "./interactive.js";
 import { conversationTimeline } from "./timeline.js";
 import { WorkspaceOutput } from "./workspace.js";
 import { useAction } from "./actions.js";
+
+const connectionLabels = {
+  connecting: "connecting",
+  disconnected: "offline",
+  "authentication-required": "loginRequired",
+  forbidden: "forbidden",
+} as const;
+const failureLabels = new Map<string, keyof Labels>([
+  ["claude.authentication_failed", "authFailed"],
+  ["claude.rate_limit", "rateLimited"],
+  ["runtime.process_ack_timeout", "bindingTimeout"],
+  ["runtime.session_ack_timeout", "bindingTimeout"],
+  ["runtime.ack_timeout", "slowStorage"],
+  ["runtime.deadline", "deadline"],
+] as const);
 
 const pretty = (v: unknown) =>
   typeof v === "string" ? v : JSON.stringify(v, null, 2);
@@ -305,9 +320,7 @@ export function Conversation(p: ConversationProps) {
   return (
     <section className="auk-conversation" aria-label={labels.input}>
       {p.connection && p.connection !== "connected" && (
-        <p role="status">
-          {p.connection === "connecting" ? labels.connecting : labels.offline}
-        </p>
+        <p role="status">{labels[connectionLabels[p.connection]]}</p>
       )}
       {!p.state.entries.size && !failures.length && <p>{labels.empty}</p>}
       {standalone.length > limit && (
@@ -334,17 +347,10 @@ export function Conversation(p: ConversationProps) {
       {failures.map((r) => (
         <p role="alert" key={r.id} data-run-id={r.id}>
           {r.error ??
-            (r.code === "claude.authentication_failed"
-              ? labels.authFailed
-              : r.code === "claude.rate_limit"
-                ? labels.rateLimited
-                : r.code === "runtime.ack_timeout"
-                  ? labels.slowStorage
-                  : r.code === "runtime.deadline"
-                    ? labels.deadline
-                    : r.status === "interrupted"
-                      ? labels.interrupted
-                      : labels.failed)}
+            labels[
+              failureLabels.get(r.code ?? "") ??
+                (r.status === "interrupted" ? "interrupted" : "failed")
+            ]}
         </p>
       ))}
     </section>

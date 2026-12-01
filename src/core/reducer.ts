@@ -285,12 +285,7 @@ function apply(
         throw new ProtocolError("Stale task revision");
       save({
         kind: "task",
-        value: {
-          ...old.value,
-          ...e.data,
-          originRunId: old.value.originRunId,
-          originMessageId: old.value.originMessageId,
-        },
+        value: { ...old.value, ...e.data },
       });
       break;
     }

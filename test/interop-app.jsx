@@ -25,12 +25,13 @@ const actions = {
   },
 };
 function App() {
-  const { state, connection } = useConversation({
+  const { state, connection, resume } = useConversation({
     sessionId: "integration",
     source,
   });
   return (
     <AgentUI theme="light">
+      {resume && <button onClick={resume}>Resume conversation</button>}
       <RunTree state={state} />
       <Conversation
         state={state}

@@ -56,6 +56,19 @@ export function validatedDraft(
   });
   return { type: e.type, data: e.data, runId: e.runId } as DraftEvent;
 }
+const terminationCodes = new Map<unknown, string>([
+  ["execution deadline exceeded", "runtime.deadline"],
+  ["host acknowledgement window timed out", "runtime.ack_timeout"],
+  [
+    "host acknowledgement timed out: runtime.process_bound",
+    "runtime.process_ack_timeout",
+  ],
+  [
+    "host acknowledgement timed out: runtime.session_bound",
+    "runtime.session_ack_timeout",
+  ],
+]);
+
 /** Call on trusted, authorized runtime facts inside the host projection transaction. */
 export function projectKernelEvent(fact: KernelFact): DraftEvent[] {
   if (
@@ -101,14 +114,11 @@ export function projectKernelEvent(fact: KernelFact): DraftEvent[] {
       (cleanup === "unconfirmed" && outcome !== "interrupted")
     )
       throw new Error("Invalid kernel cleanup/result");
+    const code = terminationCodes.get(reason);
     return [
       validatedDraft(fact.runId, "run.status", {
         status: outcome,
-        ...(reason === "execution deadline exceeded"
-          ? { code: "runtime.deadline" }
-          : reason === "host acknowledgement window timed out"
-            ? { code: "runtime.ack_timeout" }
-            : {}),
+        ...(code ? { code } : {}),
       }),
     ];
   }

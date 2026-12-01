@@ -68,7 +68,35 @@ try {
   const tab = await browser.newPage();
   const errors = [];
   tab.on("pageerror", (e) => errors.push(e.message));
-  await tab.goto(host.url);
+  if (!live) {
+    // Deny only the stream handshake. History and the saved cursor stay readable.
+    let deny = 401;
+    const requests = [];
+    await tab.route("**/stream?**", async (route) => {
+      requests.push(new URL(route.request().url()).searchParams.get("after"));
+      if (deny) await route.fulfill({ status: deny, body: "" });
+      else await route.continue();
+    });
+    await tab.goto(host.url);
+    await tab.getByText("Sign in to resume this conversation.").waitFor();
+    assert.equal(requests.length, 1);
+    deny = 403;
+    await tab.getByRole("button", { name: "Resume conversation" }).click();
+    await tab
+      .getByText("You do not have access to this conversation.")
+      .waitFor();
+    await new Promise((r) => setTimeout(r, 1100));
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0], requests[1]);
+    deny = 0;
+    await tab.getByRole("button", { name: "Resume conversation" }).click();
+    await tab
+      .getByRole("button", { name: "Resume conversation" })
+      .waitFor({ state: "hidden" });
+    await tab.unroute("**/stream?**");
+  } else {
+    await tab.goto(host.url);
+  }
   await worker.start({
     executionId: "one",
     epoch: "first",

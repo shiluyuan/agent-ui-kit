@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | Ark 累计消息 | `message.snapshot` | 传 `messageId, role, text`。允许覆盖或缩短草稿，最后用 `message.completed` 保存权威正文。 |
 | Ark 两个 Bot | `run.started.agentId` | Bot 与执行分别有稳定 ID。同一群聊的会话级用户消息可以作为多个任务的共同来源。 |
-| 接单与进度 | `task.linked`、`task.updated` | 使用首次接单的 `originRunId` 与 `originMessageId`。更新传会话级 `runId: null`。用宿主事件顺序作为 `revision`，另传 `requestedRevision` 和 `appliedRevision`。状态包含 `waiting_input`、`cancelling`。 |
+| 接单与进度 | `task.linked`、`task.updated` | 对话中接单可同时提供 `originRunId` 与 `originMessageId`。从任务 API 或调度器直接接单时可只提供会话级接单消息 `originMessageId`。更新传会话级 `runId: null`。用宿主事件顺序作为 `revision`，另传 `requestedRevision` 和 `appliedRevision`。状态包含 `waiting_input`、`cancelling`。 |
 | 任务操作 | `capabilities.openTask`、`actions.openTask` | 参数是 `sessionId, taskId`。宿主负责导航、权限及任务详情。 |
 | Loom 消息与子 Agent | `phase`、`delegation.observed` | 消息可携带 `commentary` 或 `final_answer`。子 Agent 使用原生子标识，仅在宿主确有独立运行时才创建子 Run。 |
 | 当前轮追加输入 | `Composer.steerTarget`、`actions.steer`、`input.receipt` | 传 `runId, expectedTurnId`，启用 `capabilities.steer`。宿主使用控件传来的 `clientRequestId`。设置 `display.inputReceipts="summary"` 显示最终交付结果。 |
@@ -48,3 +48,19 @@ const source = httpEventSource({ initialSnapshot: true, page, snapshot: snapshot
 Vue 3 宿主通过包的 `/vue` 入口订阅同一份会话状态，通过 `/core` 复用事件协议、游标和检查点。SSR 首屏只准备初始状态，挂载后订阅，切换会话或卸载时释放旧连接。审批回传包含 sessionId、runId、requestId、optionId 和 clientRequestId。宿主校验会话和请求归属后，将操作路由到对应 worker。不同 worker 可以同时使用相同的原生 requestId。
 
 验收用一个群聊同时启动两个 worker，批准一个并保持另一个待决。刷新后单独拒绝第二个，核对各自结果和工作流的后续步骤。工作流推进由宿主依据持久化结果触发，Vue 组件依据已确认事件展示状态。
+
+## 登录变化与重连
+
+分页、快照和 SSE 都识别 HTTP 401、403 和 410。401 将连接置为 authentication-required，403 为 forbidden，两者均暂停自动订阅。宿主完成同一账号的重新登录或权限更新后，可调用当前 LiveState 的 resume() 从最后接收的游标继续；切换账号应销毁原订阅并清空该账号的会话状态。可选的 httpEventSource 第三个参数 onUnauthorized 允许宿主异步刷新登录，返回 true 后自动再试一次，同一适配器上重叠的刷新请求共享一次调用。410 重新读取检查点。临时错误使用带随机抖动的指数退避，默认上限 30 秒。取消订阅会中止在途 HTTP 和流读取。
+
+### Ark 双任务验收
+
+`test/ark-jobs.mjs` 通过 Ark 的 Fastify 接口并发提交两个任务，由 Ark 调度器分别交给两个 Kernel worker。重新打开页面后，从 UI 完成剩余任务的审批，并核对 Ark 产物正文、交付数量、两张任务卡及两个原生进程的清理结果。需要安装依赖的 Ark 源码、编译好的 Kernel 和 Chromium。本轮验证使用 Ark 提交 `8c6270da893bc5e2ad6fcf11812217fc1f47631b`。
+
+```sh
+npm ci && npm run build
+ARK_REPO=/path/to/ark KERNEL_REPO=/path/to/agent-kernel CHROMIUM_PATH=/path/to/chromium \
+  node --import /path/to/ark/node_modules/tsx/dist/loader.mjs test/ark-jobs.mjs
+```
+
+提供 `KERNEL_E2E_CONFIG`（含 Codex 的 project 工作区及 default 策略）和 `KERNEL_MODEL` 时，第二个任务改为通过 Codex 请求真实模型，验收核对随机算式的答案与 Ark 保存的产物正文。审批路径使用可重复的 ACP 对端单独验证。宿主只向有权查看该会话的用户投影 `artifact.version.ready`，卡片根据已提交的产物 ID 和版本展示。

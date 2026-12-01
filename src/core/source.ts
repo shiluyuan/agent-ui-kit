@@ -1,3 +1,5 @@
+import { SourceAccessError } from "./http-source.js";
+export { httpEventSource, SourceAccessError } from "./http-source.js";
 import {
   restoreCheckpoint,
   type ConversationCheckpoint,
@@ -16,6 +18,8 @@ export interface Page {
 }
 export interface EventSourceAdapter {
   initialSnapshot?: boolean;
+  /** Report connected only after the stream handshake (HTTP adapter). */
+  waitsForOpen?: boolean;
   readPage(after: string | null, signal: AbortSignal): Promise<Page>;
   readSnapshot(
     signal: AbortSignal,
@@ -28,13 +32,21 @@ export interface EventSourceAdapter {
     after: string,
     onBatch: (batch: Page) => void,
     onDisconnect: (reason?: unknown) => void,
+    onOpen?: () => void,
   ): () => void;
 }
-export type Connection = "connecting" | "connected" | "disconnected";
+export type Connection =
+  | "connecting"
+  | "connected"
+  | "disconnected"
+  | "authentication-required"
+  | "forbidden";
 export interface LiveState {
   state: ConversationState;
   connection: Connection;
   error?: string;
+  /** Resume after the host updates access for the same account. */
+  resume?: () => void;
 }
 export function watchConversation(
   sessionId: string,
@@ -49,13 +61,20 @@ export function watchConversation(
   let unsubscribe: (() => void) | undefined,
     timer: ReturnType<typeof setTimeout> | undefined,
     needsSnapshot = source.initialSnapshot ?? false;
+  let failures = 0,
+    attemptedRefresh = false;
   const controller = new AbortController();
-  const emit = (connection: Connection, reason?: unknown) => {
+  const emit = (
+    connection: Connection,
+    reason?: unknown,
+    resume?: () => void,
+  ) => {
     if (!stopped)
       notify({
         state,
         connection,
         error: reason instanceof Error ? reason.message : undefined,
+        ...(resume ? { resume } : {}),
       });
   };
   const accept = (page: Page) => {
@@ -70,14 +89,59 @@ export function watchConversation(
     if (stopped) return;
     const token = ++generation;
     const active = () => !stopped && generation === token;
+    let openedAt: number | undefined;
+    function opened() {
+      if (!active()) return;
+      openedAt = Date.now();
+      attemptedRefresh = false;
+      emit("connected");
+    }
     function lost(reason?: unknown) {
       if (!active()) return;
-      generation++;
+      const paused = ++generation;
       unsubscribe?.();
       unsubscribe = undefined;
+      if (reason instanceof SourceAccessError) {
+        const resume = () => {
+          if (stopped || generation !== paused) return;
+          attemptedRefresh = false;
+          failures = 0;
+          void connect();
+        };
+        emit(
+          reason.status === 401 ? "authentication-required" : "forbidden",
+          reason,
+          resume,
+        );
+        if (
+          !stopped &&
+          generation === paused &&
+          reason.status === 401 &&
+          reason.refresh &&
+          !attemptedRefresh
+        ) {
+          attemptedRefresh = true;
+          void Promise.resolve()
+            .then(reason.refresh)
+            .then((ok) => {
+              if (ok && !stopped && generation === paused) void connect();
+            })
+            .catch(() => {
+              /* The host may resume after interactive login. */
+            });
+        }
+        return;
+      }
       if (reason instanceof ResyncRequired) needsSnapshot = true;
       emit("disconnected", reason);
-      timer = setTimeout(connect, retryMs);
+      if (openedAt !== undefined && Date.now() - openedAt >= 30000)
+        failures = 0;
+      const ceiling = Math.min(30000, retryMs * 2 ** Math.min(failures++, 16));
+      if (!stopped)
+        timer = setTimeout(
+          connect,
+          Math.round(ceiling * (0.5 + Math.random() / 2)),
+        );
     }
     emit("connecting");
     try {
@@ -103,13 +167,15 @@ export function watchConversation(
         if (!active()) return;
         accept(page);
       } while (page.hasMore);
-      emit("connected");
+      if (!source.waitsForOpen) opened();
+      if (!active()) return;
       const stop = source.subscribe(
         cursor!,
         (batch) => {
           if (!active()) return;
           try {
             accept(batch);
+            if (batch.events.length) failures = 0;
             emit("connected");
           } catch (error) {
             needsSnapshot = true;
@@ -117,6 +183,7 @@ export function watchConversation(
           }
         },
         lost,
+        opened,
       );
       if (active()) unsubscribe = stop;
       else stop();
@@ -131,46 +198,5 @@ export function watchConversation(
     controller.abort();
     clearTimeout(timer);
     unsubscribe?.();
-  };
-}
-
-/** HTTP pages + cursor-aware SSE with MessageEvent.data containing one Page. */
-export function httpEventSource(
-  urls: {
-    initialSnapshot?: boolean;
-    page: (cursor: string | null) => string;
-    snapshot: () => string;
-    stream: (cursor: string) => string;
-  },
-  credentials: RequestCredentials = "same-origin",
-): EventSourceAdapter {
-  async function get(url: string, signal: AbortSignal) {
-    const res = await fetch(url, {
-      signal,
-      credentials,
-      headers: { Accept: "application/json" },
-    });
-    if (res.status === 410) throw new ResyncRequired("Cursor expired");
-    if (!res.ok) throw new Error("History request failed (" + res.status + ")");
-    return res.json();
-  }
-  return {
-    initialSnapshot: urls.initialSnapshot,
-    readPage: (cursor, signal) => get(urls.page(cursor), signal),
-    readSnapshot: (signal) => get(urls.snapshot(), signal),
-    subscribe(cursor, batch, disconnect) {
-      const stream = new EventSource(urls.stream(cursor), {
-        withCredentials: credentials === "include",
-      });
-      stream.onmessage = (event) => {
-        try {
-          batch(JSON.parse(event.data));
-        } catch {
-          disconnect(new ResyncRequired("Invalid stream frame"));
-        }
-      };
-      stream.onerror = () => disconnect(new Error("Stream disconnected"));
-      return () => stream.close();
-    },
   };
 }

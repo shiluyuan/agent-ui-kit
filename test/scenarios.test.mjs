@@ -608,3 +608,80 @@ test("OpenMausBot projection honors item identity and whole output and omits pri
     [],
   );
 });
+
+test("binding timeouts and access states have distinct localized messages", () => {
+  for (const stage of ["process", "session"]) {
+    const draft = projectKernelEvent(
+      fact("run.closed", {
+        outcome: "interrupted",
+        cleanup: "confirmed",
+        reason: "host acknowledgement timed out: runtime." + stage + "_bound",
+      }),
+    )[0];
+    assert.equal(draft.data.code, "runtime." + stage + "_ack_timeout");
+    assert.ok(
+      view(replayEvents(id, seal([[draft.type, draft.data]]))).includes(
+        zhCN.bindingTimeout,
+      ),
+    );
+  }
+  const state = replayEvents(id, []);
+  for (const [connection, label] of [
+    ["forbidden", zhCN.forbidden],
+    ["authentication-required", zhCN.loginRequired],
+  ])
+    assert.ok(view(state, { connection }).includes(label));
+});
+test("a task may originate at a session message and retains its anchor through checkpoint restore", () => {
+  const base = {
+    taskId: "job",
+    title: "Run analysis",
+    revision: 1,
+    status: "queued",
+  };
+  const rows = seal([
+    [
+      "message.completed",
+      { messageId: "accept", role: "assistant", text: "Received task" },
+      null,
+    ],
+    ["task.linked", { ...base, originMessageId: "accept" }, null],
+    ["task.updated", { ...base, revision: 2, status: "running" }, null],
+  ]);
+  const state = replayEvents(id, rows),
+    restored = restoreCheckpoint(id, createCheckpoint(state));
+  assert.deepEqual(comparable(restored), comparable(state));
+  assert.ok(view(restored).includes("Run analysis"));
+  assert.throws(() => replayEvents(id, seal([["task.linked", base, null]])));
+});
+
+test("Ark emits only persisted artifact identity, version and task ownership", async () => {
+  const { projectArk } = await import("../examples/ark-events.mjs");
+  const draft = projectArk(
+    "artifact.version.ready",
+    {
+      artifact: {
+        id: "file",
+        currentVersion: 2,
+        name: "report.md",
+        mimeType: "text/markdown",
+        jobId: "job",
+        privatePath: "/host/private",
+      },
+    },
+    { runId: null },
+  );
+  assert.deepEqual(draft, [
+    {
+      type: "artifact.saved",
+      runId: null,
+      data: {
+        artifactId: "file",
+        version: 2,
+        title: "report.md",
+        mediaType: "text/markdown",
+        taskId: "job",
+      },
+    },
+  ]);
+});
