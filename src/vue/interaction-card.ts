@@ -13,6 +13,7 @@ import {
   type Actions,
   type Payload,
 } from "../core/index.js";
+import { requestCardKey } from "../core/actions.js";
 import { useEntryAction } from "./entry-action.js";
 import { useCardSettings } from "./card-settings.js";
 
@@ -31,7 +32,7 @@ export const InteractionCard: DefineComponent<Props> = defineComponent({
   },
   setup(props) {
     const identity = computed(() =>
-      JSON.stringify([props.sessionId, props.entry.key, props.entry.createdAt]),
+      requestCardKey(props.sessionId, props.entry),
     );
     const action = useEntryAction(() => identity.value),
       validation = ref(""),

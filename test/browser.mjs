@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { verifyRequestCards } from "./request-cards.mjs";
 import { chromium } from "playwright-core";
 import { start } from "../examples/serve.mjs";
 const server = await start(),
@@ -57,6 +58,7 @@ try {
     ),
   );
   assert.deepEqual(errors, []);
+  await verifyRequestCards(browser);
   console.log(
     "Chromium passed: theme, font, display policy, approval, attachments, background runs, mode selection, diff and terminal snapshot, mobile width",
   );

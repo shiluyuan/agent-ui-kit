@@ -37,6 +37,10 @@ React 的 AgentUI 和 Conversation，以及 Vue 的 AgentUI 与 useTimeline，�
 
 Vue 的子组件可以调用 `const view = useTimeline(() => live.value.state)`。用 `view.value.rows` 渲染按配置选出的条目或过程组，用 `view.value.inbox` 渲染交给宿主的待办。ApprovalCard 和 InteractionCard 分别接受 resolveApproval 和 answer。后者支持文本、单选、多选、失败重试以及等待真实回执。自定义视图单独传入 useTimeline 的 display 时，可将返回的 display 字段作为单卡的 mode。宿主可以将当前 preset 保存到自己的用户偏好；恢复页面时用同一份会话检查点。
 
+## 在侧栏复用一张审批卡或问答卡
+
+React 的 `Approval`、`Interaction` 和 Vue 的 `ApprovalCard`、`InteractionCard` 都可放在固定的面板位置。宿主传入当前的 `sessionId` 和归约器生成的 `entry`。同一请求更新或切换外观时保留草稿和提交状态。切换会话或选中另一条请求时，新卡从空白状态开始，即使两条请求使用同一个问题 ID。旧请求的延迟回执只对应旧操作。已提交的决定和答案仍由宿主事件确认。
+
 ## 已验证的来源边界
 
 | 宿主 | 本版本实际经过的接入路径 |

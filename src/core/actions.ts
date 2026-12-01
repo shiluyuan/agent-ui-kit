@@ -1,4 +1,4 @@
-import type { Payload } from "./types.js";
+import type { Entry, Payload } from "./types.js";
 export type Capabilities = Partial<
   Record<
     | "pickAttachments"
@@ -55,6 +55,13 @@ export interface Actions {
     artifactId: string;
     version: number;
   }) => Outcome;
+}
+
+export function requestCardKey(
+  sessionId: string,
+  entry: Pick<Entry, "key" | "createdAt">,
+) {
+  return JSON.stringify([sessionId, entry.key, entry.createdAt]);
 }
 
 export type ActionState = {

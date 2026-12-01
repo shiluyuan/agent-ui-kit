@@ -13,7 +13,7 @@ npm ci
 npm run demo
 ```
 
-打开 http://127.0.0.1:4173，可在气泡、文档和三栏工作台间切换，并试用审批、字体和颜色。在可访问仓库的环境运行 `npm pack`，或从通过的 [GitHub Actions](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml) 下载带校验和的归档。安装到另一个应用时使用 `npm install /path/to/shiluyuan-agent-ui-kit-0.9.0.tgz`。UI 库面向 Node.js 20.19+、React 18.3 / 19、Vue 3.3+，SQLite 联调示例使用 Node.js 24。
+打开 http://127.0.0.1:4173，可在气泡、文档和三栏工作台间切换，并试用审批、字体和颜色。在可访问仓库的环境运行 `npm pack`，或从通过的 [GitHub Actions](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml) 下载带校验和的归档。安装到另一个应用时使用 `npm install /path/to/shiluyuan-agent-ui-kit-0.9.1.tgz`。UI 库面向 Node.js 20.19+、React 18.3 / 19、Vue 3.3+，SQLite 联调示例使用 Node.js 24。
 
 ## 为一个应用选事件
 

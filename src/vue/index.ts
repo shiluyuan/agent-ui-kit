@@ -29,6 +29,7 @@ import { themeVariables, type ThemeTokens } from "../core/theme.js";
 import type { Appearance } from "../core/appearance.js";
 export type { Appearance } from "../core/appearance.js";
 export type { ThemeTokens } from "../core/theme.js";
+import { requestCardKey } from "../core/actions.js";
 import { useEntryAction } from "./entry-action.js";
 import {
   provideCardSettings,
@@ -96,7 +97,7 @@ export const ApprovalCard: DefineComponent<{
   },
   setup(props, { slots }) {
     const { state, perform } = useEntryAction(() =>
-      JSON.stringify([props.sessionId, props.entry.key, props.entry.createdAt]),
+      requestCardKey(props.sessionId, props.entry),
     );
     return () => {
       const { entry, resolveApproval } = props;

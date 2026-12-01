@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { checkAnswers, type Entry, type Payload } from "../core/index.js";
+import { requestCardKey } from "../core/actions.js";
 import { useSettings } from "./theme.js";
 import {
   useAction,
@@ -13,10 +14,17 @@ export interface Controls {
   actions?: Actions;
   capabilities?: Capabilities;
 }
-export function Approval({
-  entry,
-  ...c
-}: Controls & { entry: Extract<Entry, { kind: "approval" }> }) {
+type ApprovalProps = Controls & {
+  entry: Extract<Entry, { kind: "approval" }>;
+};
+
+export function Approval(props: ApprovalProps) {
+  return (
+    <ApprovalForm key={requestCardKey(props.sessionId, props.entry)} {...props} />
+  );
+}
+
+function ApprovalForm({ entry, ...c }: ApprovalProps) {
   const { labels } = useSettings(),
     action = useAction();
   return (
@@ -64,14 +72,23 @@ export function Approval({
       {entry.status === "pending" && action.status === "accepted" && (
         <small role="status">{labels.pending}</small>
       )}
-      {action.error && <span role="alert">{action.error}</span>}
+      {entry.status === "pending" && action.error && (
+        <span role="alert">{action.error}</span>
+      )}
     </section>
   );
 }
-export function Interaction({
-  entry,
-  ...c
-}: Controls & { entry: Extract<Entry, { kind: "interaction" }> }) {
+type InteractionProps = Controls & {
+  entry: Extract<Entry, { kind: "interaction" }>;
+};
+
+export function Interaction(props: InteractionProps) {
+  return (
+    <InteractionForm key={requestCardKey(props.sessionId, props.entry)} {...props} />
+  );
+}
+
+function InteractionForm({ entry, ...c }: InteractionProps) {
   const { labels } = useSettings(),
     action = useAction();
   const [answers, set] = useState<Payload<"interaction.answered">["answers"]>(
@@ -183,7 +200,7 @@ export function Interaction({
             : (entry.reason ?? entry.status)}
         </p>
       )}
-      {(invalid || action.error) && (
+      {entry.status === "pending" && (invalid || action.error) && (
         <span role="alert">{invalid || action.error}</span>
       )}
     </form>
