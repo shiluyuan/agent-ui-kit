@@ -98,4 +98,4 @@ MRI_REPO=/path/to/mri-data-agent MRI_TEST_DATABASE_URL="$TEST_POSTGRES_URL" \
   node --import /path/to/loom/node_modules/tsx/dist/loader.mjs test/host-cards/native.mjs mri
 ```
 
-宿主源码和依赖需来自同一版本。复验提交为 [Loom 4fdc0bc](https://github.com/shiluyuan/loom/commit/4fdc0bcf2e62edd6d9532b48d6e2c6e63e8dba5e) 和 [MRI 042a387](https://github.com/shiluyuan/mri-data-agent/commit/042a38762c0c6357b369c0dcb2852fc16dc9b0a0)。为 Loom 配置 Codex 及 `LOOM_LIVE_MODEL` 后，第二版 HTML 由真实模型生成，测试会从原生预览读取随机标识。无模型凭据时使用确定性内容。MRI 的校准 SVG 仅用于比对尺寸和哈希。
+宿主源码和依赖需来自同一版本。复验提交为 [Loom 4fdc0bc](https://github.com/shiluyuan/loom/commit/4fdc0bcf2e62edd6d9532b48d6e2c6e63e8dba5e) 和 [MRI 042a387](https://github.com/shiluyuan/mri-data-agent/commit/042a38762c0c6357b369c0dcb2852fc16dc9b0a0)。为 Loom 配置 Codex 及 `LOOM_LIVE_MODEL` 后（默认使用其 node_modules 中的 Codex，也可传 `CODEX_BIN`），第二版 HTML 由真实模型生成，测试会从原生预览读取随机标识。无模型凭据时使用确定性内容。MRI 的校准 SVG 仅用于比对尺寸和哈希。

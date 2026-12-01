@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { createRequire } from "node:module";
@@ -64,6 +65,17 @@ export async function loomHost(root, dir, publish) {
     }
     await deliver("<h1>" + markers[0] + "</h1>");
     if (process.env.LOOM_LIVE_MODEL) {
+      process.env.CODEX_BIN ??= join(root, "node_modules/.bin/codex");
+      const version = execFileSync(process.env.CODEX_BIN, ["--version"], {
+        encoding: "utf8",
+        timeout: 5000,
+      }).trim();
+      console.log(
+        "Loom live preview using",
+        version,
+        "and",
+        process.env.LOOM_LIVE_MODEL,
+      );
       const { codex } = await load("packages/runtime/src/adapters/codex.ts");
       const { Journal } = await load("apps/daemon/src/journal.ts");
       const journal = new Journal(join(dir, "loom.db"));

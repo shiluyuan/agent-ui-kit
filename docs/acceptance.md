@@ -91,3 +91,5 @@ Ark 验收使用其任务 HTTP 路由、双槽调度器和 PGlite。直接创建
 | Loom | 先订阅再持久化，同一 artifact ID 分别交付 v1、v2。逐次刷新后，通过原生 HTMLViewer 和内容 API 校验两个版本的随机标识。真实 gpt-5.6-luna 路径通过 Loom Codex 生成第二版 HTML，网关返回 HTTP 200。 |
 | MRI Data Agent | 原生 Codex 事件处理器以受控输入产生公开摘要。两次真实工具调用经 PostgreSQL 与磁盘保存两个独立文档档案。逐次刷新后打开原生 ArtifactWorkspace，核对解码后的图像尺寸、请求中的档案 ID 和返回字节的 SHA-256。 |
 | 既有项目 | Ark 双任务、React 审批与刷新、Vue 群聊审批均回归。主 CI 运行通用卡片的 Chromium 测试；Loom/MRI 原生验收需要可访问相应宿主源码，复验命令在宿主场景文档中。 |
+
+Loom 的真实 Luna 请求和原生 HTML 预览本轮通过 Codex CLI 0.147.0 验证。另用 Loom 锁定的 0.163.0 复验时，当前云端容器禁止只读沙箱所需的 NETLINK_ROUTE 操作，启动线程阶段退出，没有发出模型请求。按宿主锁定的 React 19.3.1、React DOM 19.3.1 和 Fastify 5.12.7 运行的双版本浏览器预览已通过。真实模型测试默认选择 Loom 安装的 CLI，支持 `CODEX_BIN` 指向指定版本，开始时输出实际版本与模型名。
