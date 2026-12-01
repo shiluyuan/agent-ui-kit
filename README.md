@@ -1,74 +1,70 @@
 # Agent UI Kit
 
-为应用接入 Agent 对话、工具过程、授权、问答、后台任务、产物和子 Agent。宿主提供有序事件和操作回调。一个项目可以只显示对话，另一个项目可以为同一条事件流展示完整的工具和任务面板。
+用同一份 Agent 事件流构建不同的产品界面。一个聊天入口只显示回复、待办和产物，开发工作台可以展开公开推理摘要、工具参数与结果、计划、命令输出及代码差异。React 和 Vue 使用同一套事件协议、归约器和视图配置。
 
-## 本地运行与安装
+## 第一次使用
 
-需要 Node.js 20.19 或更高版本。React 入口支持 18.3 和 19，Vue 入口支持 3.3 及以上的 Vue 3 版本。Git 仓库包含源代码与依赖锁文件。
+现有 React 或 Vue 工程可以安装 npm 归档。用 Node.js 24 按照[空项目接入指南](docs/first-run.md)执行，几条命令即可从包内样例生成会话 HTML；如果已有 Agent Kernel 的执行日志，也可以直接渲染真实回复。源码开发可先启动交互式示例。
+
+```sh
+npm ci
+npm run demo
+```
+
+打开 http://127.0.0.1:4173，试用工具、审批、后台任务、字体和颜色。在可访问仓库的环境运行 `npm pack`，或从通过的 [GitHub Actions](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml) 下载带校验和的归档。安装到另一个应用时使用 `npm install /path/to/shiluyuan-agent-ui-kit-0.7.1.tgz`。UI 库面向 Node.js 20.19+、React 18.3 / 19、Vue 3.3+，SQLite 联调示例使用 Node.js 24。
+
+## 为一个应用选事件
+
+下面是一个可以嵌入 React 页面的实时会话。sessionId 和稳定的 source 来自业务宿主；[三个 HTTP 读取入口的示例](docs/first-run.md)给出 source 的具体实现。需要用户批准或回答时，给 Conversation 传入宿主的 actions 和 capabilities。
+
+```tsx
+import { AgentUI, Conversation, useConversation, zhCN } from "@shiluyuan/agent-ui-kit/react";
+import type { EventSourceAdapter } from "@shiluyuan/agent-ui-kit/core";
+import "@shiluyuan/agent-ui-kit/styles.css";
+
+export function Chat({sessionId, source}: {sessionId: string; source: EventSourceAdapter}) {
+  const {state, connection} = useConversation({sessionId, source});
+  return (
+    <AgentUI preset="compact" labels={zhCN}
+      display={{tools: "summary", artifacts: "card"}}
+      tokens={{fontSizeBody: 15, accentColor: "#21647e", borderRadius: 4}}>
+      <Conversation state={state} connection={connection} />
+    </AgentUI>
+  );
+}
+```
+
+| 产品需要 | 接入方式 |
+| --- | --- |
+| 简洁聊天、详细工作台、只看产物 | 选择 compact / standard / detailed，再用 display.entries 选事件类型，或逐类指定展开方式 |
+| Vue 3 或自有设计系统 | 从 /vue 引入 AgentUI、useConversation 和 useTimeline。可单独选用工具卡、公开摘要、审批、问答和产物卡；宿主用自己的模板安排布局 |
+| 审批和问答统一进收件箱 | 将 approvals / interactions 设为 host，使用 PendingList 或 Vue 的 inbox 显示待办，并绑定宿主操作 |
+| 现有 Agent 平台接入 | 使用对应的来源适配器或自己将授权事件映射到 v1 契约。宿主决定可以对当前会话发布哪些内容 |
+
+[视图配置与完整选项](docs/presentation.md) · [字体、颜色、间距和主题](docs/theming.md) · [事件目录](docs/events.md)
+
+## 接上后端
+
+业务服务执行 Agent、确认工具与任务的业务结果、持久化事件，再通过历史页、快照和 SSE 供前端读取。发送消息、审批、取消、打开产物均通过业务服务。事件回放可恢复 UI；业务操作的幂等与资源授权由宿主负责。
+
+| 包入口 | 用途 |
+| --- | --- |
+| /core | 校验事件、回放、检查点、连接恢复和视图选择，可单独使用 |
+| /react 或默认入口、/vue、/styles.css | 框架绑定和局部样式 |
+| /adapters/kernel、/adapters/ag-ui | Rust Kernel 事实与受支持 AG-UI 事件的映射 |
+| /adapters/ark、/adapters/loom、/adapters/mri | Ark 消息和后台任务、Loom 与 MRI 工具和原生归档 |
+| /adapters/ekko、/adapters/orca、/adapters/openmausbot | Ekko 版本化计划、Orca 结构化工具、OpenMausBot 公开消息和工具生命周期 |
+| /schema | UI 事件的机器可读 JSON Schema |
+
+[宿主接入与操作签名](docs/integration.md) · [重放、游标和故障恢复](docs/protocol.md) · [适配器覆盖范围](docs/adapters.md) · [配套 Rust Kernel](https://github.com/shiluyuan/agent-kernel)
+
+## 验证与开发
 
 ```sh
 npm ci
 npm test
-npm run demo
-# 在另一个项目使用 npm pack 生成的 tgz
-npm pack
+CHROMIUM_PATH=/usr/bin/chromium node test/browser.mjs
+CHROMIUM_PATH=/usr/bin/chromium node test/presentation-browser.mjs
 ```
 
-打开 `http://127.0.0.1:4173`，试用中英文案、字号、颜色、审批与输入框。示例内的交互由本地宿主响应。对接产品时将操作回调换成自己的 API。
-
-```tsx
-import {AgentUI, Conversation, zhCN} from '@shiluyuan/agent-ui-kit';
-import {replayEvents} from '@shiluyuan/agent-ui-kit/core';
-import '@shiluyuan/agent-ui-kit/styles.css';
-
-const state = replayEvents(sessionId, authorizedEvents);
-<AgentUI labels={zhCN} theme="light" density="compact"
-  tokens={{fontFamily:'Inter, system-ui, sans-serif', fontSizeBody:15,
-           accentColor:'#21647e', borderRadius:4}}
-  display={{tools:'summary', reasoning:'hidden', usage:'hidden'}}>
-  <Conversation state={state} actions={hostActions} capabilities={{resolveApproval:true}}/>
-</AgentUI>;
-```
-
-| 入口 | 能力 |
-| --- | --- |
-| `/core` | 无 DOM 的事件校验、不可变批次归约、分页、恢复、监听与取消订阅 |
-| `/react` 或默认入口 | 主题容器、会话、工具卡、待处理请求、输入框、子 Agent 树和实时 Hook |
-| `/vue` | Vue 3 响应式会话、共享视图选择器、主题和独立事件卡 |
-| `/adapters/ark`、`/adapters/loom`、`/adapters/mri` | Ark 消息与任务、Loom 和 MRI 原生工具与归档 |
-| `/adapters/ekko`、`/adapters/orca` | Ekko 的版本化计划和 Orca 的结构化工具状态 |
-| `/adapters/kernel` | 将授权的 Kernel 事实投影为 UI 事件草稿，宿主事务分配 ID 与序号 |
-| `/adapters/ag-ui` | 显式与紧凑格式的消息、工具、Run、子 Agent，以及可扩展的中断和活动映射 |
-| `/adapters/openmausbot` | OpenMausBot 的公开正文、工具、运行状态和授权命令输出 |
-| `/styles.css`、`/schema` | 组件局部样式与机器可读 v1 事件契约 |
-
-每个宿主可单独控制字体、字号、行高、语义色、边框、圆角、密度、卡片间距和列宽。长度接受 CSS 字符串或以像素计的数值。操作需要宿主显式提供对应回调和能力，提交后以持久事件确认。宿主负责传输鉴权、幂等写入、任务调度与产物授权。
-
-`npm run test:browser` 使用已安装的 Chromium 浏览器，可用 `CHROMIUM_PATH` 指定可执行文件。集成测试覆盖小屏宽度、真实点击、主题与 CSS 字号、发送消息、审批和后台任务。发布时运行 `npm pack` 并在目标应用安装生成的包。
-
-[事件目录与示例](docs/events.md) · [主题参数](docs/theming.md) · [重放和重连](docs/protocol.md) · [适配器边界](docs/adapters.md)
-
-## 与 Rust Kernel 一起验证
-
-将两个仓库放在同一目录，在 Kernel 仓库执行 `cargo build --locked`，然后在本仓库运行以下命令。测试会启动 Rust worker、一个临时 SQLite 宿主、SSE 服务和 Chromium。浏览器实际处理两张同时到达的权限卡，并在刷新后重新读取已提交的会话。
-
-```sh
-npm run build
-KERNEL_REPO=../agent-kernel CHROMIUM_PATH=/usr/bin/chromium node test/interop.mjs
-```
-
-指定 `KERNEL_E2E_CONFIG` 和 `KERNEL_MODEL` 可改用账号下的 Codex 完成真实模型到浏览器的验收。本次已用 Codex 0.147.0 和 gpt-5.6-luna 验证。打包后的 UI Kit 也已分别安装到 React 18.3.1、19.2.0 的独立宿主，验证公共入口与服务端渲染。
-
-[Loom 与 Ark 接入指南](docs/host-scenarios.md)
-
-[工作区输出、模型与模式选择、附件接入示例](docs/external-apps.md)
-
-## Vue 3 宿主
-
-Vue 3.3 及以上可从 `@shiluyuan/agent-ui-kit/vue` 引入 `useConversation`、`AgentUI` 和 `ApprovalCard`。组件内调用 `useConversation({ sessionId: () => props.sessionId, source })`，通过返回的 shallow ref 读取 `live.value.state` 和连接状态。React 与 Vue 共用事件归约、去重、检查点以及主题参数。Vue 可用 useTimeline 获取与 React 一致的分组、分页和待办，消息、任务和 diff 可以用宿主自己的模板展示。
-
-给审批卡传入 `sessionId`、对应的 `entry` 和宿主的 `resolveApproval` 回调。组件根据持久事件确认选项，网络错误后重试同一选项使用同一个 clientRequestId。[Vue 接入示例](test/vue-group-app.mjs)和[双 Agent 浏览器验收](test/vue-group.mjs)包括重连和按 runId 分发审批。
-
-Vue 还提供 `InteractionCard`、`ReasoningCard`、`ToolCallCard` 和 `ArtifactCard`。每张卡可单独引入，可通过容器设置显示模式、文案及主题，也可传插槽替换工具结果。Loom 与 MRI 的接入方可从 `/adapters/loom` 和 `/adapters/mri` 导入纯映射函数。[Vue 卡片和宿主接入](docs/host-scenarios.md)
-
-[按应用选择事件视图](docs/presentation.md) · 同一份会话可以配置成简洁聊天、详细工作台或自定义产物视图。
+跨仓库测试会启动 Linux Rust worker、SQLite 宿主、SSE 和 Chromium；真实模型测试另行注入凭据。验收分别记录了框架版本、并发审批、后台任务、恢复、外部项目的具体接入点和部署边界。[文档索引](docs/README.md) · [贡献与验证命令](docs/contributing.md) · [验收记录](docs/acceptance.md)

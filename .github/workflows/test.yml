@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: shiluyuan/agent-kernel
-          ref: de3f84c7fa884a92d5f6f9e6e3496949eda21b44
+          ref: a0b7db7d48f4c5e50c2f26600f6c41c5fa42a0ca
           path: kernel-source
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -58,6 +58,15 @@ jobs:
           node test/vue-group.mjs
           node test/vue-cards-browser.mjs
           node test/presentation-browser.mjs
+      - name: Install both archives into a fresh application
+        run: |
+          mkdir -p "$RUNNER_TEMP/agent-dist"
+          kernel-source/scripts/package-linux.sh "$RUNNER_TEMP/agent-dist"
+          npm pack --pack-destination "$RUNNER_TEMP/agent-dist"
+          cd "$RUNNER_TEMP/agent-dist"
+          sha256sum -c *.sha256
+          tar -xzf agent-kernel-*-linux-*.tar.gz
+          node "$GITHUB_WORKSPACE/test/packed-pair.mjs" "$PWD"/shiluyuan-agent-ui-kit-*.tgz "$PWD"/agent-kernel-*-linux-*/
   upstream-producers:
     runs-on: ubuntu-24.04
     steps:

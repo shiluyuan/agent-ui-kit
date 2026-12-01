@@ -1,14 +1,15 @@
 # 在新应用中使用 Kit
 
-目标包使用 TypeScript，状态层与组件分别导出。包名与发布渠道在首个可安装版本中确认；下文用仓库名作导入别名。接口描述是实现目标，离线样例检查已可运行。
+使用已打包的 @shiluyuan/agent-ui-kit。[首次接入](first-run.md)演示从空项目安装以及从真实 Kernel 日志渲染回复。以下示例中的 app 由业务宿主提供。
 
 | 入口 | 面向谁 | 提供什么 |
 | --- | --- | --- |
-| `agent-ui-kit/core` | 任意框架、Node、SSR | 事件校验、确定性 reducer、重放和选择器。无网络和浏览器依赖 |
-| `agent-ui-kit/react` | React 宿主 | AgentUI、Conversation、Composer、工具卡、问答、审批、活动、任务卡、运行树和预览入口 |
-| `agent-ui-kit/adapters/kernel` | 服务端宿主 | 将可公开的 Kernel 事实映射为 UI 草稿事件；宿主持久化后分配最终 ID/sequence |
-| `agent-ui-kit/adapters/ag-ui` | 已有 AG-UI 来源 | 将指定版本的流映射为公共状态，处理文本、工具和中断语义 |
-| `agent-ui-kit/styles.css` | 使用默认 React 视图的应用 | 局部样式与主题变量；React 和 ReactDOM 作为宿主 peer dependencies |
+| `@shiluyuan/agent-ui-kit/core` | 任意框架、Node、SSR | 事件校验、确定性 reducer、重放和选择器。无网络和浏览器依赖 |
+| `@shiluyuan/agent-ui-kit/vue` | Vue 宿主 | AgentUI、useConversation、useTimeline 和独立事件卡 |
+| `@shiluyuan/agent-ui-kit/react` | React 宿主 | AgentUI、Conversation、Composer、工具卡、问答、审批、活动、任务卡、运行树和预览入口 |
+| `@shiluyuan/agent-ui-kit/adapters/kernel` | 服务端宿主 | 将可公开的 Kernel 事实映射为 UI 草稿事件；宿主持久化后分配最终 ID/sequence |
+| `@shiluyuan/agent-ui-kit/adapters/ag-ui` | 已有 AG-UI 来源 | 将指定版本的流映射为公共状态，处理文本、工具和中断语义 |
+| `@shiluyuan/agent-ui-kit/styles.css` | 使用默认 React 视图的应用 | 局部样式与主题变量；React 和 ReactDOM 作为宿主 peer dependencies |
 
 ## 用现有业务 API 接入
 
@@ -18,10 +19,10 @@
 4. 在 AgentUI 根实例设置主题和显示策略。增加业务卡片时只注册其渲染器。开发者不需要写 Codex、DSH、Claude 专属 React 分支。
 
 ```tsx
-// 目标接入形状；app 接口由宿主提供。
+// React 组件内，source 对象按账号和 sessionId 保持稳定。
 const { state, connection } = useConversation({
   sessionId,
-  source: app.sessionEvents(sessionId),
+  source,
 });
 const actions = {
   send: app.send,
@@ -45,13 +46,13 @@ return (
 );
 ```
 
-`source` 是带 `readPage(cursor), subscribe(after, onBatch, onDisconnect), readSnapshot()` 的宿主适配对象。组件卸载时必须取消订阅，忽略旧 session 的回调并释放缓冲。SSR 使用经授权的可序列化快照；客户端 hydration 从该快照高水位继续。宿主提供语言、时区和可翻译标签，异常文本按公开错误码映射。
+`source` 是带 `readPage(cursor, signal), subscribe(after, onBatch, onDisconnect, onOpen), readSnapshot(signal)` 的宿主适配对象。组件卸载时必须取消订阅，忽略旧 session 的回调并释放缓冲。SSR 使用经授权的可序列化快照；客户端 hydration 从该快照高水位继续。宿主提供语言、时区和可翻译标签，异常文本按公开错误码映射。
 
 ## 回调契约
 
 | 回调 | 请求要点 | 成功如何确认 |
 | --- | --- | --- |
-| send | sessionId、text/parts、clientRequestId | HTTP/IPC 已受理后，消息和执行事件进入时间线 |
+| send | sessionId、text、attachments、clientRequestId | HTTP/IPC 已受理后，消息和执行事件进入时间线 |
 | cancel | sessionId、runId 或明确后台任务目标、clientRequestId | 对应执行/任务状态确认终止；请求期间可显示“正在停止” |
 | answer | sessionId、runId、requestId、题目 ID → 答案、clientRequestId | interaction.answered |
 | resolveApproval | sessionId、runId、requestId、optionId、clientRequestId | approval.resolved；不能用普通问答代替 |

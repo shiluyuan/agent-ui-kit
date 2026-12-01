@@ -7,8 +7,8 @@ import {
   parseAgentEvent,
   restoreCheckpoint,
   ResyncRequired,
-} from "../dist/core/index.js";
-import { projectKernelEvent } from "../dist/adapters/kernel.js";
+} from "@shiluyuan/agent-ui-kit/core";
+import { projectKernelEvent } from "@shiluyuan/agent-ui-kit/adapters/kernel";
 
 export function openJournal(db) {
   db.exec(`
