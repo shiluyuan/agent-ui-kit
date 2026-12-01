@@ -106,7 +106,9 @@ export function projectKernelEvent(fact: KernelFact): DraftEvent[] {
         status: outcome,
         ...(reason === "execution deadline exceeded"
           ? { code: "runtime.deadline" }
-          : {}),
+          : reason === "host acknowledgement window timed out"
+            ? { code: "runtime.ack_timeout" }
+            : {}),
       }),
     ];
   }

@@ -3,11 +3,21 @@ import { validatedDraft } from "../dist/adapters/kernel.js";
 export function projectArk(
   type,
   payload,
-  { runId, sourceSequence, originRunId = runId },
+  { runId, sourceSequence, originRunId = runId, runOutcome },
 ) {
   switch (type) {
     case "run.started":
       return [validatedDraft(runId, "run.started", { agentId: payload.botId })];
+    case "run.ended": {
+      const status = runOutcome ?? payload.outcome ?? "ended";
+      if (
+        !["ended", "succeeded", "failed", "cancelled", "interrupted"].includes(
+          status,
+        )
+      )
+        throw Error("Invalid Ark run outcome");
+      return [validatedDraft(runId, "run.status", { status })];
+    }
     case "message.delta":
       return [
         validatedDraft(runId, "message.snapshot", {

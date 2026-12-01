@@ -5,6 +5,8 @@ import {
   createCheckpoint,
   createConversation,
   parseAgentEvent,
+  restoreCheckpoint,
+  ResyncRequired,
 } from "../dist/core/index.js";
 import { projectKernelEvent } from "../dist/adapters/kernel.js";
 
@@ -12,6 +14,7 @@ export function openJournal(db) {
   db.exec(`
     PRAGMA journal_mode=WAL;
     PRAGMA synchronous=FULL;
+    CREATE TABLE IF NOT EXISTS session_checkpoints(session TEXT PRIMARY KEY, seq INTEGER NOT NULL, checkpoint TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS runtime_facts(execution TEXT, epoch TEXT, seq TEXT, frame TEXT NOT NULL, PRIMARY KEY(execution,epoch,seq));
     CREATE TABLE IF NOT EXISTS public_events(session TEXT, seq INTEGER, frame TEXT NOT NULL, PRIMARY KEY(session,seq));
     CREATE TABLE IF NOT EXISTS tool_receipts(operation TEXT PRIMARY KEY, request TEXT NOT NULL, result TEXT NOT NULL);
@@ -118,25 +121,66 @@ export function openJournal(db) {
     };
   }
   function snapshot(sessionId) {
-    // A consistent read snapshot; production hosts can persist checkpoints as projections advance.
+    let state = createConversation(sessionId),
+      cached,
+      invalidRow,
+      result;
     db.exec("BEGIN");
     try {
-      let state = createConversation(sessionId),
-        page;
+      cached = db
+        .prepare(
+          "SELECT seq,checkpoint FROM session_checkpoints WHERE session=?",
+        )
+        .get(sessionId);
+      if (cached) {
+        try {
+          const checkpoint = JSON.parse(cached.checkpoint);
+          const { last } = db
+            .prepare(
+              "SELECT COALESCE(MAX(seq),0) AS last FROM public_events WHERE session=?",
+            )
+            .get(sessionId);
+          if (checkpoint.through !== cached.seq || cached.seq > last)
+            throw new ResyncRequired("Stale checkpoint");
+          state = restoreCheckpoint(sessionId, checkpoint);
+        } catch (error) {
+          if (
+            !(error instanceof ResyncRequired || error instanceof SyntaxError)
+          )
+            throw error;
+          invalidRow = cached;
+          cached = undefined;
+        }
+      }
+      let page;
       do {
         page = readPage(sessionId, String(state.sequence), 1000);
         state = applyEvents(state, page.events);
       } while (page.hasMore);
-      const result = {
+      result = {
         checkpoint: createCheckpoint(state),
         cursor: String(state.sequence),
       };
       db.exec("COMMIT");
-      return result;
     } catch (error) {
       db.exec("ROLLBACK");
       throw error;
     }
+    // A concurrent reader may already have cached a newer prefix.
+    if (state.sequence !== cached?.seq)
+      db.prepare(
+        `INSERT INTO session_checkpoints VALUES(?,?,?)
+        ON CONFLICT(session) DO UPDATE SET seq=excluded.seq,checkpoint=excluded.checkpoint
+        WHERE session_checkpoints.seq <= excluded.seq
+          OR (session_checkpoints.seq = ? AND session_checkpoints.checkpoint = ?)`,
+      ).run(
+        sessionId,
+        state.sequence,
+        JSON.stringify(result.checkpoint),
+        invalidRow?.seq ?? null,
+        invalidRow?.checkpoint ?? null,
+      );
+    return result;
   }
   return {
     commitFact,

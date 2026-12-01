@@ -85,6 +85,7 @@ export interface ConversationState {
   readonly runs: ReadonlyMap<string, Run>;
   readonly seen: ReadonlyMap<string, string>;
   readonly seenLimit?: number;
+  readonly seenBytes?: number;
 }
 export class ProtocolError extends Error {}
 export class ResyncRequired extends ProtocolError {}
@@ -96,11 +97,19 @@ export function createConversation(sessionId: string): ConversationState {
     runs: new Map(),
     entries: new Map(),
     seen: new Map(),
+    seenBytes: 0,
   };
 }
 export const isClosed = (s?: RunStatus) =>
   !!s &&
-  ["succeeded", "failed", "cancelled", "interrupted", "paused"].includes(s);
+  [
+    "succeeded",
+    "failed",
+    "cancelled",
+    "interrupted",
+    "paused",
+    "ended",
+  ].includes(s);
 export const pendingEntries = (s: ConversationState) =>
   [...s.entries.values()].filter(
     (e) =>

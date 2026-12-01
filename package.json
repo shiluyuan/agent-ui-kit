@@ -1,6 +1,6 @@
 {
   "name": "@shiluyuan/agent-ui-kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Composable, event-driven Agent UI for React, with a framework-independent replay core.",
   "type": "module",
   "sideEffects": [

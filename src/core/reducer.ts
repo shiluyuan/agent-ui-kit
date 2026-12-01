@@ -10,6 +10,7 @@ import {
   type Run,
   type Tool,
 } from "./types.js";
+import { maxRecent, maxBytes, digestBytes } from "./history-window.js";
 import { canonical, checkAnswers, parseAgentEvent } from "./validation.js";
 
 function identity(kind: string, runId: string | null, id: string) {
@@ -93,8 +94,15 @@ function apply(
   if (e.type === "run.started" || e.type === "run.status") {
     if (!e.runId) throw new ProtocolError("Missing Run");
     const status = e.type === "run.started" ? "running" : e.data.status;
-    if (isClosed(run?.status) && status !== run?.status)
-      throw new ProtocolError("Closed Run cannot resume");
+    if (isClosed(run?.status) && status !== run?.status) {
+      // A source-only end can arrive on either side of an authoritative outcome.
+      if (status === "ended") return;
+      if (
+        run?.status !== "ended" ||
+        !["succeeded", "failed", "cancelled", "interrupted"].includes(status)
+      )
+        throw new ProtocolError("Closed Run cannot resume");
+    }
     if (e.type === "run.started" && e.data.parentRunId) {
       const parents = new Set([e.runId]);
       let parent: string | undefined = e.data.parentRunId;
@@ -357,6 +365,13 @@ export function applyEvents(
   const seen = new Map(state.seen),
     runs = new Map(state.runs),
     entries = new Map(state.entries);
+  const limit = Math.min(state.seenLimit ?? maxRecent, maxRecent);
+  let bytes =
+    state.seenBytes ??
+    [...seen.values()].reduce(
+      (total, digest) => total + digestBytes(digest),
+      0,
+    );
   let sequence = state.sequence;
   for (const event of batch) {
     if (event.sessionId !== state.sessionId)
@@ -371,13 +386,17 @@ export function applyEvents(
       throw new ResyncRequired("Unseen historical event");
     apply(event, runs, entries);
     seen.set(event.id, digest);
-    if (state.seenLimit && seen.size > state.seenLimit)
-      seen.delete(seen.keys().next().value!);
+    bytes += digestBytes(digest);
+    while (seen.size && (seen.size > limit || bytes > maxBytes)) {
+      const [id, oldest] = seen.entries().next().value!;
+      bytes -= digestBytes(oldest);
+      seen.delete(id);
+    }
     sequence = event.sequence;
   }
   return sequence === state.sequence
     ? state
-    : { ...state, sequence, runs, entries, seen };
+    : { ...state, sequence, runs, entries, seen, seenBytes: bytes };
 }
 export const replayEvents = (id: string, events: readonly unknown[]) =>
   applyEvents(createConversation(id), events);

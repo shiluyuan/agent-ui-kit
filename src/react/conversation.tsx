@@ -338,11 +338,13 @@ export function Conversation(p: ConversationProps) {
               ? labels.authFailed
               : r.code === "claude.rate_limit"
                 ? labels.rateLimited
-                : r.code === "runtime.deadline"
-                  ? labels.deadline
-                  : r.status === "interrupted"
-                    ? labels.interrupted
-                    : labels.failed)}
+                : r.code === "runtime.ack_timeout"
+                  ? labels.slowStorage
+                  : r.code === "runtime.deadline"
+                    ? labels.deadline
+                    : r.status === "interrupted"
+                      ? labels.interrupted
+                      : labels.failed)}
         </p>
       ))}
     </section>
@@ -372,7 +374,9 @@ export function RunTree({ state }: { state: ConversationState }) {
     return (
       <li key={id}>
         {r.meta.label ?? r.meta.agentId ?? r.id}{" "}
-        <small data-status={r.status}>{r.status}</small>
+        <small data-status={r.status}>
+          {r.status === "ended" ? labels.ended : r.status}
+        </small>
         {children.length > 0 && <ul>{children.map((x) => branch(x.id))}</ul>}
       </li>
     );

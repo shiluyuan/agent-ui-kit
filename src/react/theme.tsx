@@ -94,6 +94,8 @@ const en = {
   openTask: "Open task",
   steer: "Send to current turn",
   failed: "The run failed.",
+  ended: "Ended · outcome unknown",
+  slowStorage: "The host did not confirm the event stream in time.",
   interrupted: "The run was interrupted.",
   authFailed:
     "The model provider rejected this request. Check the credential and its route permissions.",
@@ -142,6 +144,8 @@ export const zhCN: Labels = {
   openTask: "打开任务",
   steer: "追加到当前轮",
   failed: "本次运行失败。",
+  ended: "已结束，结果未确认",
+  slowStorage: "宿主未及时确认事件写入，本次运行已中断。",
   interrupted: "本次运行已中断。",
   authFailed: "模型服务拒绝了请求，请检查凭据及接口权限。",
   rateLimited: "模型服务已达到限流阈值。",

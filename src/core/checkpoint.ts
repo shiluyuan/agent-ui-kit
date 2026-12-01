@@ -1,3 +1,4 @@
+import { maxRecent, maxBytes, digestBytes } from "./history-window.js";
 import { applyEvents } from "./reducer.js";
 import { canonical, parseAgentEvent } from "./validation.js";
 import {
@@ -23,8 +24,6 @@ export interface ConversationCheckpoint {
   rows: Row[];
   recent: AgentEvent[];
 }
-const maxRecent = 256;
-const maxBytes = 256 * 1024;
 const runTime = "1970-01-01T00:00:00Z";
 function entityRows(e: Entry, rows: Row[]) {
   const add = (type: EventType, data: unknown) =>
@@ -153,7 +152,6 @@ export function createCheckpoint(
     });
   const recent: AgentEvent[] = [];
   let bytes = 0;
-  const encoder = new TextEncoder();
   const tail: string[] = [];
   let skip = Math.max(0, state.seen.size - maxRecent);
   for (const digest of state.seen.values()) {
@@ -161,7 +159,7 @@ export function createCheckpoint(
     else tail.push(digest);
   }
   for (const digest of tail.reverse()) {
-    bytes += encoder.encode(digest).length;
+    bytes += digestBytes(digest);
     if (bytes > maxBytes) break;
     recent.push(JSON.parse(digest));
   }
@@ -207,7 +205,6 @@ export function restoreCheckpoint(
     const seen = new Map<string, string>();
     let last = 0,
       bytes = 0;
-    const encoder = new TextEncoder();
     for (const raw of c.recent) {
       const e = parseAgentEvent(raw);
       if (
@@ -218,12 +215,18 @@ export function restoreCheckpoint(
       )
         throw Error("Invalid duplicate window");
       const digest = canonical(e);
-      bytes += encoder.encode(digest).length;
+      bytes += digestBytes(digest);
       if (bytes > maxBytes) throw Error("Duplicate window exceeds limit");
       seen.set(e.id, digest);
       last = e.sequence;
     }
-    return { ...baseline, sequence: c.through, seen, seenLimit: maxRecent };
+    return {
+      ...baseline,
+      sequence: c.through,
+      seen,
+      seenBytes: bytes,
+      seenLimit: maxRecent,
+    };
   } catch {
     throw new ResyncRequired("Invalid conversation checkpoint");
   }

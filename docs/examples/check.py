@@ -21,7 +21,7 @@ def check_log(rows, validator):
     ids, seen = {}, {}
     session, last = rows[0]["sessionId"], 0
     tasks, pending, revisions, tools, messages = {}, {}, {}, {}, {}
-    closed_runs, artifacts = set(), set()
+    closed_runs, artifacts = {}, set()
     for event in rows:
         validator.validate(event)
         key, seq, kind = event["id"], event["sequence"], event["type"]
@@ -77,9 +77,15 @@ def check_log(rows, validator):
         elif kind == "artifact.saved":
             artifacts.add((data["artifactId"], data["version"]))
         elif kind == "run.status":
-            require(run not in closed_runs, "closed run reopened")
-            if data["status"] in {"succeeded","failed","cancelled","paused","interrupted"}:
-                closed_runs.add(run)
+            status = data["status"]
+            prior = closed_runs.get(run)
+            outcomes = {"succeeded", "failed", "cancelled", "interrupted"}
+            if prior and status != prior:
+                if status == "ended":
+                    continue
+                require(prior == "ended" and status in outcomes, "conflicting closed run")
+            if status in outcomes | {"paused", "ended"}:
+                closed_runs[run] = status
     return messages, tasks, artifacts, pending
 
 

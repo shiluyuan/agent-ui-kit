@@ -162,7 +162,8 @@
             "failed",
             "cancelled",
             "interrupted",
-            "paused"
+            "paused",
+            "ended"
           ]
         },
         "error": {"type": "string"},

@@ -8,6 +8,7 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { build } from "esbuild";
 import { chromium } from "playwright-core";
+import { projectArk } from "../examples/ark-events.mjs";
 import { openJournal } from "../examples/sqlite-host.mjs";
 const kit = fileURLToPath(new URL("../", import.meta.url)),
   kernel = resolve(process.env.KERNEL_REPO ?? join(kit, "../agent-kernel"));
@@ -176,6 +177,18 @@ try {
     await b.getByRole("button", { name: "Deny" }).click();
     await a.getByRole("button", { name: "Allow" }).click();
   }
+  function publishArk(type, payload, runOutcome) {
+    for (const draft of projectArk(type, payload, {
+      runId: "bot-c",
+      runOutcome,
+    }))
+      put(draft);
+    for (const stream of streams) stream.flush();
+  }
+  const arkRow = tab
+    .getByRole("navigation")
+    .getByRole("listitem")
+    .filter({ hasText: "Third bot" });
   const end = await worker.completion;
   assert.equal(end.data.outcome, "succeeded", String(end.data.reason));
   const answer = live ? "42" : "a=yes,b=no";
@@ -210,6 +223,11 @@ try {
         type: "task.updated",
         data: { taskId, title: "Task " + taskId, status, revision: 2 },
       });
+    publishArk("run.started", { botId: "Third bot" });
+    publishArk("run.ended", {});
+    await arkRow
+      .getByText("Ended · outcome unknown", { exact: true })
+      .waitFor();
     const other = { ...end, executionId: "other", runId: "r2" };
     commitEvent({
       ...other,
@@ -242,6 +260,17 @@ try {
     await tab.getByText("waiting_input", { exact: true }).waitFor();
     await tab.getByText("cancelling", { exact: true }).waitFor();
     assert.equal(await tab.getByText("operator-only").count(), 0);
+    await arkRow
+      .getByText("Ended · outcome unknown", { exact: true })
+      .waitFor();
+    publishArk("run.ended", {}, "succeeded");
+    await arkRow.getByText("succeeded", { exact: true }).waitFor();
+    assert.equal(
+      await arkRow
+        .getByText("Ended · outcome unknown", { exact: true })
+        .count(),
+      0,
+    );
   }
   assert.deepEqual(errors, []);
   console.log(

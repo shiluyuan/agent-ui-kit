@@ -36,3 +36,9 @@ const source = httpEventSource({ initialSnapshot: true, page, snapshot: snapshot
 服务端在相同的事务视图内生成检查点与游标。客户端可用 `restoreCheckpoint(sessionId, checkpoint)` 恢复，也可交给 `useConversation`。恢复保留所有实体的最终投影、未完成的交互和最多 256 个近期事件的去重记录，检查点内去重数据上限为 256 KiB。遇到这个窗口之前的未知事件会请求重新同步。旧宿主使用的 `{events,cursor}` 快照仍可使用。给 `Conversation` 传入 `pageSize={40}` 可分批显示历史行，同一条消息下的任务卡一起显示。
 
 [Ark 事件映射示例](../examples/ark-events.mjs)覆盖累计输出、接单、进度和命令生效。[SQLite 宿主示例](../examples/sqlite-host.mjs)按 execution、epoch 与原生顺序去重，在同一事务保存原生事实和会话投影，也演示宿主工具的业务写入、任务卡与回执如何一起提交。跨外部服务的副作用需要目标服务支持幂等键与结果查询。
+
+## 终态与长会话恢复
+
+以 Ark outbox 作为正文来源时，用宿主的 runId 关联本次输入和 Bot。宿主在投影 `run.ended` 时可提供同一轮已确认的 `runOutcome`（succeeded、failed、cancelled 或 interrupted）。旧版 Ark 只报告结束，UI 将其记为中性终态 `ended`，可由稍后到达的确切终态补全。终态按 Bot 的运行分别结算。使用新增状态的宿主应先升级消费端。
+
+实时订阅和从检查点恢复采用同一去重窗口，最多 256 条且规范化 JSON 合计最多 256 KiB。窗口内重传须内容一致。遇到无法核实的旧事件，从宿主检查点重同步。窗口只限制事件指纹，当前可见消息、任务和产物仍由会话状态保留。SQLite 示例按会话缓存检查点，刷新时只读取检查点之后的事件。

@@ -14,3 +14,6 @@
 {"version":1,"id":"work:14","sequence":14,"sessionId":"workspace","runId":"two","createdAt":"2026-12-01T00:00:14Z","type":"run.started","data":{"engine":"claude"}}
 {"version":1,"id":"work:15","sequence":15,"sessionId":"workspace","runId":"two","createdAt":"2026-12-01T00:00:15Z","type":"run.diagnostic","data":{"code":"claude.authentication_failed"}}
 {"version":1,"id":"work:16","sequence":16,"sessionId":"workspace","runId":"two","createdAt":"2026-12-01T00:00:16Z","type":"run.status","data":{"status":"failed"}}
+{"version":1,"id":"work:17","sequence":17,"sessionId":"workspace","runId":"ark","createdAt":"2026-12-01T00:00:17Z","type":"run.started","data":{"agentId":"ark"}}
+{"version":1,"id":"work:18","sequence":18,"sessionId":"workspace","runId":"ark","createdAt":"2026-12-01T00:00:18Z","type":"run.status","data":{"status":"ended"}}
+{"version":1,"id":"work:19","sequence":19,"sessionId":"workspace","runId":"ark","createdAt":"2026-12-01T00:00:19Z","type":"run.status","data":{"status":"failed"}}
