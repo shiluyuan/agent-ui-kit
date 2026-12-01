@@ -70,3 +70,7 @@ CI 的浏览器矩阵固定 Ubuntu 24.04。锁定的 Playwright 1.56.1 可在此
 npm ci && npm run build
 KERNEL_WORKTREE_PROOF=/tmp/worktree-proof.json node test/vue-group.mjs
 ```
+
+0.4.0 验收结果：真实 gpt-5.6-luna 经 Codex 调用受限宿主工具，在临时 worktree 中完成修改；主工作区保持干净，续接能取回上一轮的随机标识。另一轮真实请求通过 Vue 群聊的审批分支计算随机算式，浏览器刷新后保留回答和 Git 实盘差异。当前云端容器拒绝原生 Codex 工作区沙箱的 NETLINK_ROUTE 操作。独立的 GitHub Linux runner 使用 Codex 0.147.0 和固定的 Responses 测试响应验证了原生文件工具、逐行差异和续接。[原生工作区验收](https://github.com/shiluyuan/agent-kernel/actions/runs/46596351142)
+
+Vue 3.3.13 和 3.5.46 的独立工程都能从 npm 归档导入组件，通过 TypeScript 检查并进行服务端渲染。浏览器仅导入 Vue 入口时不会把 React 打入 bundle。

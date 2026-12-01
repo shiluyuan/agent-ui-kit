@@ -1,0 +1,61 @@
+// Exercise the public declarations in an independent project at the minimum Vue version.
+import { execFileSync } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const dir = await mkdtemp(join(tmpdir(), "vue-package-"));
+try {
+  const pack = JSON.parse(
+    execFileSync(
+      "npm",
+      ["pack", "--json", "--silent", "--pack-destination", dir],
+      { encoding: "utf8" },
+    ),
+  );
+  execFileSync(
+    "npm",
+    [
+      "install",
+      "--no-audit",
+      "--no-fund",
+      join(dir, pack[0].filename),
+      "vue@3.3.13",
+      "typescript@5.9.3",
+      "@types/node@22",
+    ],
+    { cwd: dir, stdio: "inherit" },
+  );
+  await writeFile(
+    join(dir, "consumer.mts"),
+    `import {createSSRApp,h} from "vue";
+import {renderToString} from "vue/server-renderer";
+import {AgentUI,useConversation} from "@shiluyuan/agent-ui-kit/vue";
+import type {EventSourceAdapter} from "@shiluyuan/agent-ui-kit/core";
+const source:EventSourceAdapter={async readPage(){throw Error()},async readSnapshot(){throw Error()},subscribe(){throw Error()}};
+const app=createSSRApp({setup(){const live=useConversation({sessionId:"example",source});return ()=>h(AgentUI,{tokens:{fontSizeBody:16}},()=>live.value.connection)}});
+if(!(await renderToString(app)).includes("connecting"))throw Error("Failed to render package");
+`,
+  );
+  execFileSync(
+    join(dir, "node_modules/.bin/tsc"),
+    [
+      "--target",
+      "es2022",
+      "--module",
+      "nodenext",
+      "--moduleResolution",
+      "nodenext",
+      "--lib",
+      "es2022,dom,dom.iterable",
+      "consumer.mts",
+    ],
+    { cwd: dir, stdio: "inherit" },
+  );
+  execFileSync(process.execPath, ["consumer.mjs"], {
+    cwd: dir,
+    stdio: "inherit",
+  });
+  console.log("PASS packed Vue 3.3.13 consumer types and SSR");
+} finally {
+  await rm(dir, { recursive: true, force: true });
+}

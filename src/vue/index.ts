@@ -7,6 +7,8 @@ import {
   toValue,
   watch,
   type MaybeRefOrGetter,
+  type DefineComponent,
+  type ShallowRef,
   type PropType,
 } from "vue";
 import {
@@ -24,7 +26,7 @@ import { createAction, initialAction } from "../core/actions.js";
 export function useConversation(options: {
   sessionId: MaybeRefOrGetter<string>;
   source: MaybeRefOrGetter<EventSourceAdapter>;
-}) {
+}): ShallowRef<LiveState> {
   const session = () => toValue(options.sessionId);
   const source = () => toValue(options.source);
   const live = shallowRef<LiveState>({
@@ -50,7 +52,11 @@ export function useConversation(options: {
 }
 
 type ApprovalEntry = Extract<Entry, { kind: "approval" }>;
-export const ApprovalCard = defineComponent({
+export const ApprovalCard: DefineComponent<{
+  sessionId: string;
+  entry: ApprovalEntry;
+  resolveApproval?: Actions["resolveApproval"];
+}> = defineComponent({
   name: "AgentApprovalCard",
   props: {
     sessionId: { type: String, required: true },
@@ -136,7 +142,11 @@ export const ApprovalCard = defineComponent({
   },
 });
 
-export const AgentUI = defineComponent({
+export const AgentUI: DefineComponent<{
+  theme?: "light" | "dark" | "auto";
+  density?: "compact" | "comfortable";
+  tokens?: ThemeTokens;
+}> = defineComponent({
   name: "AgentUI",
   props: {
     theme: {

@@ -42,6 +42,7 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
       - run: npm ci && npm run build
+      - run: node test/vue-package.mjs
       - run: cargo build --manifest-path kernel-source/Cargo.toml --locked --release
       - run: npx playwright-core install --with-deps chromium
       - name: Verify native worktree diff, Vue group decisions and reload
