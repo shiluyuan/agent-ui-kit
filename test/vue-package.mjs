@@ -29,10 +29,15 @@ try {
     join(dir, "consumer.mts"),
     `import {createSSRApp,h} from "vue";
 import {renderToString} from "vue/server-renderer";
-import {AgentUI,useConversation} from "@shiluyuan/agent-ui-kit/vue";
-import type {EventSourceAdapter} from "@shiluyuan/agent-ui-kit/core";
+import {AgentUI,useConversation,ArtifactCard,ReasoningCard,ToolCallCard} from "@shiluyuan/agent-ui-kit/vue";
+import type {Entry,EventSourceAdapter} from "@shiluyuan/agent-ui-kit/core";
+function row(entry:Entry){
+  if(entry.kind==="tool")return h(ToolCallCard,{entry,mode:"summary"});
+  if(entry.kind==="reasoning")return h(ReasoningCard,{entry,mode:"expanded"});
+  if(entry.kind==="artifact")return h(ArtifactCard,{entry,sessionId:"example",openArtifact(req){if(req.version<1)throw Error("bad version")}});
+}
 const source:EventSourceAdapter={async readPage(){throw Error()},async readSnapshot(){throw Error()},subscribe(){throw Error()}};
-const app=createSSRApp({setup(){const live=useConversation({sessionId:"example",source});return ()=>h(AgentUI,{tokens:{fontSizeBody:16}},()=>live.value.connection)}});
+const app=createSSRApp({setup(){const live=useConversation({sessionId:"example",source});return ()=>h(AgentUI,{tokens:{fontSizeBody:16},display:{tools:"detailed"},labels:{summary:"Summary"}},()=>live.value.connection)}});
 if(!(await renderToString(app)).includes("connecting"))throw Error("Failed to render package");
 `,
   );

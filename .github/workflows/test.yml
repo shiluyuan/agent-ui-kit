@@ -56,3 +56,4 @@ jobs:
           "$CHROMIUM_PATH" --version
           node test/interop.mjs
           node test/vue-group.mjs
+          node test/vue-cards-browser.mjs

@@ -65,3 +65,5 @@ KERNEL_REPO=../agent-kernel CHROMIUM_PATH=/usr/bin/chromium node test/interop.mj
 Vue 3.3 及以上可从 `@shiluyuan/agent-ui-kit/vue` 引入 `useConversation`、`AgentUI` 和 `ApprovalCard`。组件内调用 `useConversation({ sessionId: () => props.sessionId, source })`，通过返回的 shallow ref 读取 `live.value.state` 和连接状态。React 与 Vue 共用事件归约、去重、检查点以及主题参数。Vue 的现成视图覆盖主题容器和审批卡，消息、任务和 diff 可以用宿主自己的模板展示。
 
 给审批卡传入 `sessionId`、对应的 `entry` 和宿主的 `resolveApproval` 回调。组件根据持久事件确认选项，网络错误后重试同一选项使用同一个 clientRequestId。[Vue 接入示例](test/vue-group-app.mjs)和[双 Agent 浏览器验收](test/vue-group.mjs)包括重连和按 runId 分发审批。
+
+Vue 还提供 `ReasoningCard`、`ToolCallCard` 和 `ArtifactCard`。每张卡可单独引入，可通过容器设置显示模式、文案及主题，也可传插槽替换工具结果。Loom 与 MRI 的接入方可从 `/adapters/loom` 和 `/adapters/mri` 导入纯映射函数。[Vue 卡片和宿主接入](docs/host-scenarios.md)

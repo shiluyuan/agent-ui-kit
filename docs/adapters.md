@@ -47,3 +47,9 @@
 - Vercel AI SDK 的工具流区分参数生成与实际输出。[流协议](https://ai-sdk.dev/docs/ai-sdk-ui/stream-protocol)
 
 这些项目提供语义对照。库发布自己的事件、样式和扩展契约；业务宿主可独立选用适配器。
+
+## Loom 与 MRI 的原生记录
+
+`/adapters/loom` 的 `projectLoomArtifact` 接收可见的已提交 artifact record 及组织上下文，沿用原生 ID、版本和 MIME；`projectLoomTool` 接收已解析的 daemon 工具事件。Loom 的 Codex 路径会把 reasoning item 包在工具事件中，投影只接受 completed 中明确的公开 summary。调用者可在 `publicInput`、`publicOutput` 中提供已筛选的工具详情。
+
+`/adapters/mri` 的 `projectMriEvent` 按当前项目、会话、轮次和 runId 映射已授权的记录。工具参数流与执行回执使用 runtimeCall 关联，只有缺少原生标识的执行回执才使用 call。默认仅发布工具名称、状态和进度；宿主可针对特定事件启用 `includeToolDetails`。公开思考摘要沿用终稿；仅报告 thinking 的心跳不会生成摘要。项目级的 `artifact.published` 还需匹配档案保存的会话和轮次。已归档的 document 初始版本为 1；其他支持修订的产物需要宿主提供可读取的 `artifactVersion`。生产宿主应先校验可见性，在同一事务以来源事件 ID 去重并追加草稿。两个适配器均不生成文件 URL。

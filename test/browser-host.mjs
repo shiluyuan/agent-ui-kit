@@ -3,7 +3,13 @@ import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 const kit = fileURLToPath(new URL("../", import.meta.url));
-export async function openBrowserHost({ journal, sessionId, workers, app }) {
+export async function openBrowserHost({
+  journal,
+  sessionId,
+  workers,
+  app,
+  handleRequest,
+}) {
   const streams = new Set();
   const buildResult = await build({
     absWorkingDir: kit,
@@ -28,6 +34,7 @@ export async function openBrowserHost({ journal, sessionId, workers, app }) {
         res.writeHead(400);
         return res.end();
       }
+      if (handleRequest && (await handleRequest(url, req, res))) return;
       if (url.pathname === "/") {
         res.setHeader("Content-Type", "text/html");
         return res.end(

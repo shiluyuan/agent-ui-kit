@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { join } from "node:path";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+import {
+  projectLoomArtifact,
+  projectLoomTool,
+} from "@shiluyuan/agent-ui-kit/adapters/loom";
+
+export async function loomHost(root, dir, publish) {
+  const load = (p) => import(pathToFileURL(join(root, p)));
+  const require = createRequire(join(root, "package.json"));
+  const { openDatabase, migrate } = await load(
+    "packages/database/src/index.ts",
+  );
+  const { Store } = await load("packages/core/src/records/store.ts");
+  const { bootstrap, demoAdmin: actor } = await load(
+    "packages/core/src/records/seed.ts",
+  );
+  const { persistFiles } = await load("packages/core/src/artifacts/files.ts");
+  const { registerArtifacts } = await load(
+    "apps/api/src/modules/artifacts/routes.ts",
+  );
+  const db = await openDatabase("memory"),
+    app = require("fastify")({ logger: false });
+  try {
+    await migrate(db);
+    const store = new Store(db);
+    await bootstrap(store, { password: randomUUID(), demo: false });
+    const task = await store.create(
+      actor,
+      "task",
+      { title: "Card preview" },
+      { internal: true },
+    );
+    app.addHook("onRequest", async (req) => {
+      req.actor = actor;
+    });
+    registerArtifacts({
+      app,
+      store,
+      db,
+      config: { publicUrl: "http://localhost" },
+    });
+    await app.ready();
+    const records = [];
+    const runId = randomUUID(),
+      organizationId = actor.organizationId;
+    const markers = [randomUUID(), randomUUID()];
+    async function deliver(html) {
+      const files = [
+        { name: "review.html", base64: Buffer.from(html).toString("base64") },
+      ];
+      const [record] = await db.transaction((tx) =>
+        persistFiles(store, actor, files, { taskId: task.id, runId }, tx),
+      );
+      records.push(record);
+      for (const draft of projectLoomArtifact(record, {
+        runId,
+        organizationId,
+      }))
+        publish(draft);
+    }
+    await deliver("<h1>" + markers[0] + "</h1>");
+    if (process.env.LOOM_LIVE_MODEL) {
+      const { codex } = await load("packages/runtime/src/adapters/codex.ts");
+      const { Journal } = await load("apps/daemon/src/journal.ts");
+      const journal = new Journal(join(dir, "loom.db"));
+      try {
+        const expected = "<h1>" + markers[1] + "</h1>";
+        const reply = await codex(
+          {
+            engine: "codex",
+            prompt:
+              "Return exactly the following HTML with no fence or additional text: " +
+              expected,
+            instructions: "Return only the HTML requested. Use no tools.",
+            model: process.env.LOOM_LIVE_MODEL,
+            workspace: dir,
+            allowDemo: false,
+            signal: AbortSignal.timeout(90000),
+          },
+          async (type, payload) => journal.event(runId, type, payload),
+        );
+        assert.equal(reply.output.trim(), expected);
+        for (const row of journal.events())
+          for (const draft of projectLoomTool(
+            row.type,
+            JSON.parse(row.payload),
+            { runId },
+          ))
+            publish(draft);
+        await deliver(reply.output.trim());
+      } finally {
+        journal.close();
+      }
+    } else await deliver("<h1>" + markers[1] + "</h1>");
+    assert.equal(records[0].id, records[1].id);
+    assert.deepEqual(
+      records.map((r) => r.version),
+      [1, 2],
+    );
+    return {
+      app,
+      records: records.map((r, i) => ({
+        id: r.id,
+        version: r.version,
+        title: r.data.name,
+        marker: markers[i],
+      })),
+      viewer: "apps/web/src/features/artifacts/viewers/HTMLViewer.tsx",
+      close: async () => {
+        await app.close();
+        await db.close();
+      },
+    };
+  } catch (e) {
+    await app.close();
+    await db.close();
+    throw e;
+  }
+}

@@ -21,7 +21,14 @@ import {
 } from "../core/index.js";
 import { themeVariables, type ThemeTokens } from "../core/theme.js";
 export type { ThemeTokens } from "../core/theme.js";
-import { createAction, initialAction } from "../core/actions.js";
+import { useEntryAction } from "./entry-action.js";
+import {
+  provideCardSettings,
+  type CardDisplay,
+  type CardLabels,
+} from "./card-settings.js";
+export type { CardDisplay, CardLabels } from "./card-settings.js";
+export { ReasoningCard, ToolCallCard, ArtifactCard } from "./cards.js";
 
 export function useConversation(options: {
   sessionId: MaybeRefOrGetter<string>;
@@ -64,26 +71,8 @@ export const ApprovalCard: DefineComponent<{
     resolveApproval: Function as PropType<Actions["resolveApproval"]>,
   },
   setup(props, { slots }) {
-    const state = shallowRef(initialAction);
-    let perform: ReturnType<typeof createAction>;
-    watch(
-      () =>
-        JSON.stringify([
-          props.sessionId,
-          props.entry.key,
-          props.entry.createdAt,
-        ]),
-      (_id, _old, cleanup) => {
-        let active = true;
-        cleanup(() => {
-          active = false;
-        });
-        state.value = initialAction;
-        perform = createAction((s) => {
-          if (active) state.value = s;
-        });
-      },
-      { immediate: true, flush: "sync" },
+    const { state, perform } = useEntryAction(() =>
+      JSON.stringify([props.sessionId, props.entry.key, props.entry.createdAt]),
     );
     return () => {
       const { entry, resolveApproval } = props;
@@ -146,6 +135,8 @@ export const AgentUI: DefineComponent<{
   theme?: "light" | "dark" | "auto";
   density?: "compact" | "comfortable";
   tokens?: ThemeTokens;
+  display?: Partial<CardDisplay>;
+  labels?: Partial<CardLabels>;
 }> = defineComponent({
   name: "AgentUI",
   props: {
@@ -158,8 +149,11 @@ export const AgentUI: DefineComponent<{
       default: "compact",
     },
     tokens: Object as PropType<ThemeTokens>,
+    display: Object as PropType<Partial<CardDisplay>>,
+    labels: Object as PropType<Partial<CardLabels>>,
   },
   setup(props, { slots }) {
+    provideCardSettings(props);
     return () =>
       h(
         "div",

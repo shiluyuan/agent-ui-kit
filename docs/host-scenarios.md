@@ -64,3 +64,38 @@ ARK_REPO=/path/to/ark KERNEL_REPO=/path/to/agent-kernel CHROMIUM_PATH=/path/to/c
 ```
 
 提供 `KERNEL_E2E_CONFIG`（含 Codex 的 project 工作区及 default 策略）和 `KERNEL_MODEL` 时，第二个任务改为通过 Codex 请求真实模型，验收核对随机算式的答案与 Ark 保存的产物正文。审批路径使用可重复的 ACP 对端单独验证。宿主只向有权查看该会话的用户投影 `artifact.version.ready`，卡片根据已提交的产物 ID 和版本展示。
+
+## Vue 的思考、工具和产物
+
+从 `@shiluyuan/agent-ui-kit/vue` 导入 `ReasoningCard`、`ToolCallCard`、`ArtifactCard`，按 `entry.kind` 选择组件，列表使用 `entry.key` 作为 key。订阅、去重、终态和刷新恢复沿用 `useConversation`。在 `AgentUI` 上设置 `display`、`labels` 和 `tokens` 可以统一调整一个应用，也可以给单张卡传 `mode`。简洁聊天可以隐藏过程，工作台可以展开工具或替换其输出。
+
+```vue
+<AgentUI :display="{ reasoning: 'collapsed', tools: 'summary', artifacts: 'card' }"
+         :labels="{ summary: '思考摘要', output: '工具结果', artifact: '查看产物' }"
+         :tokens="{ fontSizeBody: 14, borderRadius: 4 }">
+  <template v-for="entry in live.state.entries.values()" :key="entry.key">
+    <ReasoningCard v-if="entry.kind === 'reasoning'" :entry="entry" />
+    <ToolCallCard v-else-if="entry.kind === 'tool'" :entry="entry">
+      <template #output="{ entry: tool }"><MyToolResult :value="tool.output" /></template>
+    </ToolCallCard>
+    <ArtifactCard v-else-if="entry.kind === 'artifact'" :entry="entry"
+                  :session-id="live.state.sessionId" :open-artifact="openArtifact" />
+  </template>
+</AgentUI>
+```
+
+`openArtifact({sessionId,artifactId,version})` 由宿主提供。Loom 可以据此读取指定版本的原文件。MRI 的文档档案有独立 ID、文件清单和校验值，一份新交付获得新的档案 ID。宿主按当前项目、会话与清单选择已登记的文件。未提供打开动作时，卡片仍显示产物名称、类型和版本。
+
+### 用原宿主复验浏览器
+
+在已安装依赖的 UI Kit 根目录构建，再运行以下命令。Loom 使用其 PGlite、版本存储、Fastify 产物路由和原生 HTMLViewer。MRI 使用其 PostgreSQL Store、write_artifact、产物路由和原生 ArtifactWorkspace。MRI_TEST_DATABASE_URL 应指向可创建 schema 的测试库，脚本仅创建和清理本次随机命名的 schema。两个脚本均使用临时文件目录。
+
+```sh
+npm ci && npm run build
+export CHROMIUM_PATH=/path/to/chromium
+LOOM_REPO=/path/to/loom node --import /path/to/loom/node_modules/tsx/dist/loader.mjs test/host-cards/native.mjs loom
+MRI_REPO=/path/to/mri-data-agent MRI_TEST_DATABASE_URL="$TEST_POSTGRES_URL" \
+  node --import /path/to/loom/node_modules/tsx/dist/loader.mjs test/host-cards/native.mjs mri
+```
+
+宿主源码和依赖需来自同一版本。复验提交为 [Loom 4fdc0bc](https://github.com/shiluyuan/loom/commit/4fdc0bcf2e62edd6d9532b48d6e2c6e63e8dba5e) 和 [MRI 042a387](https://github.com/shiluyuan/mri-data-agent/commit/042a38762c0c6357b369c0dcb2852fc16dc9b0a0)。为 Loom 配置 Codex 及 `LOOM_LIVE_MODEL` 后，第二版 HTML 由真实模型生成，测试会从原生预览读取随机标识。无模型凭据时使用确定性内容。MRI 的校准 SVG 仅用于比对尺寸和哈希。
