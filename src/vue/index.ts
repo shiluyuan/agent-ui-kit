@@ -26,6 +26,8 @@ import {
   selectTimeline,
 } from "../core/index.js";
 import { themeVariables, type ThemeTokens } from "../core/theme.js";
+import type { Appearance } from "../core/appearance.js";
+export type { Appearance } from "../core/appearance.js";
 export type { ThemeTokens } from "../core/theme.js";
 import { useEntryAction } from "./entry-action.js";
 import {
@@ -154,6 +156,7 @@ export const ApprovalCard: DefineComponent<{
 });
 
 export const AgentUI: DefineComponent<{
+  appearance?: Partial<Appearance>;
   theme?: "light" | "dark" | "auto";
   density?: "compact" | "comfortable";
   tokens?: ThemeTokens;
@@ -163,6 +166,7 @@ export const AgentUI: DefineComponent<{
 }> = defineComponent({
   name: "AgentUI",
   props: {
+    appearance: Object as PropType<Partial<Appearance>>,
     theme: {
       type: String as PropType<"light" | "dark" | "auto">,
     },
@@ -193,3 +197,5 @@ export const AgentUI: DefineComponent<{
   },
 });
 export * from "./extensions.js";
+export * from "./shell.js";
+export * from "./message.js";

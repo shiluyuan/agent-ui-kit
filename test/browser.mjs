@@ -64,3 +64,5 @@ try {
   await browser.close();
   await new Promise((r) => server.close(r));
 }
+
+await import("./appearance-browser.mjs");

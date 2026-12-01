@@ -33,3 +33,5 @@ export function useConversation({
 }
 export * from "./run-options.js";
 export * from "./extensions.js";
+export * from "./shell.js";
+export * from "./message.js";

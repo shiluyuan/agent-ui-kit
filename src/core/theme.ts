@@ -26,6 +26,13 @@ const tokenMap = {
   cardPadding: "card-padding",
   controlHeight: "control-height",
   contentMaxWidth: "content-max-width",
+  sidebarWidth: "sidebar-width",
+  inspectorWidth: "inspector-width",
+  shellMinHeight: "shell-min-height",
+  glassBlur: "glass-blur",
+  panelShadow: "panel-shadow",
+  userBubbleColor: "user-bubble",
+  assistantBubbleColor: "assistant-bubble",
 } as const;
 export type ThemeTokens = Partial<
   Record<keyof typeof tokenMap, string | number>

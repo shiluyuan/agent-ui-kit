@@ -17,6 +17,8 @@ export type {
   Detail,
   PresentationPreset,
 } from "../core/presentation.js";
+import { resolveAppearance, type Appearance } from "../core/appearance.js";
+export type { Appearance } from "../core/appearance.js";
 const en = {
   model: "Model",
   mode: "Mode",
@@ -125,6 +127,7 @@ export const zhCN: Labels = {
   readOnly: "只读",
 };
 const Settings = createContext({
+  appearance: resolveAppearance(),
   display: resolveDisplay(),
   labels: en,
   nested: false,
@@ -132,6 +135,7 @@ const Settings = createContext({
 export const useSettings = () => useContext(Settings);
 export function AgentUI({
   theme,
+  appearance,
   density,
   tokens,
   preset,
@@ -143,6 +147,7 @@ export function AgentUI({
   ...rest
 }: HTMLAttributes<HTMLDivElement> &
   PresentationOptions & {
+    appearance?: Partial<Appearance>;
     theme?: "light" | "dark" | "auto";
     density?: "compact" | "comfortable";
     tokens?: ThemeTokens;
@@ -154,6 +159,7 @@ export function AgentUI({
   return (
     <Settings.Provider
       value={{
+        appearance: resolveAppearance(appearance, parent.appearance),
         display: resolveDisplay({ preset, display }, parent.display),
         labels: { ...parent.labels, ...labels },
         nested: true,

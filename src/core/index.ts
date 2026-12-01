@@ -6,3 +6,4 @@ export * from "./checkpoint.js";
 export type { Actions, AttachmentRef, Capabilities } from "./actions.js";
 export * from "./presentation.js";
 export * from "./extensions.js";
+export * from "./appearance.js";

@@ -11,6 +11,7 @@ import {
   type Display,
   type PresentationOptions,
 } from "../core/presentation.js";
+import { resolveAppearance, type Appearance } from "../core/appearance.js";
 export type CardDisplay = Pick<Display, "reasoning" | "tools" | "artifacts">;
 export interface CardLabels {
   answer?: string;
@@ -22,11 +23,13 @@ export interface CardLabels {
 }
 type Settings = {
   nested: boolean;
+  appearance: Appearance;
   display: Display;
   labels: CardLabels & { answer: string; pending: string };
 };
 const defaults: Settings = {
   nested: false,
+  appearance: resolveAppearance(),
   display: resolveDisplay(),
   labels: {
     answer: "Submit answer",
@@ -48,6 +51,7 @@ export function useCardSettings() {
 }
 export function provideCardSettings(
   props: PresentationOptions & {
+    appearance?: Partial<Appearance>;
     labels?: Partial<CardLabels>;
   },
 ) {
@@ -56,6 +60,7 @@ export function provideCardSettings(
     key,
     computed(() => ({
       nested: true,
+      appearance: resolveAppearance(props.appearance, parent.value.appearance),
       display: resolveDisplay(props, parent.value.display),
       labels: { ...parent.value.labels, ...props.labels },
     })),

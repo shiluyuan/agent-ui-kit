@@ -151,6 +151,7 @@ export const ArtifactCard: DefineComponent<{
             " ",
             h("small", mediaType + " · v" + version),
           ]),
+          mode === "card" ? slots.preview?.({ entry }) : null,
           openArtifact
             ? h(
                 "button",

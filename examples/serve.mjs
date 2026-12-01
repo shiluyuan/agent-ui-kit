@@ -16,7 +16,7 @@ export async function start(port = 0) {
     outputFiles.map((f) => ["/" + f.path.split("/").pop(), f.contents]),
   );
   const html =
-    '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Agent UI Kit</title><link rel="stylesheet" href="/playground.css"><style>*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#27333b;font:14px system-ui,sans-serif}main{width:min(820px,100%);margin:32px auto;padding:0 16px}header,.settings{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{margin-bottom:16px}h1{font-size:24px;margin:0}.secondary{margin:20px 0}.secondary summary{cursor:pointer;padding:10px 0}</style><div id="app"></div><script src="/playground.js"></script></html>';
+    '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Agent UI Kit</title><link rel="stylesheet" href="/playground.css"><style>*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#27333b;font:14px system-ui,sans-serif}main{width:min(1280px,100%);margin:32px auto;padding:0 16px}main>header,.settings{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}main>header{margin-bottom:16px}h1{font-size:24px;margin:0}.secondary{margin:20px 0}.secondary summary{cursor:pointer;padding:10px 0}</style><div id="app"></div><script src="/playground.js"></script></html>';
   const server = createServer((req, res) => {
     if (req.url === "/") {
       res.setHeader("Content-Type", "text/html; charset=utf-8");

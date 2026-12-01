@@ -2,13 +2,14 @@ import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AgentUI,
+  AgentShell,
   Conversation,
   Composer,
   RunTree,
   RunOptions,
   zhCN,
 } from "../dist/react/index.js";
-import { applyEvents, replayEvents } from "../dist/core/index.js";
+import { appearancePresets, applyEvents, replayEvents } from "../dist/core/index.js";
 import initial from "../docs/examples/conversation.jsonl";
 import workspace from "../docs/examples/workspace.jsonl";
 import background from "../docs/examples/background.jsonl";
@@ -23,6 +24,7 @@ const workspaceState = replayEvents(
   rows(workspace).filter((row) => row.runId === "one"),
 );
 function Demo() {
+  const [look, setLook] = useState("chat");
   const [mode, setMode] = useState("review");
   const [dark, theme] = useState(false),
     [large, size] = useState(false),
@@ -79,6 +81,10 @@ function Demo() {
       <header>
         <h1>Agent UI Kit</h1>
         <div className="settings">
+          <label>外观 <select value={look} onChange={(e) => setLook(e.target.value)}>
+            <option value="chat">气泡</option><option value="search">文档</option>
+            <option value="workbench">三栏工作台</option>
+          </select></label>
           <label>
             <input
               type="checkbox"
@@ -107,6 +113,7 @@ function Demo() {
       </header>
       <AgentUI
         labels={zhCN}
+        appearance={appearancePresets[look]}
         theme={dark ? "dark" : "light"}
         density="compact"
         tokens={{
@@ -116,16 +123,20 @@ function Demo() {
         }}
         display={{ tools: details ? "detailed" : "hidden" }}
       >
+        <AgentShell
+          sidebar={look === "workbench" && <RunTree state={state} />}
+          sidebarLabel="执行记录"
+          inspector={look === "workbench" && <span>{state.entries.size} 条会话记录</span>}
+          inspectorLabel="会话信息"
+          composer={<Composer sessionId={state.sessionId} actions={actions}
+            capabilities={{ send: true, pickAttachments: true }} />}
+        >
         <Conversation
           state={state}
           actions={actions}
           capabilities={{ resolveApproval: true }}
         />
-        <Composer
-          sessionId={state.sessionId}
-          actions={actions}
-          capabilities={{ send: true, pickAttachments: true }}
-        />
+        </AgentShell>
       </AgentUI>
       <details className="secondary">
         <summary>工作区审阅</summary>

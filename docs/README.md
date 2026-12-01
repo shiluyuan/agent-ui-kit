@@ -12,6 +12,7 @@ Agent UI Kit 给应用开发者一套可组合的 Agent 交互。后端提供标
 | 每种事件是什么、在哪些页面显示？ | [事件目录与能力选择](events.md) |
 | 如何保证实时显示和历史重放一致？ | [协议、归约与重连](protocol.md) |
 | 如何选择简洁、详细、产物或待办视图？ | [React 与 Vue 共用的预设和选择器](presentation.md) |
+| 如何选择搜索首页、气泡对话或三栏工作台？ | [React 和 Vue 共用的外观配置与插槽](appearance.md) |
 | 能否用系统原有的字体、字号、颜色、密度？ | [主题与展示 API](theming.md) |
 | Kernel、AG-UI 以及其他来源怎样映射？ | [来源适配与边界](adapters.md) |
 | 新宿主如何复测和上线？ | [贡献与发布验证](contributing.md) |

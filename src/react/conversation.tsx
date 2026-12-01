@@ -1,7 +1,6 @@
 "use client";
 import { type ReactNode } from "react";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { Message, type MessageProps } from "./message.js";
 import {
   pendingEntries,
   type ConversationState,
@@ -44,11 +43,11 @@ export interface ConversationProps
   pageSize?: number;
   renderEntry?: (entry: Entry) => ReactNode | undefined;
   renderToolOutput?: (entry: Extract<Entry, { kind: "tool" }>) => ReactNode;
-  renderResource?: (part: {
-    kind: "attachment" | "citation";
-    label: string;
-    resourceId: string;
-  }) => ReactNode;
+  renderResource?: MessageProps["renderResource"];
+  renderMessageAvatar?: (entry: MessageProps["entry"]) => ReactNode;
+  renderMessageActions?: (entry: MessageProps["entry"]) => ReactNode;
+  renderArtifactPreview?: (entry: Extract<Entry, { kind: "artifact" }>) => ReactNode;
+  emptyContent?: ReactNode;
 }
 export function ToolCall({
   entry,
@@ -98,7 +97,9 @@ function Resource({
   entry,
   control,
   mode,
+  preview,
 }: {
+  preview?: ConversationProps["renderArtifactPreview"];
   entry: Extract<Entry, { kind: "artifact" }>;
   control: Controls;
   mode: Display["artifacts"];
@@ -112,6 +113,7 @@ function Resource({
       <small>
         {v.mediaType} · v{v.version}
       </small>
+      {mode === "card" && preview?.(entry)}
       {control.actions?.openArtifact && control.capabilities?.openArtifact && (
         <button
           type="button"
@@ -184,23 +186,8 @@ function Row({
   switch (e.kind) {
     case "message":
       return (
-        <article className={"auk-message auk-" + e.role} data-phase={e.phase}>
-          <header>{labels[e.role]}</header>
-          <Markdown
-            remarkPlugins={[remarkGfm]}
-            skipHtml
-            components={{ img: ({ alt }) => <span>{alt}</span> }}
-          >
-            {e.text}
-          </Markdown>
-          {e.parts
-            ?.filter((x) => x.kind !== "text")
-            .map((x, i) => (
-              <span className="auk-resource" key={i}>
-                {p.renderResource?.(x) ?? x.label}
-              </span>
-            ))}
-        </article>
+        <Message entry={e} renderResource={p.renderResource}
+          avatar={p.renderMessageAvatar?.(e)} actions={p.renderMessageActions?.(e)} />
       );
     case "reasoning":
       return mode.reasoning === "hidden" ? null : (
@@ -230,7 +217,7 @@ function Row({
       );
     case "artifact":
       return mode.artifacts === "hidden" ? null : (
-        <Resource entry={e} control={control} mode={mode.artifacts} />
+        <Resource entry={e} control={control} mode={mode.artifacts} preview={p.renderArtifactPreview} />
       );
     case "activity":
       return mode.activities === "hidden" ? null : (
@@ -330,7 +317,7 @@ export function Conversation(p: ConversationProps) {
       {p.connection && p.connection !== "connected" && (
         <p role="status">{labels[connectionLabels[p.connection]]}</p>
       )}
-      {!rows.length && !failures.length && <p>{labels.empty}</p>}
+      {!rows.length && !failures.length && (p.emptyContent === undefined ? <p>{labels.empty}</p> : p.emptyContent)}
       {hasEarlier && (
         <button type="button" onClick={showEarlier}>
           {labels.earlier}

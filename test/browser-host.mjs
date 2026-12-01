@@ -38,7 +38,7 @@ export async function openBrowserHost({
       if (url.pathname === "/") {
         res.setHeader("Content-Type", "text/html");
         return res.end(
-          '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/client.css"><main></main><script src="/client.js"></script>',
+          '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/client.css"><main></main><script src="/client.js"></script>',
         );
       }
       if (assets.has(url.pathname)) {
