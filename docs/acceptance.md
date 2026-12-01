@@ -58,7 +58,7 @@ Rust → SQLite → SSE → React → Chromium 路径使用真实 Codex/Luna 回
 
 升级时先更新消费端及其 JSON Schema，再启用发送 ended 的 Ark 投影。宿主仍保留完整持久事件；SQLite 检查点可由事件日志重建。
 
-CI 的浏览器矩阵固定 Ubuntu 24.04。锁定的 Playwright 1.56.1 可在此版本安装 Chromium。GitHub 将 ubuntu-latest 升为 26.04 后，旧工作流在安装浏览器时提前退出。
+React / Playwright 浏览器矩阵固定 Ubuntu 24.04。锁定的 Playwright 1.56.1 可在此版本安装 Chromium。GitHub 将 ubuntu-latest 升为 26.04 后，旧工作流在安装浏览器时提前退出。
 
 ## Vue 群聊与工作区变更
 
@@ -74,3 +74,5 @@ KERNEL_WORKTREE_PROOF=/tmp/worktree-proof.json node test/vue-group.mjs
 0.4.0 验收结果：真实 gpt-5.6-luna 经 Codex 调用受限宿主工具，在临时 worktree 中完成修改；主工作区保持干净，续接能取回上一轮的随机标识。另一轮真实请求通过 Vue 群聊的审批分支计算随机算式，浏览器刷新后保留回答和 Git 实盘差异。当前云端容器拒绝原生 Codex 工作区沙箱的 NETLINK_ROUTE 操作。独立的 GitHub Linux runner 使用 Codex 0.147.0 和固定的 Responses 测试响应验证了原生文件工具、逐行差异和续接。[原生工作区验收](https://github.com/shiluyuan/agent-kernel/actions/runs/46596351142)
 
 Vue 3.3.13 和 3.5.46 的独立工程都能从 npm 归档导入组件，通过 TypeScript 检查并进行服务端渲染。浏览器仅导入 Vue 入口时不会把 React 打入 bundle。
+
+跨仓库 Vue 作业使用 Ubuntu 26.04 runner 自带的 Chrome，并在该系统的原生沙箱运行 Codex。Ubuntu 24.04 runner 在同一个原生补丁测试中拒绝 bwrap 的 RTM_NEWADDR 操作。两组作业按各自运行环境验证，均使用原有系统隔离配置。

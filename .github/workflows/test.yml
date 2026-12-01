@@ -27,7 +27,7 @@ jobs:
             *.tgz
             SHA256SUMS
   vue-group:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -44,7 +44,6 @@ jobs:
       - run: npm ci && npm run build
       - run: node test/vue-package.mjs
       - run: cargo build --manifest-path kernel-source/Cargo.toml --locked --release
-      - run: npx playwright-core install --with-deps chromium
       - name: Verify native worktree diff, Vue group decisions and reload
         env:
           KERNEL_REPO: ${{ github.workspace }}/kernel-source
@@ -53,5 +52,6 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/codex-cli" --no-audit --no-fund @openai/codex@0.147.0
           KERNEL_CODEX_BIN="$RUNNER_TEMP/codex-cli/node_modules/.bin/codex" node kernel-source/test/native-worktree.mjs
-          export CHROMIUM_PATH="$(node --input-type=module -e "import {chromium} from 'playwright-core'; console.log(chromium.executablePath())")"
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          "$CHROMIUM_PATH" --version
           node test/vue-group.mjs
