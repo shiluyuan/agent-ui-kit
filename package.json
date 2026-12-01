@@ -1,7 +1,7 @@
 {
   "name": "@shiluyuan/agent-ui-kit",
-  "version": "0.3.0",
-  "description": "Composable, event-driven Agent UI for React, with a framework-independent replay core.",
+  "version": "0.4.0",
+  "description": "Event-driven Agent UI with a framework-independent replay core, React components and Vue 3 bindings.",
   "type": "module",
   "sideEffects": [
     "**/*.css"
@@ -34,6 +34,10 @@
     "./adapters/openmausbot": {
       "types": "./dist/adapters/openmausbot.d.ts",
       "import": "./dist/adapters/openmausbot.js"
+    },
+    "./vue": {
+      "types": "./dist/vue/index.d.ts",
+      "import": "./dist/vue/index.js"
     }
   },
   "files": [
@@ -50,7 +54,8 @@
   },
   "peerDependencies": {
     "react": ">=18.3 <20",
-    "react-dom": ">=18.3 <20"
+    "react-dom": ">=18.3 <20",
+    "vue": ">=3.3 <4"
   },
   "dependencies": {
     "fast-json-patch": "3.1.1",
@@ -66,9 +71,21 @@
     "playwright-core": "1.56.1",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vue": "3.5.46"
   },
   "engines": {
     "node": ">=20.19"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
   }
 }

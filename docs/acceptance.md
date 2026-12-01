@@ -59,3 +59,14 @@ Rust → SQLite → SSE → React → Chromium 路径使用真实 Codex/Luna 回
 升级时先更新消费端及其 JSON Schema，再启用发送 ended 的 Ark 投影。宿主仍保留完整持久事件；SQLite 检查点可由事件日志重建。
 
 CI 的浏览器矩阵固定 Ubuntu 24.04。锁定的 Playwright 1.56.1 可在此版本安装 Chromium。GitHub 将 ubuntu-latest 升为 26.04 后，旧工作流在安装浏览器时提前退出。
+
+## Vue 群聊与工作区变更
+
+测试启动两个独立的 Rust worker。每个 ACP 测试进程使用相同的两个权限请求标识。浏览器分别作出决定，网络失败后以同一 clientRequestId 重试，并在另一个 Bot 仍待决时刷新。只允许全部批准的分支启动后续 worker。再次刷新时核对两组工具回执、后续回答和已验证的文件差异。断线、失败以及拒绝均可与正常完成分开观察。
+
+在 UI Kit 的根目录执行以下命令，默认期望两个仓库位于同级目录。可将 KERNEL_BIN、KERNEL_REPO 和 CHROMIUM_PATH 指向本机安装。可选的 KERNEL_GROUP_LIVE_CONFIG 与 KERNEL_MODEL 让获批的后续 worker 使用真实 Codex 模型，两个前置 ACP 权限进程仍用于产生可重复的交错请求。可选 KERNEL_WORKTREE_PROOF 来自 Kernel 的真实 worktree 验收，既能显示原生 diff，也能显示宿主工具写入后读回的 Git diff。
+
+```sh
+npm ci && npm run build
+KERNEL_WORKTREE_PROOF=/tmp/worktree-proof.json node test/vue-group.mjs
+```

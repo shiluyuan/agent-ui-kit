@@ -1,10 +1,10 @@
 # Agent UI Kit
 
-为 React 应用接入 Agent 对话、工具过程、授权、问答、后台任务、产物和子 Agent。宿主提供有序事件和操作回调。一个项目可以只显示对话，另一个项目可以为同一条事件流展示完整的工具和任务面板。
+为应用接入 Agent 对话、工具过程、授权、问答、后台任务、产物和子 Agent。宿主提供有序事件和操作回调。一个项目可以只显示对话，另一个项目可以为同一条事件流展示完整的工具和任务面板。
 
 ## 本地运行与安装
 
-需要 Node.js 20.19 或更高版本，React 18.3 或 19。Git 仓库包含源代码与依赖锁文件。
+需要 Node.js 20.19 或更高版本。React 入口支持 18.3 和 19，Vue 入口支持 3.3 及以上的 Vue 3 版本。Git 仓库包含源代码与依赖锁文件。
 
 ```sh
 npm ci
@@ -59,3 +59,9 @@ KERNEL_REPO=../agent-kernel CHROMIUM_PATH=/usr/bin/chromium node test/interop.mj
 [Loom 与 Ark 接入指南](docs/host-scenarios.md)
 
 [工作区输出、模型与模式选择、附件接入示例](docs/external-apps.md)
+
+## Vue 3 宿主
+
+Vue 3.3 及以上可从 `@shiluyuan/agent-ui-kit/vue` 引入 `useConversation`、`AgentUI` 和 `ApprovalCard`。组件内调用 `useConversation({ sessionId: () => props.sessionId, source })`，通过返回的 shallow ref 读取 `live.value.state` 和连接状态。React 与 Vue 共用事件归约、去重、检查点以及主题参数。Vue 的现成视图覆盖主题容器和审批卡，消息、任务和 diff 可以用宿主自己的模板展示。
+
+给审批卡传入 `sessionId`、对应的 `entry` 和宿主的 `resolveApproval` 回调。组件根据持久事件确认选项，网络错误后重试同一选项使用同一个 clientRequestId。[Vue 接入示例](test/vue-group-app.mjs)和[双 Agent 浏览器验收](test/vue-group.mjs)包括重连和按 runId 分发审批。

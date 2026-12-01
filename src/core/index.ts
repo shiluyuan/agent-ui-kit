@@ -3,3 +3,4 @@ export * from "./validation.js";
 export * from "./reducer.js";
 export * from "./source.js";
 export * from "./checkpoint.js";
+export type { Actions, AttachmentRef, Capabilities } from "./actions.js";
