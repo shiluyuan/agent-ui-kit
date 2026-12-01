@@ -57,3 +57,41 @@ jobs:
           node test/interop.mjs
           node test/vue-group.mjs
           node test/vue-cards-browser.mjs
+          node test/presentation-browser.mjs
+  upstream-producers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: EKKOLearnAI/ekko-studio
+          ref: 237592d103f2ad1c3c8a3fc08d80a6a303b4a610
+          path: upstream/ekko
+          sparse-checkout-cone-mode: false
+          sparse-checkout: packages/ekko-agent/src/tools/plan.ts
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: stablyai/orca
+          ref: 93ce1e9578919e663debc59059bc7eaa5014fd03
+          path: upstream/orca
+          sparse-checkout-cone-mode: false
+          sparse-checkout: src/shared/agent-session/view/messages/structured-agent-session-tool-call-block.ts
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: milind-soni/OpenMausBot
+          ref: b15cb0064ac05facfd49e510831a0041bb3e49fa
+          path: upstream/maus
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /server/drivers/acp/tool-items.ts
+            /server/*.ts
+            /shared/*.ts
+            /packages/phone-protocol/src/*.ts
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci && npm run build && node test/upstream-presentation.mjs

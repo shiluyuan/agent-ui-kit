@@ -1,6 +1,7 @@
 import {
   defineComponent,
   h,
+  computed,
   onMounted,
   onUnmounted,
   shallowRef,
@@ -18,17 +19,38 @@ import {
   type Entry,
   type EventSourceAdapter,
   type LiveState,
+  type ConversationState,
+  type Display,
+  type PresentationPreset,
+  type TimelineOptions,
+  selectTimeline,
 } from "../core/index.js";
 import { themeVariables, type ThemeTokens } from "../core/theme.js";
 export type { ThemeTokens } from "../core/theme.js";
 import { useEntryAction } from "./entry-action.js";
 import {
   provideCardSettings,
-  type CardDisplay,
+  useCardSettings,
   type CardLabels,
 } from "./card-settings.js";
 export type { CardDisplay, CardLabels } from "./card-settings.js";
+export { InteractionCard } from "./interaction-card.js";
 export { ReasoningCard, ToolCallCard, ArtifactCard } from "./cards.js";
+
+export type {
+  Display,
+  PresentationPreset,
+  TimelineRow,
+} from "../core/presentation.js";
+export function useTimeline(
+  state: MaybeRefOrGetter<ConversationState>,
+  options: MaybeRefOrGetter<TimelineOptions> = {},
+) {
+  const settings = useCardSettings();
+  return computed(() =>
+    selectTimeline(toValue(state), toValue(options), settings.value.display),
+  );
+}
 
 export function useConversation(options: {
   sessionId: MaybeRefOrGetter<string>;
@@ -135,33 +157,35 @@ export const AgentUI: DefineComponent<{
   theme?: "light" | "dark" | "auto";
   density?: "compact" | "comfortable";
   tokens?: ThemeTokens;
-  display?: Partial<CardDisplay>;
+  preset?: PresentationPreset;
+  display?: Partial<Display>;
   labels?: Partial<CardLabels>;
 }> = defineComponent({
   name: "AgentUI",
   props: {
     theme: {
       type: String as PropType<"light" | "dark" | "auto">,
-      default: "auto",
     },
     density: {
       type: String as PropType<"compact" | "comfortable">,
-      default: "compact",
     },
     tokens: Object as PropType<ThemeTokens>,
-    display: Object as PropType<Partial<CardDisplay>>,
+    preset: String as PropType<PresentationPreset>,
+    display: Object as PropType<Partial<Display>>,
     labels: Object as PropType<Partial<CardLabels>>,
   },
   setup(props, { slots }) {
-    provideCardSettings(props);
+    const parent = provideCardSettings(props);
     return () =>
       h(
         "div",
         {
           class: "auk",
-          "data-root": "",
-          "data-theme": props.theme,
-          "data-density": props.density,
+          "data-root": parent.value.nested ? undefined : "",
+          "data-theme":
+            props.theme ?? (parent.value.nested ? undefined : "auto"),
+          "data-density":
+            props.density ?? (parent.value.nested ? undefined : "compact"),
           style: themeVariables(props.tokens),
         },
         slots.default?.(),

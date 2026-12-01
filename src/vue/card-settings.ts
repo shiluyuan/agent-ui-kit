@@ -6,21 +6,31 @@ import {
   type InjectionKey,
 } from "vue";
 
-export interface CardDisplay {
-  reasoning: "hidden" | "collapsed" | "expanded";
-  tools: "hidden" | "summary" | "detailed";
-  artifacts: "hidden" | "link" | "card";
-}
+import {
+  resolveDisplay,
+  type Display,
+  type PresentationOptions,
+} from "../core/presentation.js";
+export type CardDisplay = Pick<Display, "reasoning" | "tools" | "artifacts">;
 export interface CardLabels {
+  answer?: string;
+  pending?: string;
   summary: string;
   output: string;
   artifact: string;
   unknown: string;
 }
-type Settings = { display: CardDisplay; labels: CardLabels };
+type Settings = {
+  nested: boolean;
+  display: Display;
+  labels: CardLabels & { answer: string; pending: string };
+};
 const defaults: Settings = {
-  display: { reasoning: "collapsed", tools: "summary", artifacts: "card" },
+  nested: false,
+  display: resolveDisplay(),
   labels: {
+    answer: "Submit answer",
+    pending: "Awaiting confirmation",
     summary: "Public summary",
     output: "Output",
     artifact: "Open artifact",
@@ -36,16 +46,19 @@ export function useCardSettings() {
     computed(() => defaults),
   );
 }
-export function provideCardSettings(props: {
-  display?: Partial<CardDisplay>;
-  labels?: Partial<CardLabels>;
-}) {
+export function provideCardSettings(
+  props: PresentationOptions & {
+    labels?: Partial<CardLabels>;
+  },
+) {
   const parent = useCardSettings();
   provide(
     key,
     computed(() => ({
-      display: { ...parent.value.display, ...props.display },
+      nested: true,
+      display: resolveDisplay(props, parent.value.display),
       labels: { ...parent.value.labels, ...props.labels },
     })),
   );
+  return parent;
 }

@@ -93,3 +93,10 @@ Ark 验收使用其任务 HTTP 路由、双槽调度器和 PGlite。直接创建
 | 既有项目 | Ark 双任务、React 审批与刷新、Vue 群聊审批均回归。主 CI 运行通用卡片的 Chromium 测试；Loom/MRI 原生验收需要可访问相应宿主源码，复验命令在宿主场景文档中。 |
 
 Loom 的真实 Luna 请求和原生 HTML 预览本轮通过 Codex CLI 0.147.0 验证。另用 Loom 锁定的 0.163.0 复验时，当前云端容器禁止只读沙箱所需的 NETLINK_ROUTE 操作，启动线程阶段退出，没有发出模型请求。按宿主锁定的 React 19.3.1、React DOM 19.3.1 和 Fastify 5.12.7 运行的双版本浏览器预览已通过。真实模型测试默认选择 Loom 安装的 CLI，支持 `CODEX_BIN` 指向指定版本，开始时输出实际版本与模型名。
+
+## 0.7.0 同一会话的可配置视图
+
+- React 18 / 19 继续以完整事件流归约。Vue 3 使用相同的 selectTimeline。内联子执行的待办越过分页仍可处理；宿主接管的请求仅进入指定收件箱。
+- Chromium 在 React 与 Vue 上切换 compact / detailed，检查页内切换仅建立一次订阅、刷新恢复、过程分组和已授权的工具输出；两个前端都提交含文本、单选和多选的答案，第一次返回 503，重试沿用同一个 clientRequestId，收到入账事件才移除待办。
+- test/upstream-presentation.mjs 执行固定提交的 Ekko 原生计划工具、Orca 结构化工具转换、OpenMausBot ACP 结束事件，并检查同名调用、计划终态、隐藏与详情、完整回放。可将三个仓库分别检出到 UPSTREAM_ROOT 下的 ekko、orca、maus 后运行。
+- 业务验收包括 Ark 通过真实 gpt-5.6-luna 完成 HTTP 后台任务、取消与产物交付，以及 Loom、MRI 原生归档、预览组件和刷新。完整上游桌面应用的部署和自有业务仓库的默认流量切换属于各自宿主的发布流程。

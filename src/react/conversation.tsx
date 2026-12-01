@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
@@ -10,7 +10,11 @@ import {
 } from "../core/index.js";
 import { useSettings, type Display, type Labels } from "./theme.js";
 import { Approval, Interaction, type Controls } from "./interactive.js";
-import { conversationTimeline } from "./timeline.js";
+import {
+  selectTimeline,
+  type PresentationOptions,
+} from "../core/presentation.js";
+import { usePagedTimeline } from "./timeline.js";
 import { WorkspaceOutput } from "./workspace.js";
 import { useAction } from "./actions.js";
 
@@ -31,10 +35,11 @@ const failureLabels = new Map<string, keyof Labels>([
 
 const pretty = (v: unknown) =>
   typeof v === "string" ? v : JSON.stringify(v, null, 2);
-export interface ConversationProps extends Omit<Controls, "sessionId"> {
+export interface ConversationProps
+  extends Omit<Controls, "sessionId">,
+    PresentationOptions {
   state: ConversationState;
   connection?: Connection;
-  display?: Partial<Display>;
   /** Number of most recent timeline entries to render in each page. */
   pageSize?: number;
   renderEntry?: (entry: Entry) => ReactNode | undefined;
@@ -297,53 +302,54 @@ function Row({
   }
 }
 export function Conversation(p: ConversationProps) {
-  const { display, labels } = useSettings(),
-    mode = { ...display, ...p.display };
-  const [window, setWindow] = useState({
-    sessionId: p.state.sessionId,
-    extra: 0,
-  });
-  const page =
-    Number.isSafeInteger(p.pageSize) && p.pageSize! > 0
-      ? p.pageSize!
-      : Infinity;
-  const limit =
-    page + (window.sessionId === p.state.sessionId ? window.extra : 0);
-  const { standalone, anchors } = conversationTimeline(
+  const { display, labels } = useSettings();
+  const {
+    rows,
+    hasEarlier,
+    showEarlier,
+    display: mode,
+  } = usePagedTimeline(
     p.state,
-    mode,
-    Boolean(p.renderEntry),
+    {
+      preset: p.preset,
+      display: p.display,
+      customExtensions: Boolean(p.renderEntry),
+    },
+    display,
+    p.pageSize,
   );
   const failures = [...p.state.runs.values()].filter(
     (r) => r.status === "failed" || r.status === "interrupted" || r.error,
   );
   return (
-    <section className="auk-conversation" aria-label={labels.input}>
+    <section
+      key={p.state.sessionId}
+      className="auk-conversation"
+      aria-label={labels.input}
+    >
       {p.connection && p.connection !== "connected" && (
         <p role="status">{labels[connectionLabels[p.connection]]}</p>
       )}
-      {!p.state.entries.size && !failures.length && <p>{labels.empty}</p>}
-      {standalone.length > limit && (
-        <button
-          type="button"
-          onClick={() =>
-            setWindow({ sessionId: p.state.sessionId, extra: limit })
-          }
-        >
+      {!rows.length && !failures.length && <p>{labels.empty}</p>}
+      {hasEarlier && (
+        <button type="button" onClick={showEarlier}>
           {labels.earlier}
         </button>
       )}
-      {standalone
-        .slice(Math.max(0, standalone.length - limit))
-        .flatMap((e) => [
-          e,
-          ...(e.kind === "message"
-            ? (anchors.get(JSON.stringify([e.runId, e.id])) ?? [])
-            : []),
-        ])
-        .map((e) => (
-          <Row key={e.key} e={e} p={p} mode={mode} />
-        ))}
+      {rows.map((row) =>
+        row.kind === "entry" ? (
+          <Row key={row.key} e={row.entry} p={p} mode={mode} />
+        ) : (
+          <details className="auk-process" key={row.key}>
+            <summary>
+              {labels.processSteps} ({row.entries.length})
+            </summary>
+            {row.entries.map((e) => (
+              <Row key={e.key} e={e} p={p} mode={mode} />
+            ))}
+          </details>
+        ),
+      )}
       {failures.map((r) => (
         <p role="alert" key={r.id} data-run-id={r.id}>
           {r.error ??
@@ -356,11 +362,15 @@ export function Conversation(p: ConversationProps) {
     </section>
   );
 }
-export function PendingList(p: ConversationProps) {
+export function PendingList(p: ConversationProps & { routedOnly?: boolean }) {
+  const { display } = useSettings();
+  const pending = p.routedOnly
+    ? selectTimeline(p.state, p, display).inbox
+    : pendingEntries(p.state);
   const control = { ...p, sessionId: p.state.sessionId };
   return (
-    <div>
-      {pendingEntries(p.state).map((e) =>
+    <div key={p.state.sessionId}>
+      {pending.map((e) =>
         e.kind === "approval" ? (
           <Approval key={e.key} {...control} entry={e} />
         ) : e.kind === "interaction" ? (

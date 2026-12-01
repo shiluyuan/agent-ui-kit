@@ -8,35 +8,15 @@ import {
 } from "react";
 import { themeVariables, type ThemeTokens } from "../core/theme.js";
 export type { ThemeTokens } from "../core/theme.js";
-export type Detail = "hidden" | "summary" | "detailed";
-export interface Display {
-  tools: Detail;
-  reasoning: "hidden" | "collapsed" | "expanded";
-  interactions: "inline" | "host";
-  approvals: "inline" | "host";
-  activities: Detail;
-  tasks: Detail;
-  subagents: Detail;
-  diffs?: Detail;
-  terminal?: Detail;
-  inputReceipts?: "summary" | "hidden";
-  artifacts: "hidden" | "link" | "card";
-  usage: Detail;
-}
-const defaults: Display = {
-  tools: "summary",
-  reasoning: "collapsed",
-  interactions: "inline",
-  approvals: "inline",
-  activities: "summary",
-  tasks: "summary",
-  subagents: "summary",
-  diffs: "hidden",
-  terminal: "hidden",
-  inputReceipts: "hidden",
-  artifacts: "card",
-  usage: "hidden",
-};
+import {
+  resolveDisplay,
+  type PresentationOptions,
+} from "../core/presentation.js";
+export type {
+  Display,
+  Detail,
+  PresentationPreset,
+} from "../core/presentation.js";
 const en = {
   model: "Model",
   mode: "Mode",
@@ -84,6 +64,7 @@ const en = {
   user: "You",
   assistant: "Assistant",
   system: "System",
+  processSteps: "Process steps",
   plan: "Plan",
   tasks: "Tasks",
   usage: "Usage",
@@ -136,6 +117,7 @@ export const zhCN: Labels = {
   user: "你",
   assistant: "助手",
   system: "系统",
+  processSteps: "执行步骤",
   plan: "计划",
   tasks: "任务",
   usage: "用量",
@@ -143,7 +125,7 @@ export const zhCN: Labels = {
   readOnly: "只读",
 };
 const Settings = createContext({
-  display: defaults,
+  display: resolveDisplay(),
   labels: en,
   nested: false,
 });
@@ -152,26 +134,27 @@ export function AgentUI({
   theme,
   density,
   tokens,
+  preset,
   display,
   labels,
   children,
   className = "",
   style,
   ...rest
-}: HTMLAttributes<HTMLDivElement> & {
-  theme?: "light" | "dark" | "auto";
-  density?: "compact" | "comfortable";
-  tokens?: ThemeTokens;
-  display?: Partial<Display>;
-  labels?: Partial<Labels>;
-  children?: ReactNode;
-}) {
+}: HTMLAttributes<HTMLDivElement> &
+  PresentationOptions & {
+    theme?: "light" | "dark" | "auto";
+    density?: "compact" | "comfortable";
+    tokens?: ThemeTokens;
+    labels?: Partial<Labels>;
+    children?: ReactNode;
+  }) {
   const parent = useSettings();
   const variables = themeVariables(tokens);
   return (
     <Settings.Provider
       value={{
-        display: { ...parent.display, ...display },
+        display: resolveDisplay({ preset, display }, parent.display),
         labels: { ...parent.labels, ...labels },
         nested: true,
       }}

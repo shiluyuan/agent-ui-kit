@@ -1,72 +1,29 @@
-import type { ConversationState, Entry } from "../core/index.js";
-import type { Display } from "./theme.js";
+import { useState } from "react";
+import {
+  selectTimeline,
+  type ConversationState,
+  type Display,
+  type TimelineOptions,
+} from "../core/index.js";
 
-function visible(e: Entry, mode: Display) {
-  switch (e.kind) {
-    case "tool":
-      return mode.tools !== "hidden";
-    case "reasoning":
-      return mode.reasoning !== "hidden";
-    case "interaction":
-      return mode.interactions !== "host";
-    case "approval":
-      return mode.approvals !== "host";
-    case "activity":
-      return mode.activities !== "hidden";
-    case "artifact":
-      return mode.artifacts !== "hidden";
-    case "task":
-      return mode.tasks !== "hidden";
-    case "usage":
-      return mode.usage !== "hidden";
-    case "delegation":
-      return mode.subagents !== "hidden";
-    case "diff":
-      return mode.diffs !== "hidden";
-    case "terminal":
-      return mode.terminal !== "hidden";
-    case "input":
-      return mode.inputReceipts === "summary";
-    case "extension":
-      return Boolean(e.value.fallback);
-    default:
-      return true;
-  }
-}
-
-export function conversationTimeline(
+export function usePagedTimeline(
   state: ConversationState,
-  mode: Display,
-  custom: boolean,
+  options: TimelineOptions,
+  display: Display,
+  pageSize?: number,
 ) {
-  const entries = [...state.entries.values()].filter(
-    (e) =>
-      (mode.subagents !== "hidden" ||
-        !e.runId ||
-        !state.runs.get(e.runId)?.meta.parentRunId ||
-        e.kind === "task") &&
-      (custom || visible(e, mode)),
-  );
-  const messages = new Set(
-    entries
-      .filter((e) => e.kind === "message")
-      .map((e) => JSON.stringify([e.runId, e.id])),
-  );
-  const anchors = new Map<string, Entry[]>();
-  const standalone = entries.filter((e) => {
-    if (e.kind !== "task" || !e.value.originMessageId) return true;
-    const origin = JSON.stringify([
-      e.value.originRunId,
-      e.value.originMessageId,
-    ]);
-    const key = messages.has(origin)
-      ? origin
-      : JSON.stringify([null, e.value.originMessageId]);
-    if (!messages.has(key)) return true;
-    const group = anchors.get(key) ?? [];
-    group.push(e);
-    anchors.set(key, group);
-    return false;
+  const [window, setWindow] = useState({
+    sessionId: state.sessionId,
+    extra: 0,
   });
-  return { standalone, anchors };
+  const page =
+    pageSize !== undefined && Number.isSafeInteger(pageSize) && pageSize > 0
+      ? pageSize
+      : Infinity;
+  const limit =
+    page + (window.sessionId === state.sessionId ? window.extra : 0);
+  return {
+    ...selectTimeline(state, { ...options, limit }, display),
+    showEarlier: () => setWindow({ sessionId: state.sessionId, extra: limit }),
+  };
 }
