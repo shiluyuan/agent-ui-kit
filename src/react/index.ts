@@ -32,3 +32,4 @@ export function useConversation({
   return snapshot.owner === initial ? snapshot.value : initial;
 }
 export * from "./run-options.js";
+export * from "./extensions.js";

@@ -1,0 +1,49 @@
+"use client";
+import {
+  extensionControls,
+  type ExtensionListProps,
+} from "../core/extensions.js";
+export type { ExtensionListProps } from "../core/extensions.js";
+
+export function ExtensionList(props: ExtensionListProps) {
+  const { items, register } = extensionControls(props);
+  return (
+    <div className="auk-extensions" aria-busy={props.busy}>
+      {register.map((action, i) => (
+        <button
+          key={i}
+          type="button"
+          disabled={props.busy}
+          onClick={action.run}
+        >
+          {action.label}
+        </button>
+      ))}
+      {items.map(({ item, reason, switches, actions }) => (
+        <fieldset key={item.id}>
+          <legend>
+            {item.id} · {item.kind}
+          </legend>
+          <div>{item.description}</div>
+          {reason && <small>{reason}</small>}
+          {switches.map((s, i) => (
+            <label key={i}>
+              <input
+                type="checkbox"
+                checked={s.checked}
+                disabled={s.disabled}
+                onChange={(e) => s.change(e.currentTarget.checked)}
+              />
+              {s.label}
+            </label>
+          ))}
+          {actions.map((a, i) => (
+            <button key={i} type="button" disabled={props.busy} onClick={a.run}>
+              {a.label}
+            </button>
+          ))}
+        </fieldset>
+      ))}
+    </div>
+  );
+}

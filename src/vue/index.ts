@@ -192,3 +192,4 @@ export const AgentUI: DefineComponent<{
       );
   },
 });
+export * from "./extensions.js";

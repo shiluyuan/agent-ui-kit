@@ -227,3 +227,13 @@
     min-height: max(var(--auk-control-height), 44px);
   }
 }
+
+.auk-extensions fieldset {
+  margin: .5em 0;
+  border: 1px solid var(--auk-border);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.auk-extensions label, .auk-extensions button { margin-inline-end: .65em; }
+.auk-extensions label { display: inline-flex; align-items: center; gap: .25em; }
+.auk-extensions small { display: block; }
