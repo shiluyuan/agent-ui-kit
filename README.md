@@ -70,3 +70,5 @@ CHROMIUM_PATH=/usr/bin/chromium node test/presentation-browser.mjs
 ```
 
 跨仓库测试会启动 Linux Rust worker、SQLite 宿主、SSE 和 Chromium；真实模型测试另行注入凭据。验收分别记录了框架版本、并发审批、后台任务、恢复、外部项目的具体接入点和部署边界。[文档索引](docs/README.md) · [贡献与验证命令](docs/contributing.md) · [验收记录](docs/acceptance.md)
+
+[模板接入示例与截图回归](docs/template-visuals.md)

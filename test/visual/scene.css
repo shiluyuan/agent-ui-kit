@@ -1,0 +1,50 @@
+body { margin: 0; }
+.intro h1 { margin: 0; font: 500 24px/32px Arial, sans-serif; }
+.input-panel {
+  border: 1px solid var(--auk-border);
+  background: var(--auk-surface);
+  border-radius: var(--auk-card-radius);
+  padding: 12px;
+}
+.input-panel textarea {
+  display: block;
+  min-height: 48px;
+  resize: none;
+  background: transparent;
+  border: 0;
+}
+.input-actions, .suggestions { display: flex; align-items: center; gap: 8px; }
+.input-actions { justify-content: space-between; }
+.suggestions { justify-content: center; margin-top: 12px; }
+.suggestions button { height: 36px; border-radius: 18px; border-color: var(--auk-border); }
+.search-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #222;
+  color: white;
+}
+[data-recipe="morphic"] .intro { margin-bottom: 40px; }
+[data-recipe="morphic"] .input-panel {
+  height: 127px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+[data-recipe="morphic"] .auk-shell-grid[data-empty] > .auk-shell-main {
+  padding-block-end: calc(20vh + 16px);
+}
+[data-recipe^="lobe"] .auk-conversation { padding-block-start: 32px; }
+[data-recipe="solid-glass"] .auk-sidebar { background: #080808; }
+[data-recipe="solid-glass"] .auk-inspector { background: #0c0c0c; }
+@media (max-width: 767px) {
+  [data-recipe="morphic"] .auk-shell-grid[data-empty] > .auk-shell-main { padding-block-end: 16px; }
+  [data-recipe="morphic"] .intro { margin-bottom: 24px; }
+  .intro h1 { font-size: 20px; line-height: 28px; }
+  .search-mark { margin-bottom: 8px; }
+  [data-recipe="morphic"] .input-panel { height: 114px; }
+  .suggestions { display: none; }
+}

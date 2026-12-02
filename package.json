@@ -65,6 +65,7 @@
     "README.md",
     "docs/",
     "examples/replay.mjs",
+    "examples/template-appearance.mjs",
     "examples/ark-events.mjs",
     "examples/sqlite-host.mjs"
   ],
@@ -72,6 +73,7 @@
     "build": "node scripts/build.mjs",
     "test": "npm run build && node --test test/*.test.mjs",
     "test:browser": "npm run build && node test/browser.mjs",
+    "test:visual": "node test/visual/capture.mjs && python3 test/visual/report.py",
     "prepack": "npm run build",
     "demo": "npm run build && node examples/serve.mjs"
   },

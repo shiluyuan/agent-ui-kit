@@ -1,0 +1,96 @@
+{
+  "repository": "shiluyuan/agent-ui-template",
+  "commit": "689e625984ef0e68f8db7845e57fc23055e4bf51",
+  "cases": {
+    "morphicDesktop": {
+      "path": "docs/evidence/acceptance/morphic/final-home-source.jpg",
+      "sha256": "30008f80a0fd1499ca498bfaac93d380929a1629f47a804ecb39283e0b4e723f",
+      "sourceSize": [
+        1363,
+        936
+      ],
+      "crop": [
+        0,
+        0,
+        1363,
+        936
+      ],
+      "thumbnail": "morphicDesktop.jpg"
+    },
+    "morphicMobile": {
+      "path": "docs/evidence/acceptance/morphic/final-mobilelight-source.jpg",
+      "sha256": "512482becd7d8a718ec6b006e1a7e9c4017b115e14ddc5b0043bc77d0bf5d06d",
+      "sourceSize": [
+        390,
+        844
+      ],
+      "crop": [
+        0,
+        0,
+        390,
+        844
+      ],
+      "thumbnail": "morphicMobile.jpg"
+    },
+    "lobeDesktop": {
+      "path": "docs/evidence/acceptance/lobe-ui/source-desktop-light.png",
+      "sha256": "f951e5f92a34fbdcff935ced6fd8b24cf9f2cb9038ffa3e1af67338191da6fb6",
+      "sourceSize": [
+        1363,
+        936
+      ],
+      "crop": [
+        0,
+        0,
+        1363,
+        936
+      ],
+      "thumbnail": "lobeDesktop.jpg"
+    },
+    "lobeMobile": {
+      "path": "docs/evidence/acceptance/lobe-ui/source-mobile-light.png",
+      "sha256": "d9db945f2762f0d796837138512df7683dca1615bf97837491c329921f62d5b5",
+      "sourceSize": [
+        390,
+        844
+      ],
+      "crop": [
+        0,
+        0,
+        390,
+        844
+      ],
+      "thumbnail": "lobeMobile.jpg"
+    },
+    "solidDesktop": {
+      "path": "docs/evidence/acceptance/solid-workspace-dark.jpg",
+      "sha256": "9fb23347d3a6368a177578dca0139dd6bfc8799557f7ec05be666b01e70b2b46",
+      "sourceSize": [
+        2726,
+        968
+      ],
+      "crop": [
+        0,
+        32,
+        1363,
+        936
+      ],
+      "thumbnail": "solidDesktop.jpg"
+    },
+    "solidMobile": {
+      "path": "docs/evidence/acceptance/solid-workspace-mobile.jpg",
+      "sha256": "b7ed2c8c94dc2f7d8ea845451a0b3956d480cc3ddb46d65f90e5fc367e774b9f",
+      "sourceSize": [
+        780,
+        876
+      ],
+      "crop": [
+        0,
+        32,
+        390,
+        844
+      ],
+      "thumbnail": "solidMobile.jpg"
+    }
+  }
+}
