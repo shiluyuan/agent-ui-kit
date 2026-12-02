@@ -40,7 +40,7 @@ jobs:
       - run: npm ci && npm run build
       - run: npx playwright-core install --with-deps chromium
       - run: python -m pip install Pillow==11.3.0
-      - run: npm run test:visual -- --record
+      - run: npm run test:visual
       - uses: actions/upload-artifact@v4
         if: always()
         with:

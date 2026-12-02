@@ -12,6 +12,8 @@ Morphic、Lobe UI 气泡、Lobe UI 文档流和 Solid Glass 共用一份 UI 事�
 
 CI 对 64 个画面先断言事件和布局，再比较 Kit 的两组截图基准。缩略图比较考察整体变化面积和局部色差，便于发现输入区、卡片或状态按钮的意外位移。字形、图标、原模板交互和特定业务内容仍需在宿主内做同状态验收。
 
+初始基准由 [Chromium 141.0.7390.37 的采集作业](https://github.com/shiluyuan/agent-ui-kit/actions/runs/46813390712) 生成。
+
 ## 本地复测
 
 ```sh
