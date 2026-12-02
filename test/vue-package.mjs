@@ -30,10 +30,11 @@ try {
     `import {createSSRApp,h} from "vue";
 import {renderToString} from "vue/server-renderer";
 import {AgentUI,AgentShell,Message,useTimeline,InteractionCard,useConversation,ArtifactCard,ReasoningCard,ToolCallCard} from "@shiluyuan/agent-ui-kit/vue";
+import {Markdown} from "@shiluyuan/agent-ui-kit/vue/markdown";
 import type {Entry,EventSourceAdapter} from "@shiluyuan/agent-ui-kit/core";
 import {appearancePresets} from "@shiluyuan/agent-ui-kit/core";
 function row(entry:Entry){
-  if(entry.kind==="message")return h(Message,{entry});
+  if(entry.kind==="message")return h(Message,{entry},()=>h(Markdown,{text:entry.text}));
   if(entry.kind==="interaction")return h(InteractionCard,{entry,sessionId:"example",answer(req){if(!req.requestId)throw Error()}});
   if(entry.kind==="tool")return h(ToolCallCard,{entry,mode:"summary"});
   if(entry.kind==="reasoning")return h(ReasoningCard,{entry,mode:"expanded"});

@@ -3,13 +3,15 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { openBrowserHost } from "../browser-host.mjs";
+import { featureHost, captureFeatures, featureRecipes } from "./feature-capture.mjs";
 import { templateAppearance } from "../../examples/template-appearance.mjs";
 
 const output = new URL("../../visual-output/", import.meta.url);
 await mkdir(new URL("actual/", output), { recursive: true });
 const host = await openBrowserHost({ app: "test/visual/scene.jsx" });
-let browser;
+let browser, features;
 try {
+  features = await featureHost();
   browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || chromium.executablePath(),
     args: ["--no-sandbox"],
@@ -25,7 +27,8 @@ try {
     page.setDefaultTimeout(5000);
     page.on("pageerror", error => errors.push(error.message));
     for (const framework of ["react", "vue"]) {
-      for (const recipe of Object.keys(templateAppearance)) {
+      cases.push(...await captureFeatures(page, features, device, framework, viewport.width, output));
+      for (const recipe of Object.keys(templateAppearance).filter(key => !featureRecipes.includes(key))) {
         for (const stage of ["empty", "streaming", "tool", "approval"]) {
           const key = [device, framework, recipe, stage].join("-");
           await page.goto(host.url + "?" + new URLSearchParams({ framework, recipe, stage }));
@@ -93,5 +96,6 @@ try {
   console.log("Captured", cases.length, "views with layout and event assertions.");
 } finally {
   await browser?.close();
+  await features?.close();
   await host.close();
 }

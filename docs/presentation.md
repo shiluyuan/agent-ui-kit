@@ -52,3 +52,9 @@ React 的 `Approval`、`Interaction` 和 Vue 的 `ApprovalCard`、`InteractionCa
 | Loom、MRI | `/adapters/loom` 和 `/adapters/mri` 连接原生工具和归档，版本与原生预览由宿主管理。 |
 
 上述入口覆盖表内路径。Ekko 的账号级收件箱、Orca 的原生权限、OpenMausBot 的问答仍须由宿主把已授权请求与回执映射为 approval / interaction。完整产品中的桌面、VM、文件管理和业务权限由原应用提供。使用 Kernel 的新宿主可以直接走 /adapters/kernel。CI 在固定的三个上游提交上执行原生生产函数；本地验收覆盖了 Ark、Loom、MRI 的原生模块与浏览器。
+
+### 在长会话中翻页
+
+React 的 `<Conversation pageSize={50}>` 初次显示最近 50 条独立记录。点开上一页后以条目标识保存历史边界，后续流式回复和新记录继续追加。未处理的审批可跨页显示，挂在消息上的任务跟随原消息。页大小控制初始渲染量，展开的历史会保留在 DOM 中。
+
+Vue 自定义时间线可使用相同的分页逻辑。在 `setup` 中调用 `const { timeline, showEarlier } = usePagedTimeline(() => props.state, 50)`，从 `@shiluyuan/agent-ui-kit/vue` 引入该函数和 `vTimelineAnchor`。在包含列表的元素上使用 `v-timeline-anchor="state.sessionId"`，以 `row.key` 为每行的 key，并在 `timeline.hasEarlier` 为真时显示按钮。按钮调用 `showEarlier()`。指令会在翻页或回执移除旧审批时保持可见条目的位置。自定义滚动容器可以使用 `overflow-y: auto`。

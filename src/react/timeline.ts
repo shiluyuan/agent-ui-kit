@@ -12,18 +12,15 @@ export function usePagedTimeline(
   display: Display,
   pageSize?: number,
 ) {
-  const [window, setWindow] = useState({
-    sessionId: state.sessionId,
-    extra: 0,
-  });
-  const page =
-    pageSize !== undefined && Number.isSafeInteger(pageSize) && pageSize > 0
-      ? pageSize
-      : Infinity;
-  const limit =
-    page + (window.sessionId === state.sessionId ? window.extra : 0);
+  const [anchor, setAnchor] = useState<{ sessionId: string; pageSize?: number; key: string }>();
+  const view = selectTimeline(state, {
+    ...options, limit: pageSize,
+    fromKey: anchor?.sessionId === state.sessionId && anchor.pageSize === pageSize ? anchor.key : undefined,
+  }, display);
   return {
-    ...selectTimeline(state, { ...options, limit }, display),
-    showEarlier: () => setWindow({ sessionId: state.sessionId, extra: limit }),
+    ...view,
+    showEarlier() {
+      if (view.previousPageKey) setAnchor({ sessionId: state.sessionId, pageSize, key: view.previousPageKey });
+    },
   };
 }

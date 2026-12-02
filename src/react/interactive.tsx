@@ -124,6 +124,7 @@ function InteractionForm({ entry, ...c }: InteractionProps) {
   return (
     <form
       className="auk-card"
+      data-kind="interaction"
       onSubmit={submit}
       aria-label={entry.request.title}
     >

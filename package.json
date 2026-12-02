@@ -1,6 +1,6 @@
 {
   "name": "@shiluyuan/agent-ui-kit",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Event-driven Agent UI with a framework-independent replay core, React components and Vue 3 bindings.",
   "type": "module",
   "sideEffects": [
@@ -58,6 +58,10 @@
     "./adapters/orca": {
       "types": "./dist/adapters/orca.d.ts",
       "import": "./dist/adapters/orca.js"
+    },
+    "./vue/markdown": {
+      "types": "./dist/vue/markdown.d.ts",
+      "import": "./dist/vue/markdown.js"
     }
   },
   "files": [
@@ -86,7 +90,10 @@
     "eventsource-parser": "3.1.1",
     "fast-json-patch": "3.1.1",
     "react-markdown": "10.1.0",
-    "remark-gfm": "4.0.1"
+    "remark-gfm": "4.0.1",
+    "unified": "11.0.5",
+    "remark-parse": "11.0.0",
+    "remark-rehype": "11.1.2"
   },
   "devDependencies": {
     "@types/react": "19.2.2",
@@ -98,7 +105,8 @@
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "typescript": "5.9.3",
-    "vue": "3.5.46"
+    "vue": "3.5.46",
+    "@types/hast": "3.0.5"
   },
   "engines": {
     "node": ">=20.19"

@@ -200,3 +200,4 @@ export const AgentUI: DefineComponent<{
 export * from "./extensions.js";
 export * from "./shell.js";
 export * from "./message.js";
+export { usePagedTimeline, vTimelineAnchor } from "./paging.js";

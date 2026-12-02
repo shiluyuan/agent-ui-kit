@@ -34,4 +34,20 @@ export const templateAppearance = {
       contentMaxWidth: 600, shellMinHeight: "100dvh", cardRadius: 10,
     },
   },
+  scira: {
+    appearance: appearancePresets.search, theme: "light",
+    tokens: { backgroundColor: "#fafafa", cardRadius: 16, contentMaxWidth: 680, shellMinHeight: "100dvh" },
+  },
+  "assistant-ui": {
+    appearance: { ...appearancePresets.chat, messages: "document" }, theme: "light",
+    tokens: { backgroundColor: "#fff", rowGap: 16, contentMaxWidth: 680, shellMinHeight: "100dvh" },
+  },
+  kokonut: {
+    appearance: appearancePresets.chat, theme: "light",
+    tokens: { backgroundColor: "#f8f8f8", surfaceColor: "#fff", contentMaxWidth: 540, cardRadius: 12 },
+  },
+  "voice-studio": {
+    appearance: appearancePresets.studio, theme: "dark",
+    tokens: { backgroundColor: "#171923", surfaceColor: "#242737", textColor: "#f1f2fa", contentMaxWidth: 720, shellMinHeight: "100dvh" },
+  },
 };

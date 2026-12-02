@@ -13,6 +13,7 @@ import {
   selectTimeline,
   type PresentationOptions,
 } from "../core/presentation.js";
+import { TimelineSection } from "./reading-position.js";
 import { usePagedTimeline } from "./timeline.js";
 import { WorkspaceOutput } from "./workspace.js";
 import { useAction } from "./actions.js";
@@ -289,6 +290,9 @@ function Row({
   }
 }
 export function Conversation(p: ConversationProps) {
+  return <ConversationView key={p.state.sessionId} {...p} />;
+}
+function ConversationView(p: ConversationProps) {
   const { display, labels } = useSettings();
   const {
     rows,
@@ -309,10 +313,10 @@ export function Conversation(p: ConversationProps) {
     (r) => r.status === "failed" || r.status === "interrupted" || r.error,
   );
   return (
-    <section
+    <TimelineSection
       key={p.state.sessionId}
-      className="auk-conversation"
-      aria-label={labels.input}
+      paged={Number.isSafeInteger(p.pageSize) && Number(p.pageSize) > 0}
+      label={labels.input}
     >
       {p.connection && p.connection !== "connected" && (
         <p role="status">{labels[connectionLabels[p.connection]]}</p>
@@ -346,7 +350,7 @@ export function Conversation(p: ConversationProps) {
             ]}
         </p>
       ))}
-    </section>
+    </TimelineSection>
   );
 }
 export function PendingList(p: ConversationProps & { routedOnly?: boolean }) {

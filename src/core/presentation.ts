@@ -157,6 +157,8 @@ function groupEntries(entries: Entry[], mode: Display): TimelineRow[] {
 export interface TimelineOptions extends PresentationOptions {
   /** Last N standalone entries; anchored tasks and actionable prompts stay accessible. */
   limit?: number;
+  /** Preserve an expanded page when newer entries arrive. */
+  fromKey?: string;
   /** The host can render registered extensions without a text fallback. */
   customExtensions?: boolean;
 }
@@ -212,10 +214,13 @@ export function selectTimeline(
     return false;
   });
   const limit = options.limit;
-  const start =
+  const tailStart =
     limit !== undefined && Number.isSafeInteger(limit) && limit > 0
       ? Math.max(0, standalone.length - limit)
       : 0;
+  const anchor = options.fromKey ? standalone.findIndex(e => e.key === options.fromKey) : -1;
+  const start = anchor < 0 ? tailStart : Math.min(tailStart, anchor);
+  const previousPageKey = start > 0 && limit ? standalone[Math.max(0, start - limit)].key : undefined;
   const page: Entry[] = [];
   let hasEarlier = false;
   for (const [index, e] of standalone.entries()) {
@@ -229,5 +234,5 @@ export function selectTimeline(
       if (children) for (const child of children) page.push(child);
     }
   }
-  return { display, rows: groupEntries(page, display), inbox, hasEarlier };
+  return { display, rows: groupEntries(page, display), inbox, hasEarlier, previousPageKey };
 }

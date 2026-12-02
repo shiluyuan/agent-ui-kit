@@ -70,3 +70,23 @@ Vue 使用相同的配置对象。默认插槽放时间线，宿主可用 `useTi
 交互复测覆盖同一份事件在多套外观间切换、窄屏布局、折叠控件、输入草稿、工具结果、产物操作和待审批项。模板原版的字形、图标、动画及业务界面的像素对齐需在对应宿主中另行验收。
 
 [模板原图及桌面、手机截图回归](template-visuals.md)
+
+### Vue 消息正文
+
+需要 GFM 表格、代码块、任务列表或删除线时，可以单独引入 Markdown 正文。组件读取当前累计的文本，逐步更新的回复和最终消息使用同一个入口。消息卡仍负责头像、引用、附件和操作区。
+
+```vue
+<script setup>
+import { Message } from '@shiluyuan/agent-ui-kit/vue'
+import { Markdown } from '@shiluyuan/agent-ui-kit/vue/markdown'
+defineProps(['entry'])
+</script>
+
+<template>
+  <Message :entry="entry">
+    <Markdown :text="entry.text" />
+  </Message>
+</template>
+```
+
+原始 HTML 会被跳过，远程图片只显示替代文本。需要预览图片或音频时，宿主可通过附件与产物插槽解析资源。

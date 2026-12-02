@@ -1,3 +1,4 @@
+import { verifyHistory } from "./history-browser.mjs";
 import assert from "node:assert/strict";
 import { verifyRequestCards } from "./request-cards.mjs";
 import { chromium } from "playwright-core";
@@ -59,6 +60,7 @@ try {
   );
   assert.deepEqual(errors, []);
   await verifyRequestCards(browser);
+  await verifyHistory(browser);
   console.log(
     "Chromium passed: theme, font, display policy, approval, attachments, background runs, mode selection, diff and terminal snapshot, mobile width",
   );
