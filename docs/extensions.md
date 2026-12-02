@@ -18,3 +18,18 @@ import {ExtensionList} from "@shiluyuan/agent-ui-kit/react";
 ```
 
 Vue 3 从 @shiluyuan/agent-ui-kit/vue 导入 ExtensionList，使用相同的 props 与回调。在模板中可用 @set-enabled、@select、@register、@edit 和 @remove。用 enabled 展示管理状态，用 available 判断本轮能否选用。提交前过滤已停用的选择，并把当前 revision 作为 extensionRevision 送给 Kernel。注册和编辑表单由宿主提供，以复用应用自己的权限、凭据管理和文件选择器。[Kernel 管理契约](https://github.com/shiluyuan/agent-kernel/blob/main/docs/extensions.md)
+
+## 一次运行的选择
+
+查询支持提示词模板的 Kernel 时传 `includePrompts: true`。在 ExtensionList 上绑定 `onRegisterPrompt` 可以打开宿主的模板注册表单。目录中的 `parameters` 是本轮需填写的名称，宿主可以据此渲染输入框。向 Kernel 发送选择之前，用 core 的 `inspectExtensionSelection(catalog, selected, { promptValues, fixedTools })` 检查本轮组合。返回的 `issues` 可用于提示缺少哪个参数、哪个技能依赖哪项工具，及该工具由哪个扩展提供。仅当 `request` 存在时允许提交。fixedTools 是宿主本次已经绑定的固定工具名称。宿主始终从已认证的工作区重新校验实际绑定与目录版本。
+
+```ts
+const { issues, request } = inspectExtensionSelection(catalog, selectedIds, {
+  promptValues: { review_format: { language: "中文" } },
+  fixedTools: boundTools.map(tool => tool.name),
+});
+if (request) await submitRun({ input: draft, ...request });
+else showSelectionIssues(issues);
+```
+
+选用带参数的模板时，可以把 `promptValues` 和 `onPromptChange(id, parameter, value)` 传给 React 或 Vue 的 ExtensionList，让它直接显示受控输入框。移除模板后从本轮提交的 promptValues 移除相应项；草稿可以继续留在宿主。后端使用扩展能力需配套 Kernel 0.5.0。

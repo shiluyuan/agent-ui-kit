@@ -1,4 +1,5 @@
-export type ExtensionKind = "tool" | "mcp" | "skill";
+import type { PromptValues } from "./extension-selection.js";
+export type ExtensionKind = "tool" | "mcp" | "skill" | "prompt";
 export interface ExtensionItem {
   id: string;
   kind: ExtensionKind;
@@ -7,6 +8,7 @@ export interface ExtensionItem {
   available: boolean;
   reason?: string;
   route?: string;
+  parameters?: readonly string[];
   tools: readonly string[];
   requiredTools: readonly string[];
 }
@@ -26,14 +28,18 @@ export interface ExtensionListProps {
       | "remove"
       | "addTool"
       | "addMcp"
-      | "addSkill",
+      | "addSkill"
+      | "addPrompt",
       string
     >
   >;
   formatReason?: (item: ExtensionItem) => string;
   onSetEnabled?: (id: string, enabled: boolean, revision: number) => void;
   onSelect?: (id: string, selected: boolean) => void;
-  onRegister?: (kind: ExtensionKind) => void;
+  onRegister?: (kind: Exclude<ExtensionKind, "prompt">) => void;
+  onRegisterPrompt?: () => void;
+  promptValues?: PromptValues;
+  onPromptChange?: (id: string, parameter: string, value: string) => void;
   onEdit?: (item: ExtensionItem, revision: number) => void;
   onRemove?: (id: string, revision: number) => void;
 }
@@ -45,6 +51,7 @@ const labels = {
   addTool: "Register tool",
   addMcp: "Register MCP server",
   addSkill: "Register skill",
+  addPrompt: "Register prompt template",
 };
 /** Frameworks share action semantics. The authoritative revision belongs to the host. */
 export function extensionControls(p: ExtensionListProps) {
@@ -56,6 +63,8 @@ export function extensionControls(p: ExtensionListProps) {
         run: () => p.onRegister?.(kind),
       }))
     : [];
+  if (p.onRegisterPrompt)
+    register.push({ label: l.addPrompt, run: p.onRegisterPrompt });
   const items = p.catalog.items.map((item) => {
     const selected = p.selected?.includes(item.id) ?? false;
     const switches = [
@@ -89,7 +98,24 @@ export function extensionControls(p: ExtensionListProps) {
         ? [{ label: l.remove, run: () => p.onRemove?.(item.id, revision) }]
         : []),
     ];
+    const fields =
+      selected && item.kind === "prompt" && p.onPromptChange
+        ? (item.parameters ?? []).map((name) => {
+            const values =
+              p.promptValues && Object.hasOwn(p.promptValues, item.id)
+                ? p.promptValues[item.id]
+                : undefined;
+            return {
+              name,
+              value: values && Object.hasOwn(values, name) ? values[name] : "",
+              disabled: !!p.busy || !item.available,
+              change: (value: string) =>
+                p.onPromptChange?.(item.id, name, value),
+            };
+          })
+        : [];
     return {
+      fields,
       item,
       reason: item.reason ? (p.formatReason?.(item) ?? item.reason) : undefined,
       switches,

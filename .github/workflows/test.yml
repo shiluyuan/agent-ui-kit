@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: shiluyuan/agent-kernel
-          ref: b957ca22c62aaaebb2338fb01ad13660cc900dc9
+          ref: 8d1900366121a87ebd60b1eb1a0bed5936e9f4fd
           path: kernel-source
           persist-credentials: false
       - uses: actions/setup-node@v4

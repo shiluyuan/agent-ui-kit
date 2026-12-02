@@ -58,3 +58,21 @@ React 的 `Approval`、`Interaction` 和 Vue 的 `ApprovalCard`、`InteractionCa
 React 的 `<Conversation pageSize={50}>` 初次显示最近 50 条独立记录。点开上一页后以条目标识保存历史边界，后续流式回复和新记录继续追加。未处理的审批可跨页显示，挂在消息上的任务跟随原消息。页大小控制初始渲染量，展开的历史会保留在 DOM 中。
 
 Vue 自定义时间线可使用相同的分页逻辑。在 `setup` 中调用 `const { timeline, showEarlier } = usePagedTimeline(() => props.state, 50)`，从 `@shiluyuan/agent-ui-kit/vue` 引入该函数和 `vTimelineAnchor`。在包含列表的元素上使用 `v-timeline-anchor="state.sessionId"`，以 `row.key` 为每行的 key，并在 `timeline.hasEarlier` 为真时显示按钮。按钮调用 `showEarlier()`。指令会在翻页或回执移除旧审批时保持可见条目的位置。自定义滚动容器可以使用 `overflow-y: auto`。
+
+### 按运行阶段切换展示
+
+`selectFlowPresentation(state, views, runId)` 从 core 导出，React 和 Vue 共用。views 的 default 提供基础配置，其余阶段可覆写 preset 和 display。单个 runId 只看该运行；省略时汇总会话，优先显示待处理的提问或审批，然后是进行中的运行。全部结束后采用最近启动的运行结果，可配置 paused、failed 和 finished，历史失败不会覆盖后来成功的对话。阶段只决定展示，同一日志和操作回调继续使用。
+
+```js
+const views = {
+  default: { preset: "compact" },
+  active: { display: { tools: "summary", processGroups: "collapsed" } },
+  waiting: { display: { approvals: "host", interactions: "host" } },
+  failed: { preset: "detailed" },
+  finished: { display: { artifacts: "card" } },
+};
+const { phase, presentation } = selectFlowPresentation(state, views, runId);
+const timeline = selectTimeline(state, presentation);
+```
+
+侧栏可渲染 timeline.inbox，将待办留在主对话时改用 inline。runId 限定阶段判断；时间线可见条目的选择沿用 selectTimeline 的现有配置。

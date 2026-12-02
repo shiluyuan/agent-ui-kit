@@ -19,7 +19,7 @@ export function ExtensionList(props: ExtensionListProps) {
           {action.label}
         </button>
       ))}
-      {items.map(({ item, reason, switches, actions }) => (
+      {items.map(({ item, reason, switches, actions, fields }) => (
         <fieldset key={item.id}>
           <legend>
             {item.id} · {item.kind}
@@ -35,6 +35,16 @@ export function ExtensionList(props: ExtensionListProps) {
                 onChange={(e) => s.change(e.currentTarget.checked)}
               />
               {s.label}
+            </label>
+          ))}
+          {fields.map((field) => (
+            <label key={field.name}>
+              {field.name}
+              <input
+                value={field.value}
+                disabled={field.disabled}
+                onChange={(e) => field.change(e.currentTarget.value)}
+              />
             </label>
           ))}
           {actions.map((a, i) => (

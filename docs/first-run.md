@@ -8,13 +8,13 @@
 
 ```sh
 npm init -y
-npm install ./shiluyuan-agent-ui-kit-0.10.0.tgz react@19 react-dom@19
+npm install ./shiluyuan-agent-ui-kit-0.11.0.tgz react@19 react-dom@19
 node node_modules/@shiluyuan/agent-ui-kit/examples/replay.mjs react
 ```
 
 ```sh
 npm init -y
-npm install ./shiluyuan-agent-ui-kit-0.10.0.tgz vue@3
+npm install ./shiluyuan-agent-ui-kit-0.11.0.tgz vue@3
 node node_modules/@shiluyuan/agent-ui-kit/examples/replay.mjs vue
 ```
 

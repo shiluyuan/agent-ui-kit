@@ -4,6 +4,7 @@ import {
   replayEvents,
   resolveDisplay,
   selectTimeline,
+  selectFlowPresentation,
   createCheckpoint,
   restoreCheckpoint,
 } from "@shiluyuan/agent-ui-kit/core";
@@ -193,4 +194,51 @@ test("optional parameters inherit defaults without losing an actionable prompt",
     ["approval"],
   );
   assert.ok(view.rows.some((r) => r.entry?.kind === "interaction"));
+});
+
+test("phase-specific views follow replay and keep concurrent run choices independent", () => {
+  const views = {
+    default: { preset: "compact", display: { tools: "summary" } },
+    waiting: { display: { approvals: "host", interactions: "host" } },
+    failed: { preset: "detailed" },
+  };
+  const project = (s, run) => selectFlowPresentation(s, views, run);
+  assert.equal(project(replayEvents("s", [])).phase, "idle");
+  for (const s of [state, restoreCheckpoint("s", createCheckpoint(state))]) {
+    const { phase, presentation } = project(s);
+    assert.equal(phase, "waiting");
+    assert.equal(project(s, "main").phase, "active");
+    assert.equal(project(s, "child").phase, "waiting");
+    assert.equal(project(s, "unknown").phase, "idle");
+    assert.equal(selectTimeline(s, presentation).inbox.length, 2);
+    assert.equal(presentation.display.tools, "summary");
+  }
+  const ending = (status) => ({
+    ...events[0],
+    id: "end",
+    sequence: 2,
+    type: "run.status",
+    data: { status },
+  });
+  assert.equal(
+    project(replayEvents("s", [events[0], ending("succeeded")])).phase,
+    "finished",
+  );
+  assert.equal(
+    project(replayEvents("s", [events[0], ending("paused")])).phase,
+    "paused",
+  );
+  const recovered = replayEvents("s", [
+    events[0],
+    ending("failed"),
+    { ...events[0], id: "next-start", sequence: 3, runId: "next" },
+    { ...ending("succeeded"), id: "next-end", sequence: 4, runId: "next" },
+  ]);
+  assert.equal(project(recovered).phase, "finished");
+  assert.equal(project(recovered, "main").phase, "failed");
+  assert.equal(
+    project(replayEvents("s", [events[0], ending("failed")])).presentation
+      .preset,
+    "detailed",
+  );
 });

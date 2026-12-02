@@ -20,6 +20,13 @@ export const ExtensionList: DefineComponent<ExtensionListProps> =
       onSetEnabled: Function as PropType<ExtensionListProps["onSetEnabled"]>,
       onSelect: Function as PropType<ExtensionListProps["onSelect"]>,
       onRegister: Function as PropType<ExtensionListProps["onRegister"]>,
+      onRegisterPrompt: Function as PropType<
+        ExtensionListProps["onRegisterPrompt"]
+      >,
+      promptValues: Object as PropType<ExtensionListProps["promptValues"]>,
+      onPromptChange: Function as PropType<
+        ExtensionListProps["onPromptChange"]
+      >,
       onEdit: Function as PropType<ExtensionListProps["onEdit"]>,
       onRemove: Function as PropType<ExtensionListProps["onRemove"]>,
     },
@@ -34,7 +41,7 @@ export const ExtensionList: DefineComponent<ExtensionListProps> =
           );
         return h("div", { class: "auk-extensions", "aria-busy": props.busy }, [
           ...controls.register.map(button),
-          ...controls.items.map(({ item, reason, switches, actions }) =>
+          ...controls.items.map(({ item, reason, switches, actions, fields }) =>
             h("fieldset", { key: item.id }, [
               h("legend", item.id + " · " + item.kind),
               h("div", item.description),
@@ -49,6 +56,17 @@ export const ExtensionList: DefineComponent<ExtensionListProps> =
                       s.change((e.target as HTMLInputElement).checked),
                   }),
                   s.label,
+                ]),
+              ),
+              ...fields.map((field) =>
+                h("label", { key: field.name }, [
+                  field.name,
+                  h("input", {
+                    value: field.value,
+                    disabled: field.disabled,
+                    onInput: (e: Event) =>
+                      field.change((e.currentTarget as HTMLInputElement).value),
+                  }),
                 ]),
               ),
               ...actions.map(button),

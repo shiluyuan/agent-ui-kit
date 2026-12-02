@@ -54,3 +54,81 @@ test("both renderers expose independent availability and per-run selection contr
     ),
   );
 });
+
+test("preflight reports missing providers and values, and never auto-enables an extension", async () => {
+  const { inspectExtensionSelection } = await import(
+    "@shiluyuan/agent-ui-kit/core"
+  );
+  const base = {
+    enabled: true,
+    available: true,
+    tools: [],
+    requiredTools: [],
+    description: "test",
+  };
+  const catalog = {
+    revision: 7,
+    items: [
+      { ...base, id: "format", kind: "prompt", parameters: ["lang"] },
+      {
+        ...base,
+        id: "review",
+        kind: "skill",
+        requiredTools: ["lookup", "fixed"],
+      },
+      { ...base, id: "notes", kind: "mcp", tools: ["lookup"] },
+      {
+        ...base,
+        id: "off",
+        kind: "tool",
+        enabled: false,
+        available: false,
+        tools: ["unavailable"],
+      },
+    ],
+  };
+  const selected = ["review", "format"];
+  const partial = inspectExtensionSelection(catalog, selected);
+  assert.equal(partial.request, undefined);
+  assert.deepEqual(partial.issues, [
+    {
+      kind: "required-tool",
+      id: "review",
+      tool: "lookup",
+      providers: ["notes"],
+    },
+    { kind: "required-tool", id: "review", tool: "fixed", providers: [] },
+    { kind: "missing-parameter", id: "format", parameter: "lang" },
+  ]);
+  const opts = {
+    promptValues: { format: { lang: "中文" } },
+    fixedTools: ["fixed"],
+  };
+  const { reactive } = await import("vue");
+  const ready = inspectExtensionSelection(
+    catalog,
+    [...selected, "notes"],
+    reactive(opts),
+  );
+  assert.deepEqual(ready, {
+    issues: [],
+    request: {
+      extensions: ["review", "format", "notes"],
+      extensionRevision: 7,
+      promptValues: opts.promptValues,
+    },
+  });
+  assert.deepEqual(
+    inspectExtensionSelection(catalog, ["off", "gone", "off"], opts).issues.map(
+      (i) => i.kind,
+    ),
+    ["unavailable", "unknown", "duplicate", "unexpected-values"],
+  );
+  assert.equal(
+    inspectExtensionSelection(catalog, ["format"], {
+      promptValues: { format: { lang: "en", extra: "x" } },
+    }).issues[0].kind,
+    "unknown-parameter",
+  );
+  assert.deepEqual(selected, ["review", "format"]);
+});

@@ -58,6 +58,7 @@ try {
   for (const framework of ["react", "vue"]) {
     const scope = { policyRef: "bot", workspaceRef: framework },
       query = { ...scope, backend: "bridge-v1", agentRef: "desk" };
+    const list = { ...query, includePrompts: true };
     let calls = 0;
     const open = () =>
       createKernelClient({
@@ -75,29 +76,42 @@ try {
     try {
       await page.exposeFunction("mutate", async (rev, change) => {
         if (change.op === "register") {
-          assert.equal(change.kind, "tool");
-          change = {
-            op: "put",
-            definition: {
-              id: "lookup",
-              kind: "tool",
-              description: "Lookup receipt",
-              inputSchema: { type: "object" },
-            },
-          };
+          if (change.kind === "prompt") {
+            change = {
+              op: "put",
+              definition: {
+                id: "format",
+                kind: "prompt",
+                description: "Response format",
+                parts: ["Browser prompt: ", { parameter: "language" }],
+              },
+            };
+          } else {
+            assert.equal(change.kind, "tool");
+            change = {
+              op: "put",
+              definition: {
+                id: "lookup",
+                kind: "tool",
+                description: "Lookup receipt",
+                inputSchema: { type: "object" },
+              },
+            };
+          }
         }
         await worker.applyExtension(scope, rev, change);
-        return worker.listExtensions(query);
+        return worker.listExtensions(list);
       });
       await page.setContent('<main id="root"></main>');
       await page.addScriptTag({ content: js.outputFiles[0].text });
       await page.evaluate(
         ([f, c]) => window.mountExtensions(f, c),
-        [framework, await worker.listExtensions(query)],
+        [framework, await worker.listExtensions(list)],
       );
       await page.getByText("Register tool").click();
-      const enabled = page.getByLabel("Enabled"),
-        use = page.getByLabel("Use in this run");
+      const tool = page.getByRole("group", { name: "lookup · tool" });
+      const enabled = tool.getByLabel("Enabled"),
+        use = tool.getByLabel("Use in this run");
       await use.waitFor();
       assert.equal(await use.isDisabled(), true);
       await enabled.click();
@@ -105,6 +119,17 @@ try {
         () => document.querySelectorAll('input[type="checkbox"]')[0]?.checked,
       );
       await use.check();
+      await page.getByText("Register prompt template").click();
+      const prompt = page.getByRole("group", { name: "format · prompt" });
+      await prompt.getByLabel("Enabled").click();
+      await prompt.getByLabel("Use in this run").check();
+      assert.equal(
+        (await page.evaluate(() => window.previewSelection())).request,
+        undefined,
+      );
+      await prompt.getByLabel("language").fill("中文");
+      const selection = await page.evaluate(() => window.previewSelection());
+      assert.deepEqual(selection.issues, []);
       const spec = {
         ...query,
         executionId: "e",
@@ -112,7 +137,7 @@ try {
         runId: "r",
         sessionId: "s",
         input: "lookup",
-        extensions: await page.evaluate(() => window.selection),
+        ...selection.request,
         requiredCapabilities: [],
       };
       await worker.start(spec);
@@ -126,7 +151,12 @@ try {
       assert.equal(await use.isDisabled(), true);
       const fresh = await open();
       try {
-        await assert.rejects(fresh.start(spec), { kind: "extension_disabled" });
+        await assert.rejects(fresh.start(spec), { kind: "revision_conflict" });
+        const current = await fresh.listExtensions(list);
+        await assert.rejects(
+          fresh.start({ ...spec, extensionRevision: current.revision }),
+          { kind: "extension_disabled" },
+        );
       } finally {
         await fresh.close();
       }
@@ -137,7 +167,7 @@ try {
     }
   }
   console.log(
-    "React and Vue registered, enabled and selected a tool in the shared Rust registry, executed it once, and blocked a fresh run after disable.",
+    "PASS React and Vue registered and selected a tool and parameterized prompt, executed a callback and rejected stale or disabled selections.",
   );
 } finally {
   await browser.close();
