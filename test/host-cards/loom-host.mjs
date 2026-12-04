@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import {
@@ -64,7 +64,43 @@ export async function loomHost(root, dir, publish) {
         publish(draft);
     }
     await deliver("<h1>" + markers[0] + "</h1>");
-    if (process.env.LOOM_LIVE_MODEL) {
+    if (process.env.LOOM_KERNEL_MODEL) {
+      const kernel = resolve(process.env.KERNEL_REPO ?? "../agent-kernel");
+      const { createKernelClient } = await import(
+        pathToFileURL(join(kernel, "bindings/node/index.mjs"))
+      );
+      const expected = "<h1>" + markers[1] + "</h1>";
+      let finalText;
+      const worker = await createKernelClient({
+        binary:
+          process.env.KERNEL_BIN ?? join(kernel, "target/release/agent-kernel"),
+        config: process.env.KERNEL_E2E_CONFIG,
+        commitEvent(event) {
+          if (event.type === "message.completed") finalText = event.data.text;
+        },
+      });
+      try {
+        await worker.start({
+          executionId: runId,
+          runId,
+          sessionId: "cards",
+          epoch: "1",
+          policyRef: "default",
+          workspaceRef: "project",
+          backend: "codex",
+          model: process.env.LOOM_KERNEL_MODEL,
+          requiredCapabilities: [],
+          input:
+            "Return exactly the following HTML, with no fence or additional text. Use no tools. " +
+            expected,
+        });
+        assert.equal((await worker.completion).data.outcome, "succeeded");
+        assert.equal(finalText?.trim(), expected);
+        await deliver(finalText.trim());
+      } finally {
+        await worker.close();
+      }
+    } else if (process.env.LOOM_LIVE_MODEL) {
       process.env.CODEX_BIN ??= join(root, "node_modules/.bin/codex");
       const version = execFileSync(process.env.CODEX_BIN, ["--version"], {
         encoding: "utf8",

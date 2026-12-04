@@ -106,7 +106,7 @@ MRI_REPO=/path/to/mri-data-agent MRI_TEST_DATABASE_URL="$TEST_POSTGRES_URL" \
 
 | 宿主 | 场景与验收 |
 | --- | --- |
-| [Loom](https://github.com/shiluyuan/loom/commit/4fdc0bcf2e62edd6d9532b48d6e2c6e63e8dba5e) | 原生 Codex 适配器调用 gpt-5.6-luna 生成第二版 HTML。Loom 归档层保留同一产物的两个版本。Vue 卡片刷新后可在原 React 预览器打开指定版本，正文包含各自的随机标记。此用例走 Loom 现有运行时。 |
+| [Loom](https://github.com/shiluyuan/loom/commit/4fdc0bcf2e62edd6d9532b48d6e2c6e63e8dba5e) | 原生 Codex 适配器调用 gpt-5.6-luna 生成第二版 HTML。Loom 归档层保留同一产物的两个版本。Vue 卡片刷新后可在原 React 预览器打开指定版本，正文包含各自的随机标记。分别使用 Loom 现有运行时和 Kernel 的 Codex 运行时复验同一归档与预览流程。 |
 | [Ark](https://github.com/shiluyuan/ark-ai/commit/8c6270da893bc5e2ad6fcf11812217fc1f47631b) | 将 Kernel 绑定到 Ark 的测试宿主。原生 HTTP 路由接两个后台任务，取消一个，另一个通过真实 Codex 与 gpt-5.6-luna 完成随机算术并交付一次。检查 PGlite、刷新后卡片状态与两次进程清理回执。 |
 | [MRI Data Agent](https://github.com/shiluyuan/mri-data-agent/commit/042a38762c0c6357b369c0dcb2852fc16dc9b0a0) | Codex 与 gpt-5.6-luna 分两次经 Kernel 回调调用宿主的 write_artifact，在临时 PostgreSQL 和磁盘中写入两个校准 SVG。刷新 Vue 卡片，在原生 React ArtifactWorkspace 检查档案 ID、图像宽度和下载字节哈希。公开摘要流采用受控输入。该用例覆盖归档与预览；FastSurfer 分割和影像分析另行验收。 |
 | [Tower](https://github.com/shiluyuan/tower/commit/a7d93d23f1c36fe06cd00672266fd5e5374bc5fc) | 将同一轮真实 Codex 的通知交给 Tower 原生 normalizer 和 ChatReducer 比对正文，Kernel、SQLite、SSE、React 一侧核对刷新后的答案。另将 17 条原仓库录制帧分别交给 Tower 与 Rust worker，比较最终正文与工具 ID，检查计划、公开摘要、终端、文件 diff、MCP、搜索与用量。Tower 每个文件有子卡，UI Kit 把 diff 绑定到工具调用。 |
@@ -124,6 +124,7 @@ export KERNEL_MODEL=gpt-5.6-luna KERNEL_E2E_CONFIG=/path/to/test-kernel.json
 node --import "$LOOM_REPO/node_modules/tsx/dist/loader.mjs" test/ark-jobs.mjs
 MRI_TEST_DATABASE_URL="$TEST_POSTGRES_URL" node --import "$LOOM_REPO/node_modules/tsx/dist/loader.mjs" test/host-cards/native.mjs mri
 LOOM_LIVE_MODEL="$KERNEL_MODEL" node --import "$LOOM_REPO/node_modules/tsx/dist/loader.mjs" test/host-cards/native.mjs loom
+LOOM_KERNEL_MODEL="$KERNEL_MODEL" node --import "$LOOM_REPO/node_modules/tsx/dist/loader.mjs" test/host-cards/native.mjs loom
 ```
 
 Loom 的 Codex CLI 根据 Loom 宿主的模型配置访问提供方。MRI 和 Ark 的真实模型用例从 KERNEL_E2E_CONFIG 读取已配置好的 Codex 后端。凭据由测试环境注入。
