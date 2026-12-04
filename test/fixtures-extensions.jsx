@@ -1,4 +1,4 @@
-import { inspectExtensionSelection } from "@shiluyuan/agent-ui-kit/core";
+import { inspectExtensionSelection, inspectBotExtensionSelection } from "@shiluyuan/agent-ui-kit/core";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createApp, h, ref } from "vue";
@@ -16,6 +16,8 @@ window.mountExtensions = (kind, catalog) => {
     };
     window.previewSelection = () =>
       inspectExtensionSelection(state.catalog, state.selected, options);
+    window.previewDefaults = () =>
+      inspectBotExtensionSelection(state.catalog, undefined, options);
     async function change(op) {
       set({ ...state, busy: true });
       const next = await window.mutate(state.catalog.revision, op);
@@ -26,6 +28,7 @@ window.mountExtensions = (kind, catalog) => {
     }
     return {
       ...state,
+      onSetBotDefaults: (extensions) => change({ op: "setBotDefaults", extensions }),
       onSetEnabled: (id, enabled) => change({ op: "setEnabled", id, enabled }),
       onSelect: (id, use) => {
         const selected = use

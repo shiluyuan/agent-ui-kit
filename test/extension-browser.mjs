@@ -58,7 +58,8 @@ try {
   for (const framework of ["react", "vue"]) {
     const scope = { policyRef: "bot", workspaceRef: framework },
       query = { ...scope, backend: "bridge-v1", agentRef: "desk" };
-    const list = { ...query, includePrompts: true };
+    const botRef = "reviewer";
+    const list = { ...query, botRef, includePrompts: true };
     let calls = 0;
     const open = () =>
       createKernelClient({
@@ -99,6 +100,7 @@ try {
             };
           }
         }
+        if (change.op === "setBotDefaults") change.botRef = botRef;
         await worker.applyExtension(scope, rev, change);
         return worker.listExtensions(list);
       });
@@ -130,6 +132,16 @@ try {
       await prompt.getByLabel("language").fill("中文");
       const selection = await page.evaluate(() => window.previewSelection());
       assert.deepEqual(selection.issues, []);
+      for (const group of [tool, prompt]) {
+        const checkbox = group.getByLabel("Use by default for this Bot");
+        await checkbox.check();
+        await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'));
+        assert.equal(await checkbox.isChecked(), true);
+      }
+      const inherited = await page.evaluate(() => window.previewDefaults());
+      assert.deepEqual(inherited.issues, []);
+      assert.deepEqual(inherited.selected, ["lookup", "format"]);
+      assert.ok(!Object.hasOwn(inherited.request, "extensions"));
       const spec = {
         ...query,
         executionId: "e",
@@ -137,7 +149,8 @@ try {
         runId: "r",
         sessionId: "s",
         input: "lookup",
-        ...selection.request,
+        botRef,
+        ...inherited.request,
         requiredCapabilities: [],
       };
       await worker.start(spec);
@@ -160,6 +173,10 @@ try {
       } finally {
         await fresh.close();
       }
+      const saved = await worker.listExtensions(list);
+      assert.deepEqual(saved.botDefaults, ["lookup", "format"]);
+      const other = await worker.listExtensions({ ...list, botRef: "writer" });
+      assert.deepEqual(other.botDefaults, []);
       assert.equal(calls, 1);
     } finally {
       await worker.close();

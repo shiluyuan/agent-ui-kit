@@ -6,7 +6,7 @@ import {
 export type { ExtensionListProps } from "../core/extensions.js";
 
 export function ExtensionList(props: ExtensionListProps) {
-  const { items, register } = extensionControls(props);
+  const { items, register, missing } = extensionControls(props);
   return (
     <div className="auk-extensions" aria-busy={props.busy}>
       {register.map((action, i) => (
@@ -18,6 +18,13 @@ export function ExtensionList(props: ExtensionListProps) {
         >
           {action.label}
         </button>
+      ))}
+      {missing.map(({ id, label, remove }) => (
+        <div key={id}>
+          {remove
+            ? <button type="button" disabled={props.busy} onClick={remove}>{label} · {id}</button>
+            : id}
+        </div>
       ))}
       {items.map(({ item, reason, switches, actions, fields }) => (
         <fieldset key={item.id}>

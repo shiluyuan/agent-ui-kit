@@ -132,3 +132,27 @@ test("preflight reports missing providers and values, and never auto-enables an 
   );
   assert.deepEqual(selected, ["review", "format"]);
 });
+
+test("Bot settings remain separate from turn overrides and missing defaults can be removed", async () => {
+  const { inspectBotExtensionSelection } = await import("@shiluyuan/agent-ui-kit/core");
+  const catalog = { revision: 2, botDefaults: ["missing", "review"], items: [item] };
+  const changes = [];
+  const props = { catalog, onSetBotDefaults: (...args) => changes.push(args) };
+  for (const html of [
+    renderToStaticMarkup(React.createElement(ReactList, props)),
+    await renderToString(createSSRApp(() => h(VueList, props))),
+  ]) {
+    assert.match(html, /Remove missing Bot default · missing/);
+    assert.match(html, /Use by default for this Bot/);
+  }
+  const controls = extensionControls(props);
+  controls.missing[0].remove();
+  controls.items[0].switches[0].change(false);
+  assert.deepEqual(changes, [[["review"], 2], [["missing"], 2]]);
+  assert.deepEqual(inspectBotExtensionSelection(catalog).issues.map(i => i.kind), ["unknown", "unavailable"]);
+  assert.deepEqual(inspectBotExtensionSelection(catalog, []).request, { extensionRevision: 2, extensions: [] });
+  const ready = { ...catalog, botDefaults: ["review"], items: [{ ...item, available: true, enabled: true }] };
+  assert.deepEqual(inspectBotExtensionSelection(ready).request, { extensionRevision: 2 });
+  assert.deepEqual(inspectBotExtensionSelection(ready, ["review"]).request, { extensionRevision: 2, extensions: ["review"] });
+  assert.equal(inspectBotExtensionSelection({ ...ready, botDefaults: undefined }).request, undefined);
+});

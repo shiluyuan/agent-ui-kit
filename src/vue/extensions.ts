@@ -18,6 +18,7 @@ export const ExtensionList: DefineComponent<ExtensionListProps> =
       labels: Object as PropType<ExtensionListProps["labels"]>,
       formatReason: Function as PropType<ExtensionListProps["formatReason"]>,
       onSetEnabled: Function as PropType<ExtensionListProps["onSetEnabled"]>,
+      onSetBotDefaults: Function as PropType<ExtensionListProps["onSetBotDefaults"]>,
       onSelect: Function as PropType<ExtensionListProps["onSelect"]>,
       onRegister: Function as PropType<ExtensionListProps["onRegister"]>,
       onRegisterPrompt: Function as PropType<
@@ -41,6 +42,9 @@ export const ExtensionList: DefineComponent<ExtensionListProps> =
           );
         return h("div", { class: "auk-extensions", "aria-busy": props.busy }, [
           ...controls.register.map(button),
+          ...controls.missing.map(({ id, label, remove }) =>
+            h("div", { key: id }, remove ? [button({ label: label + " · " + id, run: remove })] : id),
+          ),
           ...controls.items.map(({ item, reason, switches, actions, fields }) =>
             h("fieldset", { key: item.id }, [
               h("legend", item.id + " · " + item.kind),

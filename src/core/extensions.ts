@@ -14,6 +14,7 @@ export interface ExtensionItem {
 }
 export interface ExtensionCatalog {
   revision: number;
+  botDefaults?: readonly string[];
   items: readonly ExtensionItem[];
 }
 export interface ExtensionListProps {
@@ -22,6 +23,8 @@ export interface ExtensionListProps {
   busy?: boolean;
   labels?: Partial<
     Record<
+      | "botDefault"
+      | "removeMissingDefault"
       | "enabled"
       | "selected"
       | "edit"
@@ -35,6 +38,7 @@ export interface ExtensionListProps {
   >;
   formatReason?: (item: ExtensionItem) => string;
   onSetEnabled?: (id: string, enabled: boolean, revision: number) => void;
+  onSetBotDefaults?: (ids: string[], revision: number) => void;
   onSelect?: (id: string, selected: boolean) => void;
   onRegister?: (kind: Exclude<ExtensionKind, "prompt">) => void;
   onRegisterPrompt?: () => void;
@@ -45,6 +49,8 @@ export interface ExtensionListProps {
 }
 const labels = {
   enabled: "Enabled",
+  botDefault: "Use by default for this Bot",
+  removeMissingDefault: "Remove missing Bot default",
   selected: "Use in this run",
   edit: "Edit",
   remove: "Remove",
@@ -57,6 +63,20 @@ const labels = {
 export function extensionControls(p: ExtensionListProps) {
   const l = { ...labels, ...p.labels };
   const { revision } = p.catalog;
+  const defaults = p.catalog.botDefaults ?? [];
+  const editDefaults = p.catalog.botDefaults && p.onSetBotDefaults
+    ? (id: string, use: boolean) => {
+        const ids = defaults.filter((key) => key !== id);
+        p.onSetBotDefaults?.(use ? [...ids, id] : ids, revision);
+      }
+    : undefined;
+  const missing = defaults
+    .filter((id) => !p.catalog.items.some(item => item.id === id))
+    .map((id) => ({
+      id,
+      label: l.removeMissingDefault,
+      remove: editDefaults ? () => editDefaults(id, false) : undefined,
+    }));
   const register = p.onRegister
     ? (["tool", "mcp", "skill"] as const).map((kind, i) => ({
         label: [l.addTool, l.addMcp, l.addSkill][i],
@@ -78,6 +98,14 @@ export function extensionControls(p: ExtensionListProps) {
                 p.onSetEnabled?.(item.id, value, revision),
             },
           ]
+        : []),
+      ...(editDefaults
+        ? [{
+            label: l.botDefault,
+            checked: defaults.includes(item.id),
+            disabled: !!p.busy || (!item.available && !defaults.includes(item.id)),
+            change: (use: boolean) => editDefaults(item.id, use),
+          }]
         : []),
       ...(p.onSelect
         ? [
@@ -122,5 +150,5 @@ export function extensionControls(p: ExtensionListProps) {
       actions,
     };
   });
-  return { items, register };
+  return { items, register, missing };
 }

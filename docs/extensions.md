@@ -33,3 +33,15 @@ else showSelectionIssues(issues);
 ```
 
 选用带参数的模板时，可以把 `promptValues` 和 `onPromptChange(id, parameter, value)` 传给 React 或 Vue 的 ExtensionList，让它直接显示受控输入框。移除模板后从本轮提交的 promptValues 移除相应项；草稿可以继续留在宿主。后端使用扩展能力需配套 Kernel 0.5.0。
+
+## Bot 默认值与本轮覆盖（Kernel 0.6.0）
+
+宿主按 Bot 的策略和工作区调用 `listExtensions({...query, botRef, includePrompts:true})`。将返回的目录传入 React 或 Vue 的 ExtensionList。绑定 `onSetBotDefaults(ids, revision)` 后即显示独立的“Bot 默认使用”开关。回调将有序列表提交为 `{op:"setBotDefaults", botRef, extensions:ids}`，成功后刷新目录；并发冲突时重新读取。已删除的默认项也可在组件中移除。
+
+对话框以 `undefined` 表示继承，显式数组表示本轮覆盖，空数组表示清空。用 `inspectBotExtensionSelection(catalog, override, options)` 同时取得用于渲染的 selected、校验 issues 和提交用的 request。继承模式提交的请求省略 extensions，保留 extensionRevision。运行请求由服务端补上已授权的 botRef。若用户点“恢复 Bot 默认值”，将 override 设回 undefined。带参数的模板每轮单独填写。启动前刷新当前 Bot 和后端对应的目录。
+
+```ts
+const preview = inspectBotExtensionSelection(catalog, override, { promptValues, fixedTools });
+if (preview.request) await submitForBot(botId, { input, ...preview.request });
+else showSelectionIssues(preview.issues);
+```

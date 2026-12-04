@@ -14,7 +14,7 @@ export type SelectionIssue =
       parameter: string;
     }
   | { kind: "required-tool"; id: string; tool: string; providers: string[] }
-  | { kind: "selection-limit" };
+  | { kind: "selection-limit" | "bot-defaults-not-loaded" };
 
 export function inspectExtensionSelection(
   catalog: ExtensionCatalog,
@@ -91,4 +91,22 @@ export function inspectExtensionSelection(
           : {}),
       };
   return { issues, request };
+}
+
+/** Inspect the same Bot snapshot that the host will use when starting the run. */
+export function inspectBotExtensionSelection(
+  catalog: ExtensionCatalog,
+  override?: readonly string[],
+  options: Parameters<typeof inspectExtensionSelection>[2] = {},
+) {
+  const selected = override ?? catalog.botDefaults ?? [];
+  const { issues, request } = inspectExtensionSelection(catalog, selected, options);
+  if (!catalog.botDefaults) issues.push({ kind: "bot-defaults-not-loaded" });
+  if (!request || issues.length) return { selected, issues, request: undefined };
+  if (override !== undefined) return { selected, issues, request };
+  const inherited = {
+    extensionRevision: request.extensionRevision,
+    ...(request.promptValues ? { promptValues: request.promptValues } : {}),
+  };
+  return { selected, issues, request: inherited };
 }
