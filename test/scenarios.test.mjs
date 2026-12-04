@@ -609,6 +609,33 @@ test("OpenMausBot projection honors item identity and whole output and omits pri
   );
 });
 
+test("OpenMausBot cancellation settles only the stopped turn and survives replay", async () => {
+  const { projectMausEvent } = await import("../dist/adapters/openmausbot.js");
+  for (const ok of [true, false]) {
+    const [end] = projectMausEvent(
+      { type: "turn.completed", ok, stopReason: "cancelled" }, { runId: "a" },
+    );
+    const frames = seal([
+      ["run.started", {}, "a"], ["run.started", {}, "b"],
+      ["message.delta", { messageId: "m", role: "assistant", text: "partial" }, "a"],
+      ["tool.started", { callId: "tool", name: "Read" }, "a"],
+      ["tool.started", { callId: "tool", name: "Read" }, "b"],
+      ["approval.requested", { requestId: "q", title: "Continue?", options: [
+        { id: "yes", label: "Allow", effect: "allow", scope: "once" },
+      ] }, "a"],
+      [end.type, end.data, end.runId],
+    ]);
+    const live = replayEvents(id, frames);
+    for (const state of [live, restoreCheckpoint(id, createCheckpoint(live))]) {
+      assert.equal(state.runs.get("a").status, "cancelled");
+      assert.equal(state.runs.get("b").status, "running");
+      const entries = [...state.entries.values()];
+      assert.deepEqual(entries.map(e => e.status), ["interrupted", "unknown", "running", "expired"]);
+      assert.equal(entries[0].text, "partial");
+    }
+  }
+});
+
 test("binding timeouts and access states have distinct localized messages", () => {
   for (const stage of ["process", "session"]) {
     const draft = projectKernelEvent(

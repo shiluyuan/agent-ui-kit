@@ -38,6 +38,9 @@ const { acpToolEndEvents } = await producer(
   "maus",
   "server/drivers/acp/tool-items.ts",
 );
+const { endTurn } = await producer("maus", "server/drivers/acp/turn-state.ts");
+const stopped = endTurn({ state: { stopped: true }, flushAssistantText() {} }, true, null, "test");
+assert.deepEqual(stopped, { ok: true, stopReason: "cancelled" });
 const drafts = [];
 const context = {
   nativeRunId: "ekko-native",
@@ -85,6 +88,7 @@ for (const frame of end())
   drafts.push(...projectMausEvent(frame, { runId: "run-maus" }));
 assert.deepEqual(end(), []);
 assert.ok(!JSON.stringify(drafts).includes("unpublished"));
+drafts.push(...projectMausEvent({ type: "turn.completed", ...stopped }, { runId: "run-maus" }));
 const events = drafts.map((d, i) => ({
   ...d,
   version: 1,
@@ -94,6 +98,8 @@ const events = drafts.map((d, i) => ({
   createdAt: "2026-12-01T00:00:00Z",
 }));
 const state = replayEvents("shared", events);
+assert.equal(state.runs.get("run-maus").status, "cancelled");
+assert.equal(restoreCheckpoint("shared", createCheckpoint(state)).runs.get("run-maus").status, "cancelled");
 const view = (preset) =>
   selectTimeline(restoreCheckpoint("shared", createCheckpoint(state)), {
     preset,

@@ -36,13 +36,9 @@ export function projectMausEvent(
       });
     case "turn.completed":
       if (typeof frame.ok !== "boolean") return [];
-      return emit("run.status", {
-        status: frame.ok
-          ? "succeeded"
-          : frame.stopReason === "cancelled"
-            ? "cancelled"
-            : "failed",
-      });
+      // ACP can acknowledge a stopped turn with ok=true.
+      if (frame.stopReason === "cancelled") return emit("run.status", { status: "cancelled" });
+      return emit("run.status", { status: frame.ok ? "succeeded" : "failed" });
     case "content.delta":
       if (
         frame.streamKind !== "assistant_text" ||

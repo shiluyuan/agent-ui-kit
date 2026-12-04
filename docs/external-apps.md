@@ -33,3 +33,14 @@ Orca 的结构化聊天需要展示原生权限和问答、追加上下文并审
 ## OpenMausBot 已有事件总线
 
 `@shiluyuan/agent-ui-kit/adapters/openmausbot` 导出 `projectMausEvent(frame, context)`。宿主用线程、Bot 与 turn 的对应关系提供授权 `runId`。对于缺少 item ID 的正文增量，提供与终稿一致的 `messageId`。投影保留工具身份、公开回答和运行结果。只有宿主明确识别并授权的命令输出可设置 `publishCommandOutput`。上游的原生 raw 字段、私有推理和合成答复不会进入聊天；工具审批和问答应通过宿主自己的请求关联表发布。相同上游 eventId 的重传由宿主事务去重。[上游 wire 类型](https://github.com/milind-soni/OpenMausBot/blob/f823428f138cd883b6c2ebfc37f21cc15642bce1/packages/phone-protocol/src/runtime-events.ts) · [可回放样例](examples/workspace.jsonl)
+
+## 接已有客户端时的验收边界
+
+| 输入与操作 | 当前可复用的行为 | 宿主接入点 |
+| --- | --- | --- |
+| Orca 工具调用先运行、再完成或失败 | 以 runId 和 callId 关联；无法确认的终态显示 unknown | 只提供已授权的输入与结果。原生 Diff 块可以没有 state，具体补丁走 diff.updated |
+| OpenMausBot 收到增量、终稿、随后取消 | 同一消息归并；明确的 cancelled 结束会保留已生成内容，检查点恢复后仍为已取消 | 提供稳定的 Bot、turn 和消息标识，接回上游取消操作 |
+| Bot 发起权限或结构化提问 | 标准审批与问答事件驱动 React/Vue 卡片和回执；多运行可独立等待 | 关联原生 requestId，提交用户的允许、拒绝或回答，收到权威回执再结束待办 |
+| 运行重试、资源排队、用量或图片 | Kit 可以展示任务、用量和带版本的产物 | OpenMausBot 的相应原生帧需要宿主显式投影；图片经资源授权，区分单轮用量与线程累计用量 |
+
+对照的源文件为 [Orca 结构化工具块](https://github.com/stablyai/orca/blob/aaec2627345edf09d6b53cc429183264a43d78b9/src/shared/agent-session/view/messages/structured-agent-session-tool-call-block.ts) 和 [OpenMausBot 事件类型](https://github.com/milind-soni/OpenMausBot/blob/d74d9cd5d8b6e2c939cdca619ca975f0664f84d6/packages/phone-protocol/src/runtime-events.ts)。CI 运行固定版本的上游工具与取消事件产生函数，随后经过 Kit 的投影、归约和检查点恢复。

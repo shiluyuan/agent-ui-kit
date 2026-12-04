@@ -104,7 +104,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: stablyai/orca
-          ref: 93ce1e9578919e663debc59059bc7eaa5014fd03
+          ref: aaec2627345edf09d6b53cc429183264a43d78b9
           path: upstream/orca
           sparse-checkout-cone-mode: false
           sparse-checkout: src/shared/agent-session/view/messages/structured-agent-session-tool-call-block.ts
@@ -112,11 +112,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: milind-soni/OpenMausBot
-          ref: b15cb0064ac05facfd49e510831a0041bb3e49fa
+          ref: d74d9cd5d8b6e2c939cdca619ca975f0664f84d6
           path: upstream/maus
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /server/drivers/acp/tool-items.ts
+            /server/drivers/acp/turn-state.ts
+            /server/drivers/driver-notices.ts
+            /server/drivers/retry.ts
+            /server/drivers/engine-errors.ts
             /server/*.ts
             /shared/*.ts
             /packages/phone-protocol/src/*.ts
