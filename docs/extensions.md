@@ -45,3 +45,5 @@ const preview = inspectBotExtensionSelection(catalog, override, { promptValues, 
 if (preview.request) await submitForBot(botId, { input, ...preview.request });
 else showSelectionIssues(preview.issues);
 ```
+
+验收使用两个独立 Bot 和同一工作区。React 与 Vue 各自在浏览器保存默认工具与带参数模板，随后省略 extensions 启动运行，完成工具回调，并验证停用后再次启动会失败。使用 gpt-5.6-luna 的模型验收另外覆盖了 DSH 继承 Skill 和 stdio MCP、Codex 继承原生 Skill 和宿主工具，两条路径均实际调用一次工具并返回技能与工具各自生成的随机标识。

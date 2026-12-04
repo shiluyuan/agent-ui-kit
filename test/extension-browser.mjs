@@ -134,8 +134,9 @@ try {
       assert.deepEqual(selection.issues, []);
       for (const group of [tool, prompt]) {
         const checkbox = group.getByLabel("Use by default for this Bot");
-        await checkbox.check();
-        await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'));
+        await checkbox.click();
+        await group.locator("label").filter({ hasText: "Use by default for this Bot" })
+          .locator("input:checked:enabled").waitFor();
         assert.equal(await checkbox.isChecked(), true);
       }
       const inherited = await page.evaluate(() => window.previewDefaults());
