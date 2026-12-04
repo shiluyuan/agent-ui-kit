@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { projectMriEvent } from "@shiluyuan/agent-ui-kit/adapters/mri";
+import { writeWithModel } from "./mri-model.mjs";
 
 export async function mriHost(root, dir, publish) {
   const load = (p) => import(pathToFileURL(join(root, p)));
@@ -88,16 +89,20 @@ export async function mriHost(root, dir, publish) {
         title: "Calibration " + width,
         files: [{ name: "calibration.svg", content: text }],
       };
-      const result = await tools.handle(
-        projectId,
-        turnId,
-        "write_artifact",
-        args,
-        [],
-        sessionId,
-        undefined,
-        { runtimeCall: "call-" + width },
-      );
+      const handle = (input, runtimeCall) =>
+        tools.handle(
+          projectId,
+          turnId,
+          "write_artifact",
+          input,
+          [],
+          sessionId,
+          undefined,
+          { runtimeCall },
+        );
+      const result = process.env.KERNEL_E2E_CONFIG
+        ? await writeWithModel(dir, args, handle)
+        : await handle(args, "call-" + width);
       assert.ok(!result.isError, JSON.stringify(result.content));
       const { artifact: id } = JSON.parse(result.content[0].text);
       const item = await store.get("artifact", id, projectId);
