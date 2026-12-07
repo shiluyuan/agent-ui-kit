@@ -9,3 +9,5 @@ export * from "./extensions.js";
 export * from "./appearance.js";
 export * from "./flow.js";
 export * from "./extension-selection.js";
+export * from "./model-cards.js";
+export * from "./artifact-comparison.js";

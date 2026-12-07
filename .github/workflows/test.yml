@@ -19,6 +19,8 @@ jobs:
       - run: npm test
       - run: npx playwright-core install --with-deps chromium
       - run: CHROMIUM_PATH="$(node --input-type=module -e "import {chromium} from 'playwright-core';console.log(chromium.executablePath())")" node test/browser.mjs
+      - name: Verify model cards in React and Vue after reconnect
+        run: node test/comparison-browser.mjs
       - run: npm pack && sha256sum *.tgz > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:

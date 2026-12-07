@@ -13,7 +13,7 @@ npm ci
 npm run demo
 ```
 
-打开 http://127.0.0.1:4173，可在气泡、文档和三栏工作台间切换，并试用审批、字体和颜色。在可访问仓库的环境运行 `npm pack`，或从通过的 [GitHub Actions](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml) 下载带校验和的归档。安装到另一个应用时使用 `npm install /path/to/shiluyuan-agent-ui-kit-0.12.0.tgz`。UI 库面向 Node.js 20.19+、React 18.3 / 19、Vue 3.3+，SQLite 联调示例使用 Node.js 24。
+打开 http://127.0.0.1:4173，可在气泡、文档和三栏工作台间切换，并试用审批、字体和颜色。在可访问仓库的环境运行 `npm pack`，或从通过的 [GitHub Actions](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml) 下载带校验和的归档。安装到另一个应用时使用 `npm install /path/to/shiluyuan-agent-ui-kit-0.13.0.tgz`。UI 库面向 Node.js 20.19+、React 18.3 / 19、Vue 3.3+，SQLite 联调示例使用 Node.js 24。
 
 ## 为一个应用选事件
 
@@ -76,3 +76,5 @@ CHROMIUM_PATH=/usr/bin/chromium node test/presentation-browser.mjs
 [按阶段切换事件视图](docs/presentation.md#按运行阶段切换展示) · [提示词参数、扩展依赖与本轮选择](docs/extensions.md#一次运行的选择)
 
 React 和 Vue 可以在同一扩展目录中设置各 Bot 的默认工具、MCP、Skill 和提示词，并允许单轮覆盖。参见[扩展管理与 Bot 默认值](docs/extensions.md)。
+
+[可选模型卡片](docs/model-cards.md)支持按应用生成组件说明，并用 React 或 Vue 展示可恢复的产物版本对比。

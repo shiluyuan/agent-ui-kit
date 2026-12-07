@@ -25,3 +25,5 @@ Agent UI Kit 给应用开发者一套可组合的 Agent 交互。后端提供标
 [Loom 与 Ark 的接入场景](host-scenarios.md)
 
 [Orca、AionUi 与 OpenMausBot 的能力对照](external-apps.md)
+
+[模型卡片、Loom 版本对比和两端接入示例](model-cards.md)
