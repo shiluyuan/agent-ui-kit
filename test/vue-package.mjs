@@ -29,7 +29,7 @@ try {
     join(dir, "consumer.mts"),
     `import {createSSRApp,h} from "vue";
 import {renderToString} from "vue/server-renderer";
-import {AgentUI,AgentShell,Message,useTimeline,InteractionCard,useConversation,ArtifactCard,ReasoningCard,ToolCallCard} from "@shiluyuan/agent-ui-kit/vue";
+import {AgentUI,AgentShell,Message,useTimeline,InteractionCard,useConversation,ArtifactCard,ArtifactComparisonCard,ReasoningCard,ToolCallCard} from "@shiluyuan/agent-ui-kit/vue";
 import {Markdown} from "@shiluyuan/agent-ui-kit/vue/markdown";
 import type {Entry,EventSourceAdapter} from "@shiluyuan/agent-ui-kit/core";
 import {appearancePresets} from "@shiluyuan/agent-ui-kit/core";
@@ -38,6 +38,7 @@ function row(entry:Entry){
   if(entry.kind==="interaction")return h(InteractionCard,{entry,sessionId:"example",answer(req){if(!req.requestId)throw Error()}});
   if(entry.kind==="tool")return h(ToolCallCard,{entry,mode:"summary"});
   if(entry.kind==="reasoning")return h(ReasoningCard,{entry,mode:"expanded"});
+  if(entry.kind==="extension")return h(ArtifactComparisonCard,{entry,sessionId:"example",compact:true,openArtifact(req){if(req.version<1)throw Error("bad version")}});
   if(entry.kind==="artifact")return h(ArtifactCard,{entry,sessionId:"example",openArtifact(req){if(req.version<1)throw Error("bad version")}});
 }
 const source:EventSourceAdapter={async readPage(){throw Error()},async readSnapshot(){throw Error()},subscribe(){throw Error()}};
