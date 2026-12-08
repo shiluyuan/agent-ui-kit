@@ -1,5 +1,5 @@
 import patch from "fast-json-patch";
-import { validatedDraft } from "./kernel.js";
+import { validatedDraft } from "./draft.js";
 import type { DraftEvent, Payload } from "../core/types.js";
 type Frame = Record<string, unknown>;
 interface Options {

@@ -1,5 +1,5 @@
 // Called by an authorized host while it commits an Ark outbox record to a session journal.
-import { validatedDraft } from "./kernel.js";
+import { validatedDraft } from "./draft.js";
 import type { DraftEvent } from "../core/types.js";
 type RecordValue = Readonly<Record<string, unknown>>;
 function record(value: unknown): RecordValue {

@@ -1,4 +1,4 @@
-import { validatedDraft } from "./kernel.js";
+import { validatedDraft } from "./draft.js";
 import type { DraftEvent } from "../core/types.js";
 
 export interface EkkoPlan {

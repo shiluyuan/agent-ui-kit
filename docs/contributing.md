@@ -14,3 +14,9 @@
 浏览器测试使用 CHROMIUM_PATH 指向 Chromium。跨仓测试使用 KERNEL_REPO、KERNEL_BIN 指定 Kernel 源码目录与 release 可执行文件。上游生产函数测试使用固定提交，设置和运行顺序见[CI 配置](https://github.com/shiluyuan/agent-ui-kit/blob/main/.github/workflows/test.yml)。
 
 宿主上线验收使用部署所选的运行引擎、账号、反向代理、数据库和版本化产物存储。至少实际创建一轮、处理审批、取消一轮、断线重连、重新登录并读取旧会话。分别检查浏览器确认的动作与服务端真实回执。[详细验收记录](acceptance.md)
+
+宿主事件映射放在 `src/adapters/`，共用 `draft.ts` 校验草稿。React 的 `conversation.tsx` 负责时间线布局，`conversation-row.tsx` 按事件选择呈现方式，`conversation-cards.tsx` 展示工具、产物和任务入口。输入框在 `composer.tsx`，审批和问答表单在 `interactive.tsx`。
+
+宿主投影、SQLite 日志、历史回放和工作区呈现分别有独立的 `test/*.test.mjs`。新增场景可复用 `test/support/scenario.mjs` 的事件和渲染辅助函数，运行 `npm test` 会自动发现这些测试。
+
+核心回放入口在 `src/core/reducer.ts`，负责顺序、去重和运行状态。`entry-reducer.ts` 根据事件更新具体的消息、审批、工具和产物条目。

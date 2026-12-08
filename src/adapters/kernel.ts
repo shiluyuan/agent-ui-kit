@@ -1,8 +1,8 @@
-import {
-  parseAgentEvent,
-  type DraftEvent,
-  type EventType,
-} from "../core/index.js";
+import type { DraftEvent, EventType } from "../core/index.js";
+import { validatedDraft } from "./draft.js";
+
+export { validatedDraft } from "./draft.js";
+
 export interface KernelFact {
   eventVersion: 1;
   executionId: string;
@@ -39,23 +39,6 @@ const direct = new Set<EventType>([
   "activity.delta",
   "usage.observed",
 ]);
-export function validatedDraft(
-  runId: string | null,
-  type: string,
-  data: unknown,
-): DraftEvent {
-  const e = parseAgentEvent({
-    version: 1,
-    id: "draft",
-    sequence: 1,
-    sessionId: "draft",
-    runId,
-    createdAt: "2000-01-01T00:00:00Z",
-    type,
-    data,
-  });
-  return { type: e.type, data: e.data, runId: e.runId } as DraftEvent;
-}
 const terminationCodes = new Map<unknown, string>([
   ["execution deadline exceeded", "runtime.deadline"],
   ["host acknowledgement window timed out", "runtime.ack_timeout"],
