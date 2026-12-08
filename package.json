@@ -125,5 +125,10 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/shiluyuan/agent-ui-kit.git"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

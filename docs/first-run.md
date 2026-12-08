@@ -1,6 +1,13 @@
 # 在一个空项目里接入
 
-需要 Node.js 24 来运行下面的 SQLite 示例。UI 库本身要求 Node.js 20.19+，React 18.3 / 19 或 Vue 3.3+。下载有权访问的 Test UI Kit 成功作业的制品并解开 zip，或者在源码目录运行 `npm ci && npm pack`。得到的 .tgz 可交给现有项目或内部制品库。
+固定版本安装以 [GitHub Release v0.13.1](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.1) 的归档为准。以下命令在空目录下载全部附件并校验 SHA-256。 私有仓库需要对该仓库有读取权限的 GitHub 账号。
+
+```sh
+gh release download v0.13.1 --repo shiluyuan/agent-ui-kit
+sha256sum -c SHA256SUMS
+```
+
+需要 Node.js 24 来运行下面的 SQLite 示例。UI 库本身要求 Node.js 20.19+，React 18.3 / 19 或 Vue 3.3+。在上面的 Release 中取得安装包，或者在源码目录运行 `npm ci && npm pack`。得到的 .tgz 可交给现有项目或内部制品库。
 
 ## 在干净目录验证安装
 

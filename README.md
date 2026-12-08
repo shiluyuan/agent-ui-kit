@@ -1,5 +1,7 @@
 # Agent UI Kit
 
+[下载 v0.13.1](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.1) · [安装与验收](docs/first-run.md) · [版本说明与回退](docs/releases/v0.13.1.md) · [MIT 许可证](LICENSE)
+
 用同一份 Agent 事件流构建不同的产品界面。一个聊天入口只显示回复、待办和产物，开发工作台可以展开公开推理摘要、工具参数与结果、计划、命令输出及代码差异。React 和 Vue 使用同一套事件协议、归约器和视图配置。
 
 [从搜索首页到三栏工作台：React 和 Vue 外观配置](docs/appearance.md) · [用户扩展的注册、启停与按次选择](docs/extensions.md)
@@ -13,7 +15,7 @@ npm ci
 npm run demo
 ```
 
-打开 http://127.0.0.1:4173，可在气泡、文档和三栏工作台间切换，并试用审批、字体和颜色。在可访问仓库的环境运行 `npm pack`，或从通过的 [GitHub Actions](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml) 下载带校验和的归档。安装到另一个应用时使用 `npm install /path/to/shiluyuan-agent-ui-kit-0.13.1.tgz`。UI 库面向 Node.js 20.19+、React 18.3 / 19、Vue 3.3+，SQLite 联调示例使用 Node.js 24。
+打开 http://127.0.0.1:4173，可在气泡、文档和三栏工作台间切换，并试用审批、字体和颜色。在可访问仓库的环境运行 `npm pack`，或从 [GitHub Release](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.1) 下载带校验和的归档。安装到另一个应用时使用 `npm install /path/to/shiluyuan-agent-ui-kit-0.13.1.tgz`。UI 库面向 Node.js 20.19+、React 18.3 / 19、Vue 3.3+，SQLite 联调示例使用 Node.js 24。
 
 ## 为一个应用选事件
 
