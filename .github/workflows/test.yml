@@ -3,7 +3,23 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci && npm pack && sha256sum *.tgz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-candidate
+          path: |
+            *.tgz
+            SHA256SUMS
   verify:
+    needs: candidate
     runs-on: ubuntu-24.04
     strategy:
       matrix:
@@ -19,9 +35,10 @@ jobs:
       - run: npm test
       - run: npx playwright-core install --with-deps chromium
       - run: CHROMIUM_PATH="$(node --input-type=module -e "import {chromium} from 'playwright-core';console.log(chromium.executablePath())")" node test/browser.mjs
-      - name: Verify model cards in React and Vue after reconnect
-        run: node test/comparison-browser.mjs
-      - run: npm pack && sha256sum *.tgz > SHA256SUMS
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-candidate
+      - run: sha256sum -c SHA256SUMS && node test/packed-surfaces.mjs ./*.tgz ${{ matrix.react }}
       - uses: actions/upload-artifact@v4
         with:
           name: agent-ui-kit-react-${{ matrix.react }}
@@ -50,6 +67,7 @@ jobs:
           path: visual-output/
           if-no-files-found: warn
   vue-group:
+    needs: candidate
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
@@ -65,7 +83,11 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
       - run: npm ci && npm run build
-      - run: node test/vue-package.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-candidate
+          path: ${{ runner.temp }}/agent-dist
+      - run: (cd "$RUNNER_TEMP/agent-dist" && sha256sum -c SHA256SUMS) && node test/vue-package.mjs "$RUNNER_TEMP"/agent-dist/*.tgz
       - run: cargo build --manifest-path kernel-source/Cargo.toml --locked --release
       - name: Verify native worktree diff, Vue group decisions and reload
         env:
@@ -86,7 +108,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/agent-dist"
           kernel-source/scripts/package-linux.sh "$RUNNER_TEMP/agent-dist"
-          npm pack --pack-destination "$RUNNER_TEMP/agent-dist"
+          (cd "$RUNNER_TEMP/agent-dist" && sha256sum -c SHA256SUMS)
           cd "$RUNNER_TEMP/agent-dist"
           sha256sum -c *.sha256
           tar -xzf agent-kernel-*-linux-*.tar.gz

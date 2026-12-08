@@ -7,7 +7,8 @@ import {
 } from "@shiluyuan/agent-ui-kit/core";
 import * as R from "@shiluyuan/agent-ui-kit/react";
 import * as V from "@shiluyuan/agent-ui-kit/vue";
-import "../dist/styles.css";
+import "@shiluyuan/agent-ui-kit/styles.css";
+import { Markdown } from "@shiluyuan/agent-ui-kit/vue/markdown";
 const source = httpEventSource({
   initialSnapshot: true,
   snapshot: () => "/snapshot",
@@ -26,7 +27,7 @@ if (mode === "vue") {
     setup() {
       const live = V.useConversation({ sessionId, source });
       return () =>
-        h(V.AgentUI, {}, () =>
+        h(V.AgentUI, { preset: "detailed" }, () =>
           [...live.value.state.entries.values()].map((entry) =>
             readArtifactComparison(entry)
               ? h(V.ArtifactComparisonCard, {
@@ -36,7 +37,23 @@ if (mode === "vue") {
                   openArtifact,
                   compact: true,
                 })
-              : null,
+              : entry.kind === "message"
+                ? h(V.Message, { entry, key: entry.key }, () =>
+                    h(Markdown, { text: entry.text }),
+                  )
+                : entry.kind === "task"
+                  ? h("section", { class: "auk-card", key: entry.key }, [
+                      h("strong", entry.value.title),
+                      " ",
+                      h(
+                        "small",
+                        { "data-status": entry.value.status },
+                        entry.value.status,
+                      ),
+                    ])
+                  : entry.kind === "usage"
+                    ? h(V.UsageCard, { entry, key: entry.key })
+                    : null,
           ),
         );
     },
@@ -45,7 +62,7 @@ if (mode === "vue") {
   function Chat() {
     const live = R.useConversation({ sessionId, source });
     return (
-      <R.AgentUI>
+      <R.AgentUI preset="detailed">
         <R.Conversation
           state={live.state}
           renderEntry={

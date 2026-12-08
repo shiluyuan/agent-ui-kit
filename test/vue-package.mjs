@@ -2,23 +2,28 @@
 import { execFileSync } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 const dir = await mkdtemp(join(tmpdir(), "vue-package-"));
 try {
-  const pack = JSON.parse(
-    execFileSync(
-      "npm",
-      ["pack", "--json", "--silent", "--pack-destination", dir],
-      { encoding: "utf8" },
-    ),
-  );
+  const archive = process.argv[2]
+    ? resolve(process.argv[2])
+    : join(
+        dir,
+        JSON.parse(
+          execFileSync(
+            "npm",
+            ["pack", "--json", "--silent", "--pack-destination", dir],
+            { encoding: "utf8" },
+          ),
+        )[0].filename,
+      );
   execFileSync(
     "npm",
     [
       "install",
       "--no-audit",
       "--no-fund",
-      join(dir, pack[0].filename),
+      archive,
       "vue@3.3.13",
       "typescript@5.9.3",
       "@types/node@22",
@@ -29,7 +34,7 @@ try {
     join(dir, "consumer.mts"),
     `import {createSSRApp,h} from "vue";
 import {renderToString} from "vue/server-renderer";
-import {AgentUI,AgentShell,Message,useTimeline,InteractionCard,useConversation,ArtifactCard,ArtifactComparisonCard,ReasoningCard,ToolCallCard} from "@shiluyuan/agent-ui-kit/vue";
+import {AgentUI,AgentShell,Message,useTimeline,InteractionCard,useConversation,ArtifactCard,ArtifactComparisonCard,UsageCard,ReasoningCard,ToolCallCard} from "@shiluyuan/agent-ui-kit/vue";
 import {Markdown} from "@shiluyuan/agent-ui-kit/vue/markdown";
 import type {Entry,EventSourceAdapter} from "@shiluyuan/agent-ui-kit/core";
 import {appearancePresets} from "@shiluyuan/agent-ui-kit/core";
@@ -39,6 +44,7 @@ function row(entry:Entry){
   if(entry.kind==="tool")return h(ToolCallCard,{entry,mode:"summary"});
   if(entry.kind==="reasoning")return h(ReasoningCard,{entry,mode:"expanded"});
   if(entry.kind==="extension")return h(ArtifactComparisonCard,{entry,sessionId:"example",compact:true,openArtifact(req){if(req.version<1)throw Error("bad version")}});
+  if(entry.kind==="usage")return h(UsageCard,{entry,mode:"detailed"});
   if(entry.kind==="artifact")return h(ArtifactCard,{entry,sessionId:"example",openArtifact(req){if(req.version<1)throw Error("bad version")}});
 }
 const source:EventSourceAdapter={async readPage(){throw Error()},async readSnapshot(){throw Error()},subscribe(){throw Error()}};

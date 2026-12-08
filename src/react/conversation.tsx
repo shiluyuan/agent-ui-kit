@@ -256,14 +256,18 @@ function Row({
           <summary>
             {labels.usage} · {e.value.scope}
           </summary>
-          <dl>
-            {Object.entries(e.value.counts).map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v ?? "—"}</dd>
-              </div>
-            ))}
-          </dl>
+          {Object.keys(e.value.counts).length ? (
+            <dl>
+              {Object.entries(e.value.counts).map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v ?? labels.unknown}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p>{labels.unknown}</p>
+          )}
         </details>
       );
     case "diff":

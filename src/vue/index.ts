@@ -202,3 +202,4 @@ export * from "./shell.js";
 export * from "./message.js";
 export { usePagedTimeline, vTimelineAnchor } from "./paging.js";
 export * from "./artifact-comparison.js";
+export { UsageCard } from "./usage.js";
