@@ -22,7 +22,17 @@ events.push(event({ runId, type: "run.started", data: {} }));
 events.push(event({ runId, type: "approval.requested", data: {
   requestId: "old", title: "Archive notes?", options: [{ id: "yes", label: "Archive", effect: "allow", scope: "once" }],
 } }));
-for (let i = 1; i < 2000; i++) {
+const scenario = new URLSearchParams(location.search).get("bench");
+const count = scenario === "10000" ? 10000 : 2000;
+for (let i = 1; i < count; i++) {
+  if (scenario && i % 8 === 0) {
+    events.push(event({runId,type:"artifact.saved",data:{artifactId:"a"+i, version:1,title:"Report "+i,mediaType:"text/plain"}}));
+    continue;
+  }
+  if (scenario && i % 8 === 1) {
+    events.push(event({runId,type:"message.completed",data:{messageId:"m"+i,role:"assistant",text:"```js\nconst report = "+i+";\n```"}}));
+    continue;
+  }
   const draft = i % 2 ? message(i) : projectLoomTool("tool.completed",
     { toolCallId: "t"+i, name: "Read "+i, status: "completed" }, { runId, publicOutput: "Ready" })[0];
   events.push(event(draft));
@@ -47,6 +57,7 @@ if (location.search.includes("vue")) {
       timeline.value.hasEarlier && h("button", { onClick: showEarlier }, "Earlier"),
       ...timeline.value.rows.map(({ key, entry }) => {
         if (entry.kind === "message") return h(V.Message, { key, entry }, () => h(Markdown, { text: entry.text }));
+        if (entry.kind === "artifact") return h(V.ArtifactCard, { key, entry, sessionId });
         if (entry.kind === "tool") return h(V.ToolCallCard, { key, entry });
         return h(V.ApprovalCard, { key, entry, sessionId, resolveApproval: window.resolveOld });
       }),

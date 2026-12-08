@@ -12,6 +12,15 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci && npm pack && sha256sum *.tgz > SHA256SUMS
+      - uses: actions/checkout@v4
+        with:
+          ref: 1abb4267d9df6f42a3bf1b44ec21e02397648bd8
+          path: previous-source
+          persist-credentials: false
+      - name: Verify previous and candidate packages against the same journal
+        run: |
+          (cd previous-source && npm ci && npm pack --pack-destination "$RUNNER_TEMP")
+          node test/upgrade.mjs "$RUNNER_TEMP"/shiluyuan-agent-ui-kit-0.13.0.tgz ./shiluyuan-agent-ui-kit-0.13.1.tgz
       - uses: actions/upload-artifact@v4
         with:
           name: ui-candidate
@@ -154,3 +163,35 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci && npm run build && node test/upstream-presentation.mjs
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v')
+    needs: [candidate, verify, template-visuals, vue-group, upstream-producers]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-candidate
+          path: release-assets
+      - name: Publish verified archives at this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v$(node -p 'require("./package.json").version')"
+          notes="$GITHUB_WORKSPACE/docs/releases/$tag.md"
+          test -s "$notes"
+          cd release-assets
+          sha256sum -c SHA256SUMS
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/existing"
+            (cd "$RUNNER_TEMP/existing" && sha256sum -c "$GITHUB_WORKSPACE/release-assets/SHA256SUMS")
+          else
+            gh release create "$tag" ./* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --notes-file "$notes"
+          fi
