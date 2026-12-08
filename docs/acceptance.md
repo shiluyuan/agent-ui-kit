@@ -114,3 +114,9 @@ Loom 的真实 Luna 请求和原生 HTML 预览本轮通过 Codex CLI 0.147.0 �
 | 协议与第三方 | 49 项 UI 测试、32 个事件类型的样例、6 个无效样例，以及固定提交的 Ekko 计划、Orca 工具、OpenMausBot ACP 回执生产函数。 |
 
 在业务应用中启用前，单独确认生产账号、工作区、持久存储、真实引擎版本和滚动回退。Loom 固定 Codex CLI 0.163.0 的沙箱需要在目标主机复验。上述原生模块的回归记录与整个产品部署属于两种不同的验收范围。
+
+### 同包主对话与窄侧栏回归
+
+CI 打一次候选包，两个 React 版本分别校验 SHA-256 后，在独立应用安装该包。Chromium 对 1280×800 的 React 主对话和 360 像素的 Vue 侧栏使用同一份事件日志，检查并行任务终态、长代码横向滚动、取消后的未知用量和已知零值、离线恢复、历史版本预览和文字回退。两种界面是基于公开 API 的消费端测试宿主。业务应用原生验收另见 host-scenarios.md。
+
+本地使用 Node 24、Chromium 和命令 `node test/packed-surfaces.mjs ./shiluyuan-agent-ui-kit-0.13.1.tgz 19.2.0` 复验。可用 CHROMIUM_PATH 指定浏览器。React 用量视图与 Vue UsageCard 通过 unknown 标签自定义未知值；没有用量观测事件时不创建用量卡。

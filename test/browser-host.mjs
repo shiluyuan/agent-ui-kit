@@ -56,6 +56,7 @@ export async function openBrowserHost({
         res.write(": open\n\n");
         let cursor = after;
         const stream = {
+          disconnect: () => res.destroy(),
           flush() {
             let b;
             do {
@@ -114,6 +115,9 @@ export async function openBrowserHost({
     url: "http://127.0.0.1:" + server.address().port,
     flush() {
       for (const stream of streams) stream.flush();
+    },
+    disconnectStreams() {
+      for (const stream of streams) stream.disconnect();
     },
     async close() {
       server.closeAllConnections();

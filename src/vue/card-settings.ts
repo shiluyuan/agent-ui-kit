@@ -20,6 +20,7 @@ export interface CardLabels {
   output: string;
   artifact: string;
   unknown: string;
+  usage?: string;
 }
 type Settings = {
   nested: boolean;
