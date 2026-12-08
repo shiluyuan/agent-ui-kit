@@ -1,5 +1,5 @@
 import type { DraftEvent } from "../core/types.js";
-import { validatedDraft } from "./kernel.js";
+import { validatedDraft } from "./draft.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 function fields(v: unknown): Fields {

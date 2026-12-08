@@ -1,5 +1,5 @@
 import type { DraftEvent } from "../core/types.js";
-import { validatedDraft } from "./kernel.js";
+import { validatedDraft } from "./draft.js";
 
 type Frame = Readonly<Record<string, unknown>>;
 export interface MausContext {

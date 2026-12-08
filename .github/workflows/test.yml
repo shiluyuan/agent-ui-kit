@@ -20,7 +20,7 @@ jobs:
       - name: Verify previous and candidate packages against the same journal
         run: |
           (cd previous-source && npm ci && npm pack --pack-destination "$RUNNER_TEMP")
-          node test/upgrade.mjs "$RUNNER_TEMP"/shiluyuan-agent-ui-kit-0.13.0.tgz ./shiluyuan-agent-ui-kit-0.13.1.tgz
+          node test/upgrade.mjs "$RUNNER_TEMP"/shiluyuan-agent-ui-kit-0.13.0.tgz ./shiluyuan-agent-ui-kit-*.tgz
       - uses: actions/upload-artifact@v4
         with:
           name: ui-candidate
