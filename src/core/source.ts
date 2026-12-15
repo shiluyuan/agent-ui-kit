@@ -165,20 +165,19 @@ export function watchConversation(
         // before replacing the visible state, even if paging fails partway.
         let candidate = restored,
           after = snap.cursor;
+        const visited = new Set([after]);
         while (candidate.sequence < state.sequence) {
           const page = await source.readPage(after, controller.signal);
           if (!active()) return;
           if (
             typeof page.nextCursor !== "string" ||
             !Array.isArray(page.events) ||
-            page.nextCursor === after
+            visited.has(page.nextCursor)
           )
             throw new ResyncRequired("Stale history snapshot");
+          visited.add(page.nextCursor);
           const next = applyEvents(candidate, page.events);
-          if (
-            candidate.sequence === next.sequence ||
-            (!page.hasMore && next.sequence < state.sequence)
-          )
+          if (!page.hasMore && next.sequence < state.sequence)
             throw new ResyncRequired("Stale history snapshot");
           candidate = next;
           after = page.nextCursor;

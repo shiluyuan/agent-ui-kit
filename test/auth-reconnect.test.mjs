@@ -268,8 +268,10 @@ test("resync never exposes a partial rollback from a lagging replica", async (t)
           return { events: history.slice(0, 2), nextCursor: "2" };
         if (cursor === "old") {
           if (++calls === 1) throw Error("interrupted recovery");
-          return { events: history.slice(1), nextCursor: "3" };
+          return { events: [], nextCursor: "filtered", hasMore: true };
         }
+        if (cursor === "filtered")
+          return { events: history.slice(1), nextCursor: "3" };
         return { events: [], nextCursor: cursor };
       },
       async readSnapshot() {
