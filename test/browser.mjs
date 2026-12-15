@@ -70,3 +70,4 @@ try {
 }
 
 await import("./appearance-browser.mjs");
+await import("./tool-cards-browser.mjs");

@@ -1,4 +1,5 @@
 "use client";
+import { ToolOutputCard } from "./tool-cards.js";
 import type { Entry } from "../core/index.js";
 import { Resource, TaskLink, ToolCall } from "./conversation-cards.js";
 import type { ConversationProps } from "./conversation.js";
@@ -23,6 +24,7 @@ export function ConversationRow({
       receiptTimeoutMs: p.receiptTimeoutMs,
       actions: p.actions,
     };
+  const cards = p.toolCards;
   const custom = p.renderEntry?.(e);
   if (custom !== undefined) return <>{custom}</>;
   switch (e.kind) {
@@ -46,7 +48,11 @@ export function ConversationRow({
         <ToolCall
           entry={e}
           detailed={mode.tools === "detailed"}
-          renderOutput={p.renderToolOutput}
+          renderOutput={
+            p.renderToolOutput ?? (cards
+              ? (entry) => <ToolOutputCard {...cards} sessionId={p.state.sessionId} entry={entry} />
+              : undefined)
+          }
         />
       );
     case "interaction":

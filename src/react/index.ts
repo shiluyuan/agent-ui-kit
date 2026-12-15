@@ -36,3 +36,4 @@ export * from "./extensions.js";
 export * from "./shell.js";
 export * from "./message.js";
 export * from "./artifact-comparison.js";
+export * from "./tool-cards.js";

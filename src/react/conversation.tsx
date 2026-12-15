@@ -1,5 +1,6 @@
 "use client";
 import { type ReactNode } from "react";
+import type { ToolOutputCardProps } from "./tool-cards.js";
 import type { MessageProps } from "./message.js";
 import {
   buildRunForest,
@@ -44,6 +45,8 @@ export interface ConversationProps
   /** Number of most recent timeline entries to render in each page. */
   pageSize?: number;
   renderEntry?: (entry: Entry) => ReactNode | undefined;
+  /** Optional registry for completed tool output. renderToolOutput takes precedence. */
+  toolCards?: Omit<ToolOutputCardProps, "sessionId" | "entry">;
   renderToolOutput?: (entry: Extract<Entry, { kind: "tool" }>) => ReactNode;
   renderResource?: MessageProps["renderResource"];
   renderMessageAvatar?: (entry: MessageProps["entry"]) => ReactNode;

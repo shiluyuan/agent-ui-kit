@@ -25,6 +25,10 @@
       "types": "./dist/adapters/kernel.d.ts",
       "import": "./dist/adapters/kernel.js"
     },
+    "./adapters/workflow": {
+      "types": "./dist/adapters/workflow.d.ts",
+      "import": "./dist/adapters/workflow.js"
+    },
     "./adapters/ag-ui": {
       "types": "./dist/adapters/ag-ui.d.ts",
       "import": "./dist/adapters/ag-ui.js"

@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile, copyFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { build } from "esbuild";
@@ -88,4 +88,7 @@ await build({
   platform: "browser",
   target: "es2022",
 });
-await copyFile("src/styles.css", "dist/styles.css");
+const styles = await Promise.all(
+  ["src/styles.css", "src/tool-cards.css"].map((file) => readFile(file, "utf8")),
+);
+await writeFile("dist/styles.css", styles.join("\n"));
