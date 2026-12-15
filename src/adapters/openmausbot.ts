@@ -1,10 +1,14 @@
 import type { DraftEvent } from "../core/types.js";
 import { validatedDraft } from "./draft.js";
+import { acceptsMausFrame, projectMausObservation, type MausObservations } from "./maus-observations.js";
+export type { MausObservations };
 
 type Frame = Readonly<Record<string, unknown>>;
 export interface MausContext {
   /** The host resolves the upstream thread, turn and bot to one authorized run. */
   runId: string;
+  /** Opt into bounded runtime observations after authorizing this thread, bot and turn. */
+  observations?: MausObservations;
   /** Some drivers omit itemId on a text delta. Supply the same ID as its final item. */
   messageId?: string;
   /** Only a host that recognizes the tool and authorizes its output supplies this flag. */
@@ -16,17 +20,26 @@ export function projectMausEvent(
   frame: Frame,
   context: MausContext,
 ): DraftEvent[] {
+  const gate = context.observations;
+  if (gate && !acceptsMausFrame(frame, gate)) return [];
   const emit = (type: string, data: unknown) => [
     validatedDraft(context.runId, type, data),
   ];
   const item = typeof frame.itemId === "string" ? frame.itemId : undefined;
   const messageId = item ?? context.messageId;
-  if (frame.synthetic === true) {
-    if (frame.type !== "turn.completed") return [];
-    return emit("run.status", {
-      status: frame.ok === false ? "failed" : "interrupted",
-    });
+  if (frame.type === "turn.completed") {
+    const synthetic = frame.synthetic === true;
+    if (!synthetic && typeof frame.ok !== "boolean") return [];
+    // Driver stop evidence takes priority even when ACP reports ok=true.
+    const status = frame.stopReason === "cancelled" || frame.stopReason === "interrupted"
+      ? frame.stopReason
+      : frame.ok === false ? "failed" : synthetic ? "interrupted" : "succeeded";
+    return [
+      ...(gate && !synthetic ? projectMausObservation(frame, context.runId, gate) : []),
+      ...emit("run.status", { status }),
+    ];
   }
+  if (frame.synthetic === true) return [];
   switch (frame.type) {
     case "turn.started":
       return emit("run.started", {
@@ -34,11 +47,6 @@ export function projectMausEvent(
           ? { engine: frame.provider }
           : {}),
       });
-    case "turn.completed":
-      if (typeof frame.ok !== "boolean") return [];
-      // ACP can acknowledge a stopped turn with ok=true.
-      if (frame.stopReason === "cancelled") return emit("run.status", { status: "cancelled" });
-      return emit("run.status", { status: frame.ok ? "succeeded" : "failed" });
     case "content.delta":
       if (
         frame.streamKind !== "assistant_text" ||
@@ -99,6 +107,6 @@ export function projectMausEvent(
       });
     }
     default:
-      return [];
+      return gate ? projectMausObservation(frame, context.runId, gate) : [];
   }
 }

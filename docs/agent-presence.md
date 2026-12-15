@@ -51,6 +51,15 @@ roster.get("reviewer")?.status;  // "waiting_approval"
 
 等待输入和等待审批都会将 `waiting` 和 `working` 设为 `true`。`activeCount` 统计活动任务，包含各类等待和取消中的任务，不含聊天回复。已取消、已暂停、已中断和结果未明确的 `ended` 都不会单独触发成功或失败。
 
+## 排队与任务分项
+
+两个选择器返回 `AgentPresenceDetails`，兼容原有 `AgentPresence`。当 `status` 为 `working` 时，`phase` 根据优先级细分为 `running`、`cancelling`、`waiting_children`、`queued`。其他情况下 `phase` 和 `status` 相同。回复与排队并存时可以同时显示正在回复和排队位置。
+
+- `activeCount` 等于 `runningCount + cancellingCount + waitingChildrenCount + queuedCount + waitingCount`。
+- `waitingCount` 等于 `waitingInputCount + waitingApprovalCount`，只统计等待用户操作的任务。
+- 宿主可通过任务行的 `lastRetryAt` 传入重试时间（Unix 毫秒）。选择器保留活动任务中的最新值。
+- 调度器可在任务行提供 `queue: { position: 2, of: 3, waitingForBotId: "reviewer" }`。排位从 1 开始。仅当范围内只有一项排队任务时返回其 `queue`。没有排位时只显示排队中。宿主负责按访问权限解析等待对象的名称。
+
 ## React 与 Vue
 
 两个入口都导出 `AgentPresence`。传入选择器返回的 `presence`，通过 `labels` 按状态覆盖英文默认文本。状态文本会被转义，样式沿用 `AgentUI` 的主题。为当前焦点设置 `announce` 会启用 `role="status"`。成员列表默认关闭播报，以免多个 Bot 同时发声。
@@ -73,4 +82,4 @@ defineProps<{ here: Presence }>();
 </template>
 ```
 
-宿主若有自己的头像和动效，可以直接消费选择器的状态和布尔字段。内置组件只渲染带有 `data-status` 的文本。
+宿主若有自己的头像和动效，可以直接消费选择器的状态和布尔字段。内置组件保留 `data-status`，对选择器结果也输出 `data-phase`。文案优先使用 `labels[phase]`，其次为 `labels[status]` 和阶段默认文案。

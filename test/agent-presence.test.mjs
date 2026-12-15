@@ -23,6 +23,14 @@ test("one bot may think, speak and run jobs in different conversations", () => {
   };
   assert.deepEqual(select(snapshot), {
     status: "speaking",
+    phase: "speaking",
+    queuedCount: 0,
+    runningCount: 1,
+    cancellingCount: 0,
+    waitingChildrenCount: 0,
+    waitingInputCount: 0,
+    waitingApprovalCount: 0,
+    waitingCount: 0,
     thinking: true,
     speaking: true,
     working: true,
@@ -135,3 +143,47 @@ for (const [name, render] of [
     assert.doesNotMatch(idle, /role="status"/);
   });
 }
+
+test("job phases retain parallel facts, without attributing another room's queue", () => {
+  const queue = Object.freeze({ position: 2, of: 3, waitingForBotId: "b" });
+  const queued = { ...job("queued"), queue, lastRetryAt: 130 };
+  const jobs = [queued, { ...job("running"), lastRetryAt: 140 }, job("waiting_children"),
+    job("waiting_input"), job("waiting_input"), job("waiting_approval"), job("cancelling"),
+    { ...job("failed"), lastRetryAt: 500 }, job("queued", "a", "elsewhere")];
+  const scoped = { jobs, conversationId: "first", streaming: [reply()] };
+  const p = select(scoped);
+  assert.deepEqual(indexAgentPresence(scoped).get("a"), p);
+  assert.deepEqual(select({ ...scoped, jobs: [...jobs].reverse() }), p);
+  assert.equal(p.phase, "waiting_approval");
+  assert.equal(p.speaking, true);
+  assert.equal(p.activeCount, 7);
+  assert.deepEqual([p.runningCount, p.queuedCount, p.cancellingCount, p.waitingChildrenCount,
+    p.waitingInputCount, p.waitingApprovalCount, p.waitingCount], [1, 1, 1, 1, 2, 1, 3]);
+  assert.equal(p.lastRetryAt, 140);
+  assert.deepEqual(p.queue, queue);
+  assert.equal(select({ jobs }).queue, undefined);
+  assert.equal(select({ jobs: [queued], streaming: [reply()] }).phase, "speaking");
+  for (const phase of ["queued", "running", "cancelling", "waiting_children"]) {
+    const single = select({ jobs: [{ ...job(phase), queue }] });
+    assert.equal(single.status, "working");
+    assert.equal(single.phase, phase);
+    assert.deepEqual(single.queue, phase === "queued" ? queue : undefined);
+  }
+  for (const position of [0, -1, 1.1, "2", 5])
+    assert.equal(select({ jobs: [{ ...queued, queue: { position, of: 4 } }] }).queue, undefined);
+});
+
+test("phase labels render in both bindings and old hosts can still override working", async () => {
+  for (const render of [
+    props => renderToStaticMarkup(createElement(ReactPresence, props)),
+    props => renderToString(createSSRApp({ render: () => h(VuePresence, props) })),
+  ]) {
+    const presence = select({ jobs: [job("queued")] });
+    const text = await render({ presence });
+    assert.match(text, /data-status="working"/);
+    assert.match(text, /data-phase="queued"/);
+    assert.match(text, />Queued</);
+    assert.match(await render({ presence, labels: { working: "忙碌" } }), />忙碌</);
+    assert.match(await render({ presence, labels: { queued: "<排队>" } }), />&lt;排队&gt;</);
+  }
+});

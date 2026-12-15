@@ -83,7 +83,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: shiluyuan/agent-kernel
-          ref: f4612212865bdf9f545aef76e03b5b22bb7185b9
+          ref: ad31004eab634912cd47a11f90a6529ea31cfd94
           path: kernel-source
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -113,6 +113,10 @@ jobs:
           node test/vue-cards-browser.mjs
           node test/presentation-browser.mjs
           node test/extension-browser.mjs
+          node --test test/interop-acp.mjs
+          node test/account-inbox-browser.mjs
+          node test/followup-queue-browser.mjs
+          node test/history-pages-browser.mjs
       - name: Install both archives into a fresh application
         run: |
           mkdir -p "$RUNNER_TEMP/agent-dist"
@@ -129,7 +133,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EKKOLearnAI/ekko-studio
-          ref: 237592d103f2ad1c3c8a3fc08d80a6a303b4a610
+          ref: ed822f7844e21ee17c3b74f023ef7f3509789029
           path: upstream/ekko
           sparse-checkout-cone-mode: false
           sparse-checkout: packages/ekko-agent/src/tools/plan.ts
@@ -137,7 +141,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: stablyai/orca
-          ref: aaec2627345edf09d6b53cc429183264a43d78b9
+          ref: f0556fb814d06e7bb3ef9b0f83c8c745cbf262c6
           path: upstream/orca
           sparse-checkout-cone-mode: false
           sparse-checkout: src/shared/agent-session/view/messages/structured-agent-session-tool-call-block.ts
@@ -145,7 +149,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: milind-soni/OpenMausBot
-          ref: d74d9cd5d8b6e2c939cdca619ca975f0664f84d6
+          ref: d072227a586d2ce6140fc6d6c854ca4887f58883
           path: upstream/maus
           sparse-checkout-cone-mode: false
           sparse-checkout: |

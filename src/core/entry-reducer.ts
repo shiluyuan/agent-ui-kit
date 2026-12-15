@@ -5,6 +5,7 @@ import {
   type AgentEvent,
   type Body,
   type Entry,
+  type Payload,
   type Run,
   type Tool,
 } from "./types.js";
@@ -29,6 +30,44 @@ function entityId(e: AgentEvent): string {
   if ("entityId" in d) return JSON.stringify([d.namespace, d.kind, d.entityId]);
   throw new ProtocolError("Missing entity identity");
 }
+type Child = Payload<"delegation.observed">;
+function mergeChild(current: Child | undefined, incoming: Child): Child | undefined {
+  // Unversioned producers describe the first attempt. Only an explicit
+  // higher attempt may replace a closed child and reset its metadata.
+  if (current) {
+    const attempt = (incoming.attempt ?? 1) - (current.attempt ?? 1);
+    if (attempt < 0) return;
+    if (attempt > 0) current = undefined;
+  }
+  if (current?.revision && (incoming.revision ?? 0) < current.revision) return;
+  if (current?.agentId && incoming.agentId && incoming.agentId !== current.agentId)
+    throw new ProtocolError("Delegation identity changed");
+
+  const next = { ...current, ...incoming };
+  if (incoming.phase === "ended") {
+    if (incoming.status === "running" || incoming.status === "pending")
+      throw new ProtocolError("Conflicting delegation end");
+    if (!incoming.status && current?.phase !== "ended") next.status = "unknown";
+  } else if (incoming.status && ["succeeded", "failed", "interrupted", "closed"].includes(incoming.status)) {
+    next.phase = "ended";
+  }
+  if (current?.revision && current.revision === incoming.revision) {
+    if (canonical(current) !== canonical(next))
+      throw new ProtocolError("Delegation revision conflict");
+    return;
+  }
+  if (current?.phase === "ended") {
+    if (next.phase !== "ended") return;
+    // Shutdown and missing proof cannot replace an established outcome.
+    if (current.status && current.status !== "unknown" && current.status !== "closed") {
+      if (next.status === "unknown" || next.status === "closed") return;
+      if (current.status !== next.status)
+        throw new ProtocolError("Delegation outcome conflict");
+    }
+  }
+  return next;
+}
+
 export function applyEntry(
   e: AgentEvent,
   run: Run | undefined,
@@ -49,6 +88,17 @@ export function applyEntry(
     createdAt: old?.createdAt ?? e.createdAt,
   };
   const save = (body: Body) => entries.set(key, { ...body, ...owner });
+  if (
+    e.type === "activity.snapshot" && old?.kind === "activity" &&
+    old.value.revision === e.data.revision
+  ) {
+    const original = old.settledFrom
+      ? { ...old.value, status: old.settledFrom }
+      : old.value;
+    if (canonical(original) !== canonical(e.data))
+      throw new ProtocolError("Activity revision conflict");
+    return;
+  }
   if (
     isClosed(run?.status) &&
     [
@@ -257,12 +307,11 @@ export function applyEntry(
         throw new ProtocolError("Conflicting input receipt");
       save({ kind: "input", value: e.data });
       break;
-    case "delegation.observed":
-      save({
-        kind: "delegation",
-        value: { ...(old?.kind === "delegation" ? old.value : {}), ...e.data },
-      });
+    case "delegation.observed": {
+      const value = mergeChild(old?.kind === "delegation" ? old.value : undefined, e.data);
+      if (value) save({ kind: "delegation", value });
       break;
+    }
     case "usage.observed":
     case "extension.published": {
       if (

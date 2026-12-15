@@ -1,0 +1,54 @@
+.auk-followups {
+  padding: var(--auk-card-padding);
+  border: 1px solid var(--auk-border);
+  border-radius: var(--auk-card-radius);
+  overflow-wrap: anywhere;
+}
+.auk-followups header,
+.auk-followup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--auk-space);
+}
+.auk-followups header {
+  justify-content: space-between;
+}
+.auk-followups strong {
+  color: var(--auk-fg);
+  font-size: var(--auk-text-body);
+}
+.auk-followups small:not(:empty) {
+  display: block;
+  margin-block: var(--auk-space);
+}
+.auk-followups:is([data-status="unconfirmed"], [data-status="conflict"], [data-status="rejected"]) [role="status"] {
+  color: var(--auk-warning);
+}
+.auk-followups ol {
+  margin: 0;
+  padding-inline-start: 1.75em;
+}
+.auk-followups li {
+  border-top: 1px solid var(--auk-border);
+  padding-top: var(--auk-row-gap);
+  margin-top: var(--auk-row-gap);
+}
+.auk-followups li::marker {
+  color: var(--auk-muted);
+  font-variant-numeric: tabular-nums;
+}
+.auk-followups li > div:first-child {
+  white-space: pre-wrap;
+  margin-bottom: var(--auk-space);
+}
+.auk-followup-actions button {
+  max-width: 100%;
+}
+.auk-followup-actions button[data-action="withdraw"] {
+  color: var(--auk-danger);
+}
+.auk-followup-actions button:is([data-action="check"], [data-action="save"], [data-action="send"]) {
+  color: var(--auk-accent);
+  border-color: currentColor;
+}

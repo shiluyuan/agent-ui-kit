@@ -6,6 +6,14 @@
 
 [从搜索首页到三栏工作台：React 和 Vue 外观配置](docs/appearance.md) · [用户扩展的注册、启停与按次选择](docs/extensions.md)
 
+## 当前源码中的可选能力
+
+- [角色状态](docs/agent-presence.md)、[账户待办](docs/account-inbox.md)与[跟进消息队列](docs/followup-queue.md)提供 React 和 Vue 组件。宿主负责授权、持久化和操作去重。
+- [任务生命周期](docs/lifecycle.md)与[事件展示](docs/presentation.md)说明如何处理重试、委派、未完成计划和来源各异的工具状态。
+- [大历史分页](docs/history-pages.md)让客户端按窗口恢复会话。[旧版 ACP 记录恢复](docs/acp-recovery.md)供宿主核查历史异常。
+
+这些新增接口随源码提供，安装上方已发布的归档时请以对应版本文档为准。
+
 ## 工具结果和多任务进度
 
 当前源码提供两项可选接入。已有应用可以沿用原有渲染逻辑。

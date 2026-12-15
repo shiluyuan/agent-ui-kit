@@ -5,6 +5,7 @@ export interface EkkoPlan {
   runId: string;
   planId: string;
   revision: number;
+  explanation?: string;
   executionState: "running" | "ended" | "interrupted" | "failed";
   plan: readonly {
     id: string;
@@ -40,6 +41,7 @@ export function projectEkkoPlan(
       revision: plan.revision,
       kind: "plan",
       title: context.title,
+      ...(plan.explanation !== undefined && { explanation: plan.explanation }),
       status,
       steps,
     }),
