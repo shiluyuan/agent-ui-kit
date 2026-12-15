@@ -75,6 +75,7 @@ export const ToolCallCard: DefineComponent<{
               entry.name + " ",
               h(
                 "small",
+                { "data-status": entry.status },
                 entry.status === "unknown"
                   ? settings.value.labels.unknown
                   : entry.status,

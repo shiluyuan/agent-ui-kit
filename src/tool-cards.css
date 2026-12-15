@@ -22,6 +22,7 @@
   overflow-x: auto;
 }
 .auk .auk-tool-card table {
+  display: table;
   width: 100%;
   border-collapse: collapse;
   text-align: start;

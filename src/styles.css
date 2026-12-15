@@ -351,3 +351,11 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* Keep the tool's status cue on its label, including custom Vue output slots. */
+.auk details[data-kind="tool"][data-status] {
+  color: var(--auk-fg);
+}
+.auk small[data-status="failed"] {
+  color: var(--auk-danger);
+}

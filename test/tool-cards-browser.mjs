@@ -64,6 +64,16 @@ try {
     await progress.waitFor({ state: "hidden" });
     await planCard.locator("summary").click();
     await progress.waitFor();
+    const layout = await table.evaluate((el) => {
+      const row = el.querySelector("tbody tr");
+      return {
+        fullWidth: Math.abs(row.getBoundingClientRect().width - el.parentElement.clientWidth) <= 1,
+        neutral: getComputedStyle(row).color === getComputedStyle(el.closest(".auk")).color,
+        highlighted: getComputedStyle(el.closest("details").querySelector("summary small")).color !==
+          getComputedStyle(row).color,
+      };
+    });
+    assert.deepEqual(layout, { fullWidth: true, neutral: true, highlighted: true });
     assert.equal(await table.locator("tbody tr").count(), 10);
     await button("Next").click();
     await table.getByText("City 11", { exact: true }).waitFor();
