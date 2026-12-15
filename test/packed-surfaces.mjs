@@ -46,6 +46,8 @@ try {
   for (const file of [
     "comparison-browser.mjs",
     "comparison-app.jsx",
+    "tool-cards-app.jsx",
+    "tool-cards-browser.mjs",
     "comparison-model.mjs",
     "browser-host.mjs",
     "host-cards/loom-host.mjs",
@@ -57,6 +59,10 @@ try {
     join(app, "examples/sqlite-host.mjs"),
   );
   execFileSync(process.execPath, ["test/comparison-browser.mjs"], {
+    cwd: app,
+    stdio: "inherit",
+  });
+  execFileSync(process.execPath, ["test/tool-cards-browser.mjs"], {
     cwd: app,
     stdio: "inherit",
   });

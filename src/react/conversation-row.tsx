@@ -1,4 +1,5 @@
 "use client";
+import { ActivityCard } from "./activity.js";
 import { ToolOutputCard } from "./tool-cards.js";
 import type { Entry } from "../core/index.js";
 import { Resource, TaskLink, ToolCall } from "./conversation-cards.js";
@@ -68,23 +69,7 @@ export function ConversationRow({
         <Resource entry={e} control={control} mode={mode.artifacts} preview={p.renderArtifactPreview} />
       );
     case "activity":
-      return mode.activities === "hidden" ? null : (
-        <details
-          className="auk-card"
-          open={mode.activities === "detailed" || undefined}
-        >
-          <summary>
-            {e.value.title} <small>{e.value.status}</small>
-          </summary>
-          <ol>
-            {e.value.steps?.map((s) => (
-              <li key={s.id}>
-                {s.label} <small>{s.status}</small>
-              </li>
-            ))}
-          </ol>
-        </details>
-      );
+      return <ActivityCard entry={e} mode={mode.activities} />;
     case "task":
       return mode.tasks === "hidden" ? null : (
         <section className="auk-card">

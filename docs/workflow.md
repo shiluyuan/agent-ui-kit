@@ -27,3 +27,23 @@ const drafts = projectWorkflowSnapshot(next, {
 - 默认只公开编号、状态与成功步骤数。原生工作流和步骤 ID、依赖列表、操作标识与结果引用留在宿主。自定义标题和标签需独立确认可公开。适配器检查投影字段，完整的依赖图和回执校验仍由 Kernel 负责。
 - `cancelling` 映射为运行中，待收到回执后再显示最终状态。受阻步骤映射为跳过，未确认步骤映射为待定。工作流整体未确认时，计划显示中断。后续核实成功可以继续更新同一张卡。进度分子只计算成功步骤。
 - 计划卡属于 Run，须在 `run.status` 关闭之前发布最后一版。适配器不生成 Run 终态。工作流在用户会话轮次结束后继续执行时，保持专用 Run 开放，或采用[后台任务](examples/background.jsonl)记录独立的生命周期。
+
+## 显示进度
+
+React 的 `Conversation` 会自动显示活动。宿主自己组织时间线时，两种框架都可单独使用 `ActivityCard`。传入归约后的 `entry`，一张卡对应一个活动 ID。组件遵循 `AgentUI` 的 `display.activities`，也可用 `mode` 指定 `hidden`、`summary` 或 `detailed`。已知完成数和总数时显示计数与进度条。
+
+```tsx
+import { ActivityCard } from "@shiluyuan/agent-ui-kit/react";
+
+if (entry.kind === "activity") return <ActivityCard entry={entry} />;
+```
+
+```vue
+<script setup>
+import { ActivityCard } from "@shiluyuan/agent-ui-kit/vue";
+defineProps({ entry: Object });
+</script>
+<template>
+  <ActivityCard v-if="entry.kind === 'activity'" :entry="entry" />
+</template>
+```

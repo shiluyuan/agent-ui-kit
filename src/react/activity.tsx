@@ -1,0 +1,37 @@
+"use client";
+import type { Detail, Entry } from "../core/index.js";
+import { useSettings } from "./theme.js";
+
+export interface ActivityCardProps {
+  entry: Extract<Entry, { kind: "activity" }>;
+  mode?: Detail;
+}
+
+export function ActivityCard({ entry, mode }: ActivityCardProps) {
+  const { display } = useSettings();
+  const detail = mode ?? display.activities;
+  if (detail === "hidden") return null;
+  const { title, status, steps, completed, total } = entry.value;
+  return (
+    <details className="auk-card auk-activity" open={detail === "detailed" || undefined}>
+      <summary>
+        {title} <small data-status={status}>{status}</small>
+        {total !== undefined && completed !== undefined && (
+          <span className="auk-activity-count"> {completed} / {total}</span>
+        )}
+      </summary>
+      {total !== undefined && completed !== undefined && completed <= total && (
+        <progress aria-label={title} value={completed} max={total} />
+      )}
+      {!!steps?.length && (
+        <ol>
+          {steps.map(s => (
+            <li key={s.id}>
+              {s.label} <small data-status={s.status}>{s.status}</small>
+            </li>
+          ))}
+        </ol>
+      )}
+    </details>
+  );
+}

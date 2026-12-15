@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
+import { projectWorkflowSnapshot } from "@shiluyuan/agent-ui-kit/adapters/workflow";
 import { chromium } from "playwright-core";
 import { openJournal } from "../examples/sqlite-host.mjs";
 import { openBrowserHost } from "./browser-host.mjs";
@@ -21,6 +22,19 @@ for (const [name, output] of Object.entries({
   emit("tool.started", { callId, name });
   emit("tool.completed", { callId, name, status: "succeeded", output });
 }
+const plan = {
+  schemaVersion: 1, id: "private-flow", version: "v1", revision: 1, cancelled: false,
+  status: "running", steps: [{ id: "private-query", status: "running" }],
+};
+const binding = { workflowId: plan.id, version: plan.version, runId,
+  title: "Gather data", activityId: "plan", label: () => "Query" };
+for (const event of [
+  ...projectWorkflowSnapshot(plan, binding),
+  ...projectWorkflowSnapshot({
+    ...plan, revision: 2, status: "succeeded",
+    steps: [{ id: "private-query", status: "succeeded" }],
+  }, { ...binding, previous: plan }),
+]) journal.publish(sessionId, event);
 emit("run.status", { status: "succeeded" });
 let host, browser;
 try {
@@ -38,6 +52,18 @@ try {
     const button = name => page.getByRole("button", { name, exact: true });
     const table = page.getByRole("table", { name: "Orders" });
     await table.waitFor();
+    const progress = page.getByRole("progressbar", { name: "Gather data" });
+    await progress.waitFor();
+    assert.equal(await progress.getAttribute("value"), "1");
+    assert.equal(await progress.getAttribute("max"), "1");
+    const planCard = page.locator(".auk-activity");
+    assert.equal(await planCard.count(), 1);
+    assert.match(await planCard.innerText(), /Query succeeded/);
+    assert.doesNotMatch(await planCard.innerHTML(), /private-/);
+    await planCard.locator("summary").click();
+    await progress.waitFor({ state: "hidden" });
+    await planCard.locator("summary").click();
+    await progress.waitFor();
     assert.equal(await table.locator("tbody tr").count(), 10);
     await button("Next").click();
     await table.getByText("City 11", { exact: true }).waitFor();
@@ -70,7 +96,7 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.goto(host.url + "?" + framework + "&hidden");
     await page.locator(".auk").waitFor({ state: "attached" });
-    assert.equal(await page.locator("[data-card]").count(), 0);
+    assert.equal(await page.locator("[data-card], .auk-activity").count(), 0);
     assert.deepEqual(errors, []);
     await page.close();
   }

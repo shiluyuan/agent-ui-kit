@@ -4,7 +4,7 @@ import { createApp, h } from "vue";
 import { createToolCardRegistry, replayEvents } from "@shiluyuan/agent-ui-kit/core";
 import * as R from "@shiluyuan/agent-ui-kit/react";
 import * as V from "@shiluyuan/agent-ui-kit/vue";
-import "../dist/styles.css";
+import "@shiluyuan/agent-ui-kit/styles.css";
 
 const registry = createToolCardRegistry({
   sales: "table", balance: "chart", export: "file", preview: "web", receipt: "custom",
@@ -30,11 +30,12 @@ async function mount() {
   const page = await fetch("/page").then(r => r.json());
   const state = replayEvents(sessionId, page.events);
   const hidden = location.search.includes("hidden");
-  const display = { tools: hidden ? "hidden" : "detailed", processGroups: "separate" };
+  const display = { tools: hidden ? "hidden" : "detailed", activities: hidden ? "hidden" : "detailed", processGroups: "separate" };
   if (location.search.startsWith("?vue")) {
     createApp({
       render: () => h(V.AgentUI, { preset: "detailed", display }, () =>
-        [...state.entries.values()].filter(e => e.kind === "tool").map(entry =>
+        [...state.entries.values()].map(entry =>
+          entry.kind === "activity" ? h(V.ActivityCard, { entry, key: entry.key }) :
           h(V.ToolCallCard, { entry, key: entry.key, mode: display.tools }, {
             output: () => h(V.ToolOutputCard, { sessionId, entry, ...options }),
           }))),

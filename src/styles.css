@@ -337,3 +337,17 @@
   .auk-inspector { grid-area: 1 / 3; }
   .auk-shell-grid[data-layout="sidebar"] > .auk-inspector { grid-area: 2 / 1 / auto / -1; }
 }
+
+.auk .auk-activity {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.auk .auk-activity progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--auk-accent);
+}
+.auk .auk-activity-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
