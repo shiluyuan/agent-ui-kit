@@ -10,12 +10,26 @@ import {
 } from "./types.js";
 import { reuseTimelineIndex } from "./timeline-index.js";
 import { applyEntry } from "./entry-reducer.js";
-import { maxRecent, maxBytes, digestBytes } from "./history-window.js";
+import { assertFullHistory, maxRecent, maxBytes, digestBytes } from "./history-window.js";
 import { canonical, parseAgentEvent } from "./validation.js";
 
-function settle(entries: Map<string, Entry>, runId: string) {
+function settle(entries: Map<string, Entry>, runId: string, outcome: Run["status"]) {
   for (const [key, e] of entries) {
-    if (e.runId !== runId || !("status" in e)) continue;
+    if (e.runId !== runId) continue;
+    if (e.kind === "activity" && e.value.kind === "plan") {
+      const previous = e.settledFrom ?? e.value.status;
+      if (previous !== "queued" && previous !== "running") continue;
+      const { steps, completed, total } = e.value;
+      const complete = steps?.length && steps.every(s => s.status === "succeeded") &&
+        (total === undefined || completed === undefined || completed === total);
+      const status = outcome === "failed" || outcome === "cancelled" || outcome === "interrupted"
+        ? outcome
+        : outcome === "succeeded" && complete
+          ? "succeeded"
+          : "ended";
+      entries.set(key, { ...e, settledFrom: previous, value: { ...e.value, status } });
+      continue;
+    }
     if (
       (e.kind === "message" || e.kind === "reasoning") &&
       e.status === "streaming"
@@ -41,12 +55,17 @@ function apply(
   const run = e.runId === null ? undefined : runs.get(e.runId);
   if (e.type === "run.options") {
     if (!e.runId) throw new ProtocolError("Missing run identity");
+    const options = { ...run?.options, ...e.data };
+    if (e.data.models?.length === 0 && e.data.currentModelId === undefined)
+      delete options.currentModelId;
+    if (e.data.modes?.length === 0 && e.data.currentModeId === undefined)
+      delete options.currentModeId;
     runs.set(e.runId, {
       id: e.runId,
       status: "running",
       meta: {},
       ...run,
-      options: { ...run?.options, ...e.data },
+      options,
     });
     return;
   }
@@ -103,7 +122,7 @@ function apply(
         e.type === "run.status" ? (e.data.error ?? run?.error) : run?.error,
       code: e.type === "run.status" ? (e.data.code ?? run?.code) : run?.code,
     });
-    if (isClosed(status)) settle(entries, e.runId);
+    if (isClosed(status)) settle(entries, e.runId, status);
     return;
   }
   return applyEntry(e, run, entries);
@@ -112,6 +131,7 @@ export function applyEvents(
   state: ConversationState,
   values: readonly unknown[],
 ): ConversationState {
+  assertFullHistory(state);
   if (!values.length) return state;
   const batch = values
     .map(parseAgentEvent)

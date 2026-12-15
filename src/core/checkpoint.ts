@@ -1,4 +1,4 @@
-import { maxRecent, maxBytes, digestBytes } from "./history-window.js";
+import { assertFullHistory, maxRecent, maxBytes, digestBytes } from "./history-window.js";
 import { applyEvents } from "./reducer.js";
 import { canonical, parseAgentEvent } from "./validation.js";
 import {
@@ -87,7 +87,11 @@ function entityRows(e: Entry, rows: Row[]) {
       return;
     }
     case "activity":
-      add("activity.snapshot", e.value);
+      // Reapply run closure on restore. A source-only end may still receive
+      // an authoritative run outcome, unlike an explicit terminal activity.
+      add("activity.snapshot", e.settledFrom
+        ? { ...e.value, status: e.settledFrom }
+        : e.value);
       return;
     case "task":
       add("task.linked", e.value);
@@ -118,6 +122,7 @@ function entityRows(e: Entry, rows: Row[]) {
 export function createCheckpoint(
   state: ConversationState,
 ): ConversationCheckpoint {
+  assertFullHistory(state);
   const rows: Row[] = [];
   for (const run of state.runs.values())
     rows.push({

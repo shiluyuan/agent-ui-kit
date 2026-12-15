@@ -142,3 +142,37 @@ const timeline = selectTimeline(state, presentation);
 请把 `ConversationState` 当作不可变快照，通过 `applyEvents` 生成下一份状态。对已存在的消息追加文字且显示阶段不变时，分页和待办可以复用索引。更新审批状态、修改可见性或新增消息时会重新计算。分页只限制展示范围，待办和挂靠任务可能使实际条目数超过页长。重放与状态复制仍有成本，宿主应按批传入已排序的连续增量，长历史可结合检查点恢复。
 
 运行 `node test/browser-capacity.mjs --extended` 可在 React 桌面宽度和 Vue 移动宽度下增加十万条混合记录的回放测试。每档独立打开三个页面，每个页面测量十二次文字追加到可见的时延，并检查 50 条正文窗口外的旧审批仍可见。测试使用模拟记录和本机 Chromium，结果受设备和负载影响。
+
+### 从宿主按需恢复历史
+
+已有完整会话投影的宿主可以在服务端调用 `createHistoryIndex`。它只索引当前用户有权读取的不可变会话版本。每次授权范围或版本发生变化时，用新的完整投影替换索引。构建成本与条目和运行总数成正比。保留索引可让多个客户端复用，服务端仍负责持久化完整检查点和事件日志。
+
+```js
+import {
+  createHistoryIndex, restoreHistoryPage, applyHistoryEvents,
+} from "@shiluyuan/agent-ui-kit/core";
+
+// 宿主读取已授权的完整状态。HTTP 端点还应限制请求的页长。
+const index = createHistoryIndex(fullState);
+const first = index.page({ limit: 50 });
+
+// 客户端收到 JSON 后校验会话和版本，交给 React 或 Vue 渲染 view.state。
+let view = restoreHistoryPage(sessionId, first);
+
+// 向宿主请求上一页，或用引用所指向的 entry.key 跳转。
+if (view.earlier) {
+  const previous = index.page({ before: view.earlier, limit: 50 });
+  view = restoreHistoryPage(sessionId, previous, view.state.sequence);
+}
+const around = index.page({ aroundKey: entryKey, limit: 50 });
+view = restoreHistoryPage(sessionId, around, view.state.sequence);
+
+// 服务端保证该批次从 after 对应的版本继续，先在完整状态上通过校验。
+view = applyHistoryEvents(view, { after, events });
+```
+
+- `start` 和 `total` 按原始条目的首次出现顺序计数，`keys` 仅包含连续页内的条目。显示过滤和分组在之后执行。未决审批与提问、流式正文、活跃工具、计划与后台任务、关联的来源消息与任务卡，以及必要的运行上下文会额外返回。上下文可能跨页重复，按 `entry.key` 定位。
+- 每次读取返回一页独立视图。通过 `earlier`、`hasLater` 标记缺口，清空定位参数即可返回最新页。宿主负责保存滚动锚点和丢弃失效请求，同版本的并发跳转仍需按发起顺序区分。跨会话、跨版本游标和过旧响应会触发 `ResyncRequired`。同一页上的未决项可由 `pendingEntries(view.state)` 读取。
+- 页面省略完整历史和旧事件去重窗口。仅在宿主确保增量从 `view.state.sequence` 对应版本继续时，使用 `applyHistoryEvents` 更新已加载实体。缺少前缀、出现新实体或版本不一致时，从宿主重新读取当前页。新消息首次出现也需要刷新。该视图不能交给 `applyEvents`、`createCheckpoint` 或 `createHistoryIndex`。全局统计与持久化始终使用宿主完整状态。
+
+在构建后运行 `node test/history-pages-browser.mjs` 可对照两条本地 HTTP 路径。两端读取同一份十万条混合会话，分别下载完整事件日志或服务端索引生成的首页。React 和 Vue 均使用 1280 像素宽度、50 条渲染窗口，每种方式打开三个新页面，每页追加十二次文字。测试比对首屏条目正文，操作旧审批，检查上一页和按引用跳转。导航到审批可见的时间取中位数，增量显示后再等一帧计算 P95。宿主预先归约和建索引的耗时、响应字节数单独列出。首次打开时才构建服务端索引的产品还需计入这部分成本。

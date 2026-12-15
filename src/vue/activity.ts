@@ -25,6 +25,7 @@ export const ActivityCard: DefineComponent<ActivityCardProps> = defineComponent(
           title + " ", h("small", { "data-status": status }, status),
           counted && h("span", { class: "auk-activity-count" }, ` ${completed} / ${total}`),
         ]),
+        props.entry.value.explanation && h("p", props.entry.value.explanation),
         counted && completed <= total && h("progress", { "aria-label": title, value: completed, max: total }),
         !!steps?.length && h("ol", steps.map(s => h("li", { key: s.id }, [
           s.label + " ", h("small", { "data-status": s.status }, s.status),

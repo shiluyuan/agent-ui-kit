@@ -339,6 +339,7 @@
         "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
         "kind": {"enum": ["plan", "step", "progress"]},
         "title": {"type": "string", "minLength": 1},
+        "explanation": {"type": "string", "maxLength": 1000},
         "status": {"enum": ["queued", "running", "succeeded", "failed", "cancelled", "interrupted", "ended"]},
         "steps": {"type": "array", "items": {"$ref": "#/$defs/step"}},
         "completed": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
@@ -357,6 +358,7 @@
           "type": "object",
           "properties": {
             "title": {"type": "string", "minLength": 1},
+            "explanation": {"type": "string", "maxLength": 1000},
             "status": {"enum": ["queued", "running", "succeeded", "failed", "cancelled", "interrupted", "ended"]},
             "steps": {"type": "array", "items": {"$ref": "#/$defs/step"}},
             "completed": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
@@ -499,6 +501,8 @@
       "properties": {
         "nativeChildId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
         "phase": {"enum": ["started", "updated", "ended"]},
+        "attempt": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
         "agentId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
         "summary": {"type": "string"},
         "background": {"type": "boolean"},

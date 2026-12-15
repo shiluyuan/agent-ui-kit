@@ -20,6 +20,7 @@ export function ActivityCard({ entry, mode }: ActivityCardProps) {
           <span className="auk-activity-count"> {completed} / {total}</span>
         )}
       </summary>
+      {entry.value.explanation && <p>{entry.value.explanation}</p>}
       {total !== undefined && completed !== undefined && completed <= total && (
         <progress aria-label={title} value={completed} max={total} />
       )}

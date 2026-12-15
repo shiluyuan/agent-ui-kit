@@ -62,7 +62,12 @@ export type Body =
   | Tool
   | Approval
   | Interaction
-  | { kind: "activity"; value: D["activity.snapshot"] }
+  | {
+      kind: "activity";
+      value: D["activity.snapshot"];
+      /** Original state of a plan settled implicitly by run closure. */
+      settledFrom?: "queued" | "running";
+    }
   | { kind: "task"; value: D["task.linked"] }
   | { kind: "artifact"; value: D["artifact.saved"] }
   | { kind: "delegation"; value: D["delegation.observed"] }

@@ -1,5 +1,5 @@
 import { defineComponent, h, type DefineComponent, type PropType } from "vue";
-import { agentPresenceLabels, type AgentPresenceProps } from "../core/agent-presence.js";
+import { agentPresenceLabel, type AgentPresenceProps } from "../core/agent-presence.js";
 
 export const AgentPresence: DefineComponent<AgentPresenceProps> = defineComponent({
   name: "AgentPresence",
@@ -14,8 +14,9 @@ export const AgentPresence: DefineComponent<AgentPresenceProps> = defineComponen
       return h("small", {
         class: "auk-presence",
         "data-status": status,
+        "data-phase": props.presence.phase,
         role: props.announce ? "status" : undefined,
-      }, props.labels?.[status] ?? agentPresenceLabels[status]);
+      }, agentPresenceLabel(props));
     };
   },
 });

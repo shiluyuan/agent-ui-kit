@@ -8,7 +8,10 @@ import {
   restoreCheckpoint,
   ResyncRequired,
 } from "@shiluyuan/agent-ui-kit/core";
-import { projectKernelEvent } from "@shiluyuan/agent-ui-kit/adapters/kernel";
+import {
+  projectKernelEvent,
+  recoverLegacyAcpCheckpoint,
+} from "@shiluyuan/agent-ui-kit/adapters/kernel";
 
 export function openJournal(db) {
   db.exec(`
@@ -144,9 +147,9 @@ export function openJournal(db) {
             throw new ResyncRequired("Stale checkpoint");
           state = restoreCheckpoint(sessionId, checkpoint);
         } catch (error) {
-          if (
-            !(error instanceof ResyncRequired || error instanceof SyntaxError)
-          )
+          if (!(
+            error instanceof ResyncRequired || error instanceof SyntaxError
+          ))
             throw error;
           invalidRow = cached;
           cached = undefined;
@@ -182,8 +185,35 @@ export function openJournal(db) {
       );
     return result;
   }
+  // Explicit read-only repair. Identity comes from a trusted host registry, never the browser.
+  // Keep this separate from live snapshot(), the public log and the normal checkpoint cache.
+  function readLegacyAcpSnapshot(sessionId, identities) {
+    db.exec("BEGIN");
+    try {
+      const events = db
+        .prepare("SELECT frame FROM public_events WHERE session=? ORDER BY seq")
+        .all(sessionId)
+        .map((row) => JSON.parse(row.frame));
+      const read = db.prepare(
+        "SELECT frame FROM runtime_facts WHERE execution=? AND epoch=? ORDER BY length(seq),seq",
+      );
+      const sources = identities.map(({ executionId, epoch, runId }) => ({
+        executionId,
+        epoch,
+        runId,
+        facts: read.all(executionId, epoch).map((row) => JSON.parse(row.frame)),
+      }));
+      const result = recoverLegacyAcpCheckpoint(sessionId, events, sources);
+      db.exec("COMMIT");
+      return { ...result, cursor: String(result.checkpoint.through) };
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+  }
   return {
     commitFact,
+    readLegacyAcpSnapshot,
     applyTool,
     readPage,
     snapshot,
