@@ -2,7 +2,7 @@
 import { ActivityCard } from "./activity.js";
 import { ToolOutputCard } from "./tool-cards.js";
 import type { Entry } from "../core/index.js";
-import { Resource, TaskLink, ToolCall } from "./conversation-cards.js";
+import { Resource, StatusLabel, TaskLink, ToolCall } from "./conversation-cards.js";
 import type { ConversationProps } from "./conversation.js";
 import { Approval, Interaction } from "./interactive.js";
 import { Message } from "./message.js";
@@ -74,7 +74,7 @@ export function ConversationRow({
       return mode.tasks === "hidden" ? null : (
         <section className="auk-card">
           <strong>{e.value.title}</strong>{" "}
-          <small data-status={e.value.status}>{e.value.status}</small>
+          <StatusLabel status={e.value.status} />
           {mode.tasks === "detailed" && <p>{e.value.summary}</p>}
           <TaskLink control={control} taskId={e.id} />
         </section>

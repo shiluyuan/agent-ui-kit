@@ -1,5 +1,6 @@
 "use client";
 import type { Detail, Entry } from "../core/index.js";
+import { StatusLabel } from "./conversation-cards.js";
 import { useSettings } from "./theme.js";
 
 export interface ActivityCardProps {
@@ -15,7 +16,7 @@ export function ActivityCard({ entry, mode }: ActivityCardProps) {
   return (
     <details className="auk-card auk-activity" open={detail === "detailed" || undefined}>
       <summary>
-        {title} <small data-status={status}>{status}</small>
+        {title} <StatusLabel status={status} />
         {total !== undefined && completed !== undefined && (
           <span className="auk-activity-count"> {completed} / {total}</span>
         )}
@@ -28,7 +29,7 @@ export function ActivityCard({ entry, mode }: ActivityCardProps) {
         <ol>
           {steps.map(s => (
             <li key={s.id}>
-              {s.label} <small data-status={s.status}>{s.status}</small>
+              {s.label} <StatusLabel status={s.status} />
             </li>
           ))}
         </ol>

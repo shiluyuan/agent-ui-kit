@@ -1,0 +1,126 @@
+/* The host lays out its workspace. This region owns only its conversation. */
+.auk-agent-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow-wrap: anywhere;
+  color: var(--auk-fg);
+  background: var(--auk-bg);
+}
+.auk-agent-panel[data-mode="side"],
+.auk-agent-panel[data-collapsed="true"] {
+  margin-inline-start: auto;
+  border: 1px solid var(--auk-border);
+  border-radius: var(--auk-radius);
+}
+.auk-agent-panel[data-collapsed="true"] {
+  inline-size: fit-content;
+  block-size: auto;
+  align-self: start;
+}
+.auk-agent-panel[hidden],
+.auk-agent-panel-body[hidden] {
+  display: none;
+}
+.auk-agent-panel-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--auk-space);
+  padding: var(--auk-space) var(--auk-row-gap);
+}
+.auk-agent-panel[data-collapsed="false"] > .auk-agent-panel-bar {
+  border-block-end: 1px solid var(--auk-border);
+}
+.auk-agent-panel-bar > strong {
+  min-inline-size: 0;
+  margin-inline-end: auto;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: var(--auk-text-control);
+  font-weight: 600;
+}
+.auk .auk-agent-panel-bar > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-inline-size: var(--auk-control-height);
+  padding: var(--auk-space);
+  color: var(--auk-muted);
+  border-color: transparent;
+  background: transparent;
+}
+.auk-agent-panel-bar > button > svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.auk .auk-agent-panel-bar > button:is(:hover, :focus-visible) {
+  color: var(--auk-fg);
+  background: var(--auk-surface);
+}
+.auk-agent-panel-body {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--auk-card-padding);
+}
+.auk-agent-panel[data-mode="side"] > .auk-agent-panel-body {
+  padding: var(--auk-row-gap);
+}
+.auk-agent-panel-body > * {
+  min-inline-size: 0;
+  flex: none;
+}
+.auk-agent-panel-body > :is(.auk-conversation, .auk-composer) {
+  inline-size: 100%;
+}
+.auk-agent-panel-body > .auk-conversation {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+  align-content: start;
+  padding: var(--auk-space);
+}
+.auk-agent-panel-divider {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 0;
+  inline-size: 8px;
+  display: grid;
+  align-items: center;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+.auk-agent-panel-divider::before {
+  content: "";
+  inline-size: 3px;
+  block-size: min(2.5rem, 80%);
+  border-radius: var(--auk-radius);
+  background: var(--auk-input-border);
+}
+.auk-agent-panel-divider:is(:focus-visible, :hover, :active)::before {
+  background: var(--auk-focus);
+}
+.auk .auk-agent-panel-divider:focus-visible {
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  .auk .auk-agent-panel-bar > button {
+    min-inline-size: max(44px, var(--auk-control-height));
+  }
+}
