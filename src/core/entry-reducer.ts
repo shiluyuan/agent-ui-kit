@@ -118,7 +118,12 @@ export function applyEntry(
           throw new ProtocolError("Late tool parameters");
         save({ ...tool, status: "ready", input: e.data.input, partial: "" });
       } else if (e.type === "tool.started")
-        save({ ...tool, status: "running", input: e.data.input ?? tool.input });
+        // A missing input retains streamed arguments. An explicit JSON null replaces them.
+        save({
+          ...tool,
+          status: "running",
+          ...(e.data.input !== undefined && { input: e.data.input, partial: "" }),
+        });
       else if (e.type === "tool.progress")
         save({ ...tool, status: "running", progress: e.data });
       else

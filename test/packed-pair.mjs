@@ -1,7 +1,7 @@
 // Exercise both public distribution archives as a new Node 24 application, outside either checkout.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -73,6 +73,16 @@ try {
     }finally{await worker.close();}
   `;
   node(["--input-type=module", "-e", code, binary, config]);
+  // Older worker archives are still tested by the compatibility job.
+  const features = node(["--input-type=module", "-e",
+    'import * as host from "@shiluyuan/agent-kernel-client";console.log(typeof host.createWorkflow)']);
+  if (features.trim() === "function") {
+    for (const file of ["packed-workflow.mjs", "workflow-peer.mjs"])
+      await copyFile(new URL(file, import.meta.url), join(app, file));
+    const result = node(["packed-workflow.mjs", binary]);
+    assert.match(result, /PASS packaged Kernel and UI Kit/);
+    process.stdout.write(result);
+  }
   const env = { ...process.env, KERNEL_JOURNAL: journal };
   delete env.KERNEL_BIN;
   node([join(distro, "examples", "quickstart.mjs")], env);

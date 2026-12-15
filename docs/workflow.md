@@ -47,3 +47,7 @@ defineProps({ entry: Object });
   <ActivityCard v-if="entry.kind === 'activity'" :entry="entry" />
 </template>
 ```
+
+## 联合验收
+
+在 UI Kit 源码目录运行 `node test/packed-pair.mjs /path/to/kit.tgz /path/to/extracted-kernel`。脚本将两个包安装到独立应用中。支持 `createWorkflow` 的 Kernel 包还会执行三个真实 worker，通过本地桥发送合成的工具结果和用量，模拟回执丢失。脚本核对对账后的依赖调度、重复事件去重、SQLite 重开后的回放、计费样例和两个框架的渲染。旧版 Kernel 包仅执行原有兼容性检查。

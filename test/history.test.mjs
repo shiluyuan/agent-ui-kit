@@ -84,3 +84,29 @@ test("compact history is bounded, validates input and resumes live from its curs
     );
   });
 });
+
+test("live and restored tool cards preserve omitted inputs, explicit null and resolved arguments", () => {
+  const name = "lookup", callId = "shared";
+  for (const [prefix, args, expected] of [
+    [[], {}, undefined],
+    [[], { input: null }, null],
+    [[["tool.input.ready", { name, callId, input: { a: 1 } }]], {}, { a: 1 }],
+    [[["tool.input.ready", { name, callId, input: { a: 1 } }]], { input: null }, null],
+    [[["tool.input.delta", { name, callId, text: '{"a":' }]], { input: { a: 2 } }, { a: 2 }],
+  ]) {
+    const events = seal([
+      ["run.started", {}], ...prefix,
+      ["tool.started", { name, callId, ...args }],
+      ["tool.completed", { name, callId, status: "succeeded", output: { value: 42 } }],
+    ]);
+    for (const stream of [events.slice(0, -1), events]) {
+      const live = replayEvents(id, stream);
+      const restored = restoreCheckpoint(id, JSON.parse(JSON.stringify(createCheckpoint(live))));
+      const [tool] = live.entries.values();
+      assert.equal(Object.hasOwn(tool, "input"), expected !== undefined);
+      assert.deepEqual(tool.input, expected);
+      assert.equal(tool.partial, "");
+      assert.deepEqual(restored.entries, live.entries);
+    }
+  }
+});
