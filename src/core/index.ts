@@ -14,3 +14,5 @@ export * from "./artifact-comparison.js";
 export * from "./run-tree.js";
 export { createAction, type ActionState } from "./actions.js";
 export * from "./tool-cards.js";
+export * from "./agent-presence.js";
+export * from "./live-buffer.js";
