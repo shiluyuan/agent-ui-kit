@@ -10,7 +10,7 @@ import {
 } from "./types.js";
 import { canonical, checkAnswers } from "./validation.js";
 
-function identity(kind: string, runId: string | null, id: string) {
+export function identity(kind: string, runId: string | null, id: string) {
   return JSON.stringify([kind, runId, id]);
 }
 function entityId(e: AgentEvent): string {
@@ -86,7 +86,10 @@ export function applyEntry(
         parts: "parts" in e.data ? e.data.parts : prev?.parts,
         phase: "phase" in e.data ? e.data.phase : prev?.phase,
       });
-      break;
+      // Only an existing message with unchanged visibility can reuse its
+      // page index. The role and identity were checked above.
+      return old?.kind === "message" && family === "message" &&
+        (!("phase" in e.data) || e.data.phase === old.phase);
     }
     case "tool.input.delta":
     case "tool.input.ready":
@@ -146,6 +149,11 @@ export function applyEntry(
     case "approval.expired": {
       if (old?.kind !== "approval" || old.status !== "pending")
         throw new ProtocolError("No pending approval");
+      if (
+        old.request.continuation?.key !== e.data.continuation?.key ||
+        old.request.continuation?.originRunId !== e.data.continuation?.originRunId
+      )
+        throw new ProtocolError("Mismatched request continuation");
       if (e.type === "approval.expired")
         save({ ...old, status: "expired", reason: e.data.reason });
       else {
@@ -159,6 +167,11 @@ export function applyEntry(
     case "interaction.expired": {
       if (old?.kind !== "interaction" || old.status !== "pending")
         throw new ProtocolError("No pending question");
+      if (
+        old.request.continuation?.key !== e.data.continuation?.key ||
+        old.request.continuation?.originRunId !== e.data.continuation?.originRunId
+      )
+        throw new ProtocolError("Mismatched request continuation");
       if (e.type === "interaction.expired")
         save({ ...old, status: "expired", reason: e.data.reason });
       else {

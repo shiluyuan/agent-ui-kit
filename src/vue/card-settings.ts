@@ -14,6 +14,16 @@ import {
 import { resolveAppearance, type Appearance } from "../core/appearance.js";
 export type CardDisplay = Pick<Display, "reasoning" | "tools" | "artifacts">;
 export interface CardLabels {
+  input?: string;
+  send?: string;
+  steer?: string;
+  attach?: string;
+  removeAttachment?: string;
+  stop?: string;
+  agents?: string;
+  ended?: string;
+  unconfirmed?: string;
+  retry?: string;
   answer?: string;
   pending?: string;
   summary: string;

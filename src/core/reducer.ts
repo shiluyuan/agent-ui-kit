@@ -8,6 +8,7 @@ import {
   type Entry,
   type Run,
 } from "./types.js";
+import { reuseTimelineIndex } from "./timeline-index.js";
 import { applyEntry } from "./entry-reducer.js";
 import { maxRecent, maxBytes, digestBytes } from "./history-window.js";
 import { canonical, parseAgentEvent } from "./validation.js";
@@ -105,7 +106,7 @@ function apply(
     if (isClosed(status)) settle(entries, e.runId);
     return;
   }
-  applyEntry(e, run, entries);
+  return applyEntry(e, run, entries);
 }
 export function applyEvents(
   state: ConversationState,
@@ -126,6 +127,7 @@ export function applyEvents(
       0,
     );
   let sequence = state.sequence;
+  let sameLayout = true;
   for (const event of batch) {
     if (event.sessionId !== state.sessionId)
       throw new ProtocolError("Different session");
@@ -137,7 +139,7 @@ export function applyEvents(
     }
     if (event.sequence <= sequence)
       throw new ResyncRequired("Unseen historical event");
-    apply(event, runs, entries);
+    if (!apply(event, runs, entries)) sameLayout = false;
     seen.set(event.id, digest);
     bytes += digestBytes(digest);
     while (seen.size && (seen.size > limit || bytes > maxBytes)) {
@@ -147,9 +149,10 @@ export function applyEvents(
     }
     sequence = event.sequence;
   }
-  return sequence === state.sequence
-    ? state
-    : { ...state, sequence, runs, entries, seen, seenBytes: bytes };
+  if (sequence === state.sequence) return state;
+  const next = { ...state, sequence, runs, entries, seen, seenBytes: bytes };
+  if (sameLayout) reuseTimelineIndex(state, next);
+  return next;
 }
 export const replayEvents = (id: string, events: readonly unknown[]) =>
   applyEvents(createConversation(id), events);

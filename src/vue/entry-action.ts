@@ -1,26 +1,28 @@
 import { shallowRef, watch } from "vue";
-import { createAction, initialAction } from "../core/actions.js";
+import { createAction, initialAction, type Outcome } from "../core/actions.js";
 
 // Ignore late replies when a keyed card is replaced or its component is unmounted.
-export function useEntryAction(identity: () => string) {
+export function useEntryAction(
+  identity: () => string,
+  receiptTimeoutMs?: () => number | undefined,
+) {
   const state = shallowRef(initialAction);
-  let perform: ReturnType<typeof createAction>;
+  let dispatch: ReturnType<typeof createAction>;
   watch(
     identity,
     (_value, _old, cleanup) => {
-      let active = true;
-      cleanup(() => {
-        active = false;
-      });
       state.value = initialAction;
-      perform = createAction((next) => {
-        if (active) state.value = next;
+      dispatch = createAction((next) => {
+        state.value = next;
       });
+      cleanup(dispatch.dispose);
     },
     { immediate: true, flush: "sync" },
   );
   return {
     state,
-    perform: (...args: Parameters<typeof perform>) => perform(...args),
+    canSubmit: (key: string) => dispatch.canSubmit(key),
+    perform: (key: string, action: (id: string) => Outcome, waitForEvent = true) =>
+      dispatch(key, action, waitForEvent, receiptTimeoutMs?.()),
   };
 }

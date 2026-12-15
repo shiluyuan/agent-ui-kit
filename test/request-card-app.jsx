@@ -5,6 +5,7 @@ import * as R from "@shiluyuan/agent-ui-kit/react";
 import * as V from "@shiluyuan/agent-ui-kit/vue";
 import { replayEvents } from "@shiluyuan/agent-ui-kit/core";
 
+const receiptTimeoutMs = 5_000;
 const actions = { answer: submit, resolveApproval: submit };
 let inFlight = 0;
 async function submit(intent) {
@@ -45,17 +46,23 @@ if (location.search === "?vue") {
       if (!current.value) return null;
       const { sessionId, approval, question } = current.value;
       return h(V.AgentUI, {}, () => [
-        h(V.ApprovalCard, { sessionId, entry: approval, resolveApproval: submit }),
-        h(V.InteractionCard, { sessionId, entry: question, answer: submit }),
+        h(V.ApprovalCard, { sessionId, entry: approval, resolveApproval: submit, receiptTimeoutMs }),
+        h(V.InteractionCard, { sessionId, entry: question, answer: submit, receiptTimeoutMs }),
       ]);
     },
   }).mount(container);
   window.showCards = (...args) => { current.value = requests(...args); };
 } else {
   const root = createRoot(container);
+  window.drafts = [];
+  window.showDraft = (sessionId, initialText) => root.render(<R.AgentUI>
+    <R.Composer sessionId={sessionId} initialText={initialText}
+      onDraftChange={draft => window.drafts.push(draft)}
+      actions={{ send: submit }} capabilities={{ send: true }} />
+  </R.AgentUI>);
   window.showCards = (...args) => {
     const { sessionId, approval, question } = requests(...args);
-    const controls = { sessionId, actions, capabilities: { resolveApproval: true, answer: true } };
+    const controls = { sessionId, actions, receiptTimeoutMs, capabilities: { resolveApproval: true, answer: true } };
     root.render(<R.AgentUI>
       <R.Approval {...controls} entry={approval} />
       <R.Interaction {...controls} entry={question} />

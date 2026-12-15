@@ -15,8 +15,6 @@ import {
 import {
   createConversation,
   watchConversation,
-  type Actions,
-  type Entry,
   type EventSourceAdapter,
   type LiveState,
   type ConversationState,
@@ -29,14 +27,13 @@ import { themeVariables, type ThemeTokens } from "../core/theme.js";
 import type { Appearance } from "../core/appearance.js";
 export type { Appearance } from "../core/appearance.js";
 export type { ThemeTokens } from "../core/theme.js";
-import { requestCardKey } from "../core/actions.js";
-import { useEntryAction } from "./entry-action.js";
 import {
   provideCardSettings,
   useCardSettings,
   type CardLabels,
 } from "./card-settings.js";
 export type { CardDisplay, CardLabels } from "./card-settings.js";
+export { ApprovalCard } from "./approval-card.js";
 export { InteractionCard } from "./interaction-card.js";
 export { ReasoningCard, ToolCallCard, ArtifactCard } from "./cards.js";
 
@@ -82,79 +79,6 @@ export function useConversation(options: {
   onUnmounted(() => stop?.());
   return live;
 }
-
-type ApprovalEntry = Extract<Entry, { kind: "approval" }>;
-export const ApprovalCard: DefineComponent<{
-  sessionId: string;
-  entry: ApprovalEntry;
-  resolveApproval?: Actions["resolveApproval"];
-}> = defineComponent({
-  name: "AgentApprovalCard",
-  props: {
-    sessionId: { type: String, required: true },
-    entry: { type: Object as PropType<ApprovalEntry>, required: true },
-    resolveApproval: Function as PropType<Actions["resolveApproval"]>,
-  },
-  setup(props, { slots }) {
-    const { state, perform } = useEntryAction(() =>
-      requestCardKey(props.sessionId, props.entry),
-    );
-    return () => {
-      const { entry, resolveApproval } = props;
-      const busy = ["submitting", "accepted"].includes(state.value.status);
-      return h(
-        "section",
-        {
-          class: "auk-card",
-          "data-kind": "approval",
-          "data-status": entry.status,
-          "aria-label": entry.request.title,
-        },
-        [
-          h("strong", entry.request.title),
-          entry.status === "pending" && resolveApproval
-            ? h(
-                "div",
-                { class: "auk-actions" },
-                entry.request.options.map((option) =>
-                  h(
-                    "button",
-                    {
-                      key: option.id,
-                      type: "button",
-                      disabled: busy,
-                      onClick: () =>
-                        perform(option.id, (id) =>
-                          resolveApproval({
-                            sessionId: props.sessionId,
-                            runId: entry.runId,
-                            requestId: entry.id,
-                            optionId: option.id,
-                            clientRequestId: id,
-                            continuation: entry.request.continuation,
-                          }),
-                        ),
-                    },
-                    option.label,
-                  ),
-                ),
-              )
-            : h(
-                "span",
-                { role: "status" },
-                slots.status?.({ entry }) ??
-                  entry.request.options.find((o) => o.id === entry.optionId)
-                    ?.label ??
-                  entry.status,
-              ),
-          state.value.status === "error" && entry.status === "pending"
-            ? h("span", { role: "alert" }, state.value.error)
-            : null,
-        ],
-      );
-    };
-  },
-});
 
 export const AgentUI: DefineComponent<{
   appearance?: Partial<Appearance>;
@@ -203,3 +127,4 @@ export * from "./message.js";
 export { usePagedTimeline, vTimelineAnchor } from "./paging.js";
 export * from "./artifact-comparison.js";
 export { UsageCard } from "./usage.js";
+export * from "./controls.js";

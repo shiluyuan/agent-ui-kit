@@ -1,5 +1,5 @@
 import type { PresentationOptions } from "./presentation.js";
-import { isClosed, type ConversationState } from "./types.js";
+import { isClosed, pendingEntries, type ConversationState } from "./types.js";
 
 export type FlowPhase =
   | "idle"
@@ -31,14 +31,8 @@ function phaseOf(state: ConversationState, runId?: string): FlowPhase {
     else if (run.status === "paused") latest = "paused";
     else latest = "finished";
   }
-  for (const entry of state.entries.values()) {
-    if (runId !== undefined && entry.runId !== runId) continue;
-    if (
-      (entry.kind === "approval" || entry.kind === "interaction") &&
-      entry.status === "pending"
-    )
-      return "waiting";
-  }
+  if (pendingEntries(state).some(e => runId === undefined || e.runId === runId))
+    return "waiting";
   return active ? "active" : latest;
 }
 

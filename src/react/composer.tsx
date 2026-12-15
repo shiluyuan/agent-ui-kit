@@ -1,10 +1,18 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useAction, type AttachmentRef } from "./actions.js";
 import type { Controls } from "./interactive.js";
 import { useSettings } from "./theme.js";
 
+export type ComposerDraft = {
+  sessionId: string;
+  steerTarget?: { runId: string; expectedTurnId: string };
+  text: string;
+};
 export type ComposerProps = Controls & {
+  /** Seed each new session or steering turn. The host owns draft storage. */
+  initialText?: string;
+  onDraftChange?: (draft: ComposerDraft) => void;
   runId?: string;
   placeholder?: string;
   steerTarget?: { runId: string; expectedTurnId: string };
@@ -26,7 +34,18 @@ function ComposerForm(c: ComposerProps) {
     send = useAction(),
     pick = useAction(),
     [attachments, setAttachments] = useState<readonly AttachmentRef[]>([]),
-    [value, set] = useState("");
+    [value, set] = useState(c.initialText ?? "");
+  const revision = useRef(0);
+  const composing = useRef(false);
+  function update(text: string) {
+    revision.current++;
+    set(text);
+    c.onDraftChange?.({
+      sessionId: c.sessionId,
+      ...(c.steerTarget ? { steerTarget: { ...c.steerTarget } } : {}),
+      text,
+    });
+  }
   const target = c.steerTarget;
   const enabled = target
     ? Boolean(c.actions?.steer && c.capabilities?.steer)
@@ -34,7 +53,8 @@ function ComposerForm(c: ComposerProps) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     const text = value.trim();
-    if ((!text && !attachments.length) || !enabled || pick.busy) return;
+    if ((!text && !attachments.length) || !enabled || composing.current || send.busy || pick.busy) return;
+    const current = revision.current;
     const sent = await send.perform(
       JSON.stringify([
         c.sessionId,
@@ -55,7 +75,7 @@ function ComposerForm(c: ComposerProps) {
       false,
     );
     if (sent) {
-      set((cur) => (cur.trim() === text ? "" : cur));
+      if (current === revision.current && !composing.current) update("");
       setAttachments((a) => a.filter((item) => !attachments.includes(item)));
     }
   }
@@ -87,12 +107,14 @@ function ComposerForm(c: ComposerProps) {
         placeholder={c.placeholder ?? labels.input}
         value={value}
         disabled={!enabled}
-        onChange={(e) => set(e.target.value)}
+        onChange={(e) => update(e.target.value)}
+        onCompositionStart={() => { composing.current = true; }}
+        onCompositionEnd={() => { composing.current = false; }}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            e.currentTarget.form?.requestSubmit();
-          }
+          if (e.key !== "Enter" || e.shiftKey || composing.current ||
+              e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+          e.preventDefault();
+          if (!e.repeat) e.currentTarget.form?.requestSubmit();
         }}
       />
       <div className="auk-options">
@@ -155,7 +177,7 @@ function ComposerForm(c: ComposerProps) {
 }
 function CancelButton(c: Controls & { runId: string }) {
   const { labels } = useSettings(),
-    action = useAction();
+    action = useAction(c.receiptTimeoutMs);
   return (
     <>
       <button
@@ -173,6 +195,9 @@ function CancelButton(c: Controls & { runId: string }) {
       >
         {labels.stop}
       </button>
+      {action.status === "unconfirmed" && (
+        <span role="alert">{labels.unconfirmed}</span>
+      )}
       {action.error && <span role="alert">{action.error}</span>}
     </>
   );

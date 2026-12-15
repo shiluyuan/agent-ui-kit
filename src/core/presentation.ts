@@ -1,4 +1,6 @@
-import type { ConversationState, Entry } from "./types.js";
+import { identity } from "./entry-reducer.js";
+import { timelineIndex, type TimelineIndex } from "./timeline-index.js";
+import { pendingEntries, type ConversationState, type Entry } from "./types.js";
 
 export type Detail = "hidden" | "summary" | "detailed";
 export interface Display {
@@ -127,6 +129,17 @@ function visible(e: Entry, mode: Display, customExtensions: boolean): boolean {
       );
   }
 }
+/** Read only actionable prompts routed out of the conversation. */
+export function selectInbox(
+  state: ConversationState,
+  options: PresentationOptions = {},
+  inherited?: Display,
+) {
+  const display = resolveDisplay(options, inherited);
+  return pendingEntries(state).filter(e =>
+    (e.kind === "approval" ? display.approvals : display.interactions) === "host");
+}
+
 export type TimelineRow =
   | { kind: "entry"; key: string; entry: Entry }
   | { kind: "process"; key: string; runId: string | null; entries: Entry[] };
@@ -162,77 +175,80 @@ export interface TimelineOptions extends PresentationOptions {
   /** The host can render registered extensions without a text fallback. */
   customExtensions?: boolean;
 }
+function buildIndex(
+  state: ConversationState,
+  display: Display,
+  custom: boolean,
+  signature: string,
+): TimelineIndex {
+  const keys: string[] = [], pinned: number[] = [], inbox: string[] = [];
+  const children = new Map<string, string[]>();
+  function included(e: Entry) {
+    if (!visible(e, display, custom)) return false;
+    if (isPending(e)) return true;
+    if (Array.isArray(display.entries) && !display.entries.includes(e.kind)) return false;
+    return !(display.subagents === "hidden" && e.runId && e.kind !== "task" &&
+      state.runs.get(e.runId)?.meta.parentRunId);
+  }
+  function message(runId: string | null, id: string) {
+    const origin = state.entries.get(identity("message", runId, id));
+    return origin?.kind === "message" && included(origin) ? origin.key : undefined;
+  }
+  for (const e of state.entries.values()) {
+    if (isPending(e) &&
+        (e.kind === "approval" ? display.approvals : display.interactions) === "host")
+      inbox.push(e.key);
+    if (!included(e)) continue;
+    if (e.kind === "task" && e.value.originMessageId) {
+      // The origin may follow its task, or be a session-scoped message.
+      const id = e.value.originMessageId;
+      const key = message(e.value.originRunId ?? null, id) ?? message(null, id);
+      if (key) {
+        const group = children.get(key) ?? [];
+        group.push(e.key);
+        children.set(key, group);
+        continue;
+      }
+    }
+    if (isPending(e)) pinned.push(keys.length);
+    keys.push(e.key);
+  }
+  return { signature, keys, pinned, inbox, children };
+}
+
 export function selectTimeline(
   state: ConversationState,
   options: TimelineOptions = {},
   inherited?: Display,
 ) {
   const display = resolveDisplay(options, inherited);
-  const inbox: Prompt[] = [];
-  const entries: Entry[] = [];
-  const messages = new Set<string>();
-  for (const e of state.entries.values()) {
-    if (
-      isPending(e) &&
-      (e.kind === "approval" ? display.approvals : display.interactions) ===
-        "host"
-    )
-      inbox.push(e);
-    if (!visible(e, display, options.customExtensions === true)) continue;
-    if (
-      Array.isArray(display.entries) &&
-      !display.entries.includes(e.kind) &&
-      !isPending(e)
-    )
-      continue;
-    if (
-      display.subagents === "hidden" &&
-      e.runId &&
-      state.runs.get(e.runId)?.meta.parentRunId &&
-      e.kind !== "task" &&
-      !isPending(e)
-    )
-      continue;
-    entries.push(e);
-    if (e.kind === "message") messages.add(JSON.stringify([e.runId, e.id]));
-  }
-
-  const anchors = new Map<string, Entry[]>();
-  const standalone = entries.filter((e) => {
-    if (e.kind !== "task" || !e.value.originMessageId) return true;
-    const origin = JSON.stringify([
-      e.value.originRunId,
-      e.value.originMessageId,
-    ]);
-    const key = messages.has(origin)
-      ? origin
-      : JSON.stringify([null, e.value.originMessageId]);
-    if (!messages.has(key)) return true;
-    const group = anchors.get(key) ?? [];
-    group.push(e);
-    anchors.set(key, group);
-    return false;
-  });
+  const custom = options.customExtensions === true;
+  const signature = JSON.stringify([display, custom]);
+  const { keys, pinned, inbox, children } = timelineIndex(state, signature,
+    () => buildIndex(state, display, custom, signature));
   const limit = options.limit;
   const tailStart =
     limit !== undefined && Number.isSafeInteger(limit) && limit > 0
-      ? Math.max(0, standalone.length - limit)
+      ? Math.max(0, keys.length - limit)
       : 0;
-  const anchor = options.fromKey ? standalone.findIndex(e => e.key === options.fromKey) : -1;
+  const anchor = options.fromKey ? keys.indexOf(options.fromKey) : -1;
   const start = anchor < 0 ? tailStart : Math.min(tailStart, anchor);
-  const previousPageKey = start > 0 && limit ? standalone[Math.max(0, start - limit)].key : undefined;
+  const previousPageKey = start > 0 && limit ? keys[Math.max(0, start - limit)] : undefined;
   const page: Entry[] = [];
-  let hasEarlier = false;
-  for (const [index, e] of standalone.entries()) {
-    if (index < start && !isPending(e)) {
-      hasEarlier = true;
-      continue;
-    }
-    page.push(e);
-    if (e.kind === "message") {
-      const children = anchors.get(JSON.stringify([e.runId, e.id]));
-      if (children) for (const child of children) page.push(child);
-    }
+  for (const index of pinned) {
+    if (index >= start) break;
+    page.push(state.entries.get(keys[index])!);
   }
-  return { display, rows: groupEntries(page, display), inbox, hasEarlier, previousPageKey };
+  const hasEarlier = page.length < start;
+  for (let i = start; i < keys.length; i++) {
+    const key = keys[i];
+    page.push(state.entries.get(key)!);
+    const group = children.get(key);
+    if (group) for (const child of group) page.push(state.entries.get(child)!);
+  }
+  return {
+    display, rows: groupEntries(page, display),
+    inbox: inbox.map(key => state.entries.get(key) as Prompt),
+    hasEarlier, previousPageKey,
+  };
 }

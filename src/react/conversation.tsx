@@ -2,6 +2,8 @@
 import { type ReactNode } from "react";
 import type { MessageProps } from "./message.js";
 import {
+  buildRunForest,
+  type RunBranch,
   pendingEntries,
   type ConversationState,
   type Entry,
@@ -10,7 +12,7 @@ import {
 import { useSettings, type Labels } from "./theme.js";
 import { Approval, Interaction, type Controls } from "./interactive.js";
 import {
-  selectTimeline,
+  selectInbox,
   type PresentationOptions,
 } from "../core/presentation.js";
 import { TimelineSection } from "./reading-position.js";
@@ -116,7 +118,7 @@ function ConversationView(p: ConversationProps) {
 export function PendingList(p: ConversationProps & { routedOnly?: boolean }) {
   const { display } = useSettings();
   const pending = p.routedOnly
-    ? selectTimeline(p.state, p, display).inbox
+    ? selectInbox(p.state, p, display)
     : pendingEntries(p.state);
   const control = { ...p, sessionId: p.state.sessionId };
   return (
@@ -133,30 +135,19 @@ export function PendingList(p: ConversationProps & { routedOnly?: boolean }) {
 }
 export function RunTree({ state }: { state: ConversationState }) {
   const { labels } = useSettings();
-  const branch = (id: string): ReactNode => {
-    const r = state.runs.get(id)!;
-    const children = [...state.runs.values()].filter(
-      (x) => x.meta.parentRunId === id,
-    );
-    return (
-      <li key={id}>
-        {r.meta.label ?? r.meta.agentId ?? r.id}{" "}
-        <small data-status={r.status}>
-          {r.status === "ended" ? labels.ended : r.status}
-        </small>
-        {children.length > 0 && <ul>{children.map((x) => branch(x.id))}</ul>}
-      </li>
-    );
-  };
+  const branch = ({ run, children }: RunBranch): ReactNode => (
+    <li key={run.id}>
+      {run.meta.label ?? run.meta.agentId ?? run.id}{" "}
+      <small data-status={run.status}>
+        {run.status === "ended" ? labels.ended : run.status}
+      </small>
+      {children.length > 0 && <ul>{children.map(branch)}</ul>}
+    </li>
+  );
   return (
     <nav aria-label={labels.agents}>
-      <ul>
-        {[...state.runs.values()]
-          .filter(
-            (x) => !x.meta.parentRunId || !state.runs.has(x.meta.parentRunId),
-          )
-          .map((x) => branch(x.id))}
-      </ul>
+      <ul>{buildRunForest(state).map(branch)}</ul>
     </nav>
   );
 }
+export { PendingList as Inbox };

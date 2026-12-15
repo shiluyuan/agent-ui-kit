@@ -13,7 +13,7 @@ try {
     args: ["--no-sandbox"],
   });
   for (const view of ["react", "vue"])
-    for (const events of [2000, 10000]) {
+    for (const events of process.argv.includes("--extended") ? [2000, 10000, 100000] : [2000, 10000]) {
       const mount = [],
         updates = [],
         heap = [];

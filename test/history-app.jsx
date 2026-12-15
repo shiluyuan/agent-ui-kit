@@ -23,7 +23,7 @@ events.push(event({ runId, type: "approval.requested", data: {
   requestId: "old", title: "Archive notes?", options: [{ id: "yes", label: "Archive", effect: "allow", scope: "once" }],
 } }));
 const scenario = new URLSearchParams(location.search).get("bench");
-const count = scenario === "10000" ? 10000 : 2000;
+const count = scenario === "100000" ? 100000 : scenario === "10000" ? 10000 : 2000;
 for (let i = 1; i < count; i++) {
   if (scenario && i % 8 === 0) {
     events.push(event({runId,type:"artifact.saved",data:{artifactId:"a"+i, version:1,title:"Report "+i,mediaType:"text/plain"}}));

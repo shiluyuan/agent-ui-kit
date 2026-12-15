@@ -21,6 +21,7 @@ type QuestionEntry = Extract<Entry, { kind: "interaction" }>;
 type Props = {
   sessionId: string;
   entry: QuestionEntry;
+  receiptTimeoutMs?: number;
   answer?: Actions["answer"];
 };
 export const InteractionCard: DefineComponent<Props> = defineComponent({
@@ -28,18 +29,21 @@ export const InteractionCard: DefineComponent<Props> = defineComponent({
   props: {
     sessionId: { type: String, required: true },
     entry: { type: Object as PropType<QuestionEntry>, required: true },
+    receiptTimeoutMs: Number,
     answer: Function as PropType<Actions["answer"]>,
   },
   setup(props) {
     const identity = computed(() =>
       requestCardKey(props.sessionId, props.entry),
     );
-    const action = useEntryAction(() => identity.value),
+    const action = useEntryAction(() => identity.value, () => props.receiptTimeoutMs),
       validation = ref(""),
       settings = useCardSettings();
+    let submitted: Payload<"interaction.answered">["answers"] | undefined;
     watch(
       identity,
       () => {
+        submitted = undefined;
         validation.value = "";
       },
       { flush: "sync" },
@@ -47,9 +51,14 @@ export const InteractionCard: DefineComponent<Props> = defineComponent({
     function submit(event: SubmitEvent) {
       event.preventDefault();
       const { entry, sessionId, answer } = props;
-      if (!answer || entry.status !== "pending") return;
+      if (!answer || entry.status !== "pending" ||
+          action.state.value.status === "submitting" ||
+          action.state.value.status === "accepted") return;
       const form = new FormData(event.currentTarget as HTMLFormElement);
+      // Disabled inputs are not included in FormData. Preserve the exact original
+      // payload when retrying a request with an ambiguous outcome.
       const answers: Payload<"interaction.answered">["answers"] =
+        action.state.value.status === "unconfirmed" && submitted ? submitted :
         Object.fromEntries(
           entry.request.questions.flatMap((q) => {
             const values = form.getAll(q.id).map(String);
@@ -66,6 +75,7 @@ export const InteractionCard: DefineComponent<Props> = defineComponent({
         return;
       }
       validation.value = "";
+      submitted = answers;
       void action.perform(JSON.stringify(answers), (clientRequestId) =>
         answer({
           sessionId,
@@ -100,7 +110,8 @@ export const InteractionCard: DefineComponent<Props> = defineComponent({
                   disabled:
                     !props.answer ||
                     status === "submitting" ||
-                    status === "accepted",
+                    status === "accepted" ||
+                    status === "unconfirmed",
                 },
                 [
                   ...e.request.questions.map((q) =>
@@ -132,6 +143,12 @@ export const InteractionCard: DefineComponent<Props> = defineComponent({
                 "p",
                 e.answers ? JSON.stringify(e.answers) : (e.reason ?? e.status),
               ),
+          pending && status === "unconfirmed"
+            ? h("span", { role: "alert" }, labels.unconfirmed ?? "Delivery unconfirmed")
+            : null,
+          pending && status === "unconfirmed"
+            ? h("button", { type: "submit", disabled: !props.answer }, labels.retry ?? "Try again")
+            : null,
           pending && status === "accepted"
             ? h("small", { role: "status" }, labels.pending)
             : null,

@@ -8,12 +8,14 @@ import {
   type Actions,
   type Capabilities,
 } from "./actions.js";
-export { Composer, type ComposerProps } from "./composer.js";
+export { Composer, type ComposerDraft, type ComposerProps } from "./composer.js";
 
 export interface Controls {
   sessionId: string;
   actions?: Actions;
   capabilities?: Capabilities;
+  /** Deadline for approval, answer and cancel receipts, including transport. */
+  receiptTimeoutMs?: number;
 }
 type ApprovalProps = Controls & {
   entry: Extract<Entry, { kind: "approval" }>;
@@ -27,7 +29,7 @@ export function Approval(props: ApprovalProps) {
 
 function ApprovalForm({ entry, ...c }: ApprovalProps) {
   const { labels } = useSettings(),
-    action = useAction();
+    action = useAction(c.receiptTimeoutMs);
   return (
     <section
       className="auk-card"
@@ -42,7 +44,7 @@ function ApprovalForm({ entry, ...c }: ApprovalProps) {
               type="button"
               key={o.id}
               disabled={
-                action.busy ||
+                !action.canSubmit(o.id) ||
                 !c.capabilities?.resolveApproval ||
                 !c.actions?.resolveApproval
               }
@@ -73,6 +75,9 @@ function ApprovalForm({ entry, ...c }: ApprovalProps) {
       {entry.status === "pending" && action.status === "accepted" && (
         <small role="status">{labels.pending}</small>
       )}
+      {entry.status === "pending" && action.status === "unconfirmed" && (
+        <span role="alert">{labels.unconfirmed}</span>
+      )}
       {entry.status === "pending" && action.error && (
         <span role="alert">{action.error}</span>
       )}
@@ -91,7 +96,7 @@ export function Interaction(props: InteractionProps) {
 
 function InteractionForm({ entry, ...c }: InteractionProps) {
   const { labels } = useSettings(),
-    action = useAction();
+    action = useAction(c.receiptTimeoutMs);
   const [answers, set] = useState<Payload<"interaction.answered">["answers"]>(
     {},
   );
@@ -134,7 +139,8 @@ function InteractionForm({ entry, ...c }: InteractionProps) {
         <>
           <fieldset
             disabled={
-              action.busy || !c.capabilities?.answer || !c.actions?.answer
+              action.busy || action.status === "unconfirmed" ||
+              !c.capabilities?.answer || !c.actions?.answer
             }
           >
             {entry.request.questions.map((q) => (
@@ -191,6 +197,14 @@ function InteractionForm({ entry, ...c }: InteractionProps) {
             ))}
             <button type="submit">{labels.answer}</button>
           </fieldset>
+          {action.status === "unconfirmed" && (
+            <>
+              <span role="alert">{labels.unconfirmed}</span>
+              <button type="submit" disabled={!c.capabilities?.answer || !c.actions?.answer}>
+                {labels.retry}
+              </button>
+            </>
+          )}
           {action.status === "accepted" && (
             <small role="status">{labels.pending}</small>
           )}

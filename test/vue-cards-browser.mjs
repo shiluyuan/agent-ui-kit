@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { chromium } from "playwright-core";
 import { openJournal } from "../examples/sqlite-host.mjs";
+import { verifyVueControls } from "./vue-controls-browser.mjs";
 import { openBrowserHost } from "./browser-host.mjs";
 const db = new DatabaseSync(":memory:");
 const journal = openJournal(db);
@@ -41,6 +42,7 @@ try {
     executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
     args: ["--no-sandbox"],
   });
+  await verifyVueControls(browser);
   const tab = await browser.newPage();
   const errors = [];
   tab.on("pageerror", (e) => errors.push(e.message));

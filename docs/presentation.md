@@ -18,7 +18,7 @@ React 的 AgentUI 和 Conversation，以及 Vue 的 AgentUI 与 useTimeline，�
 
 需要把连续的工具与公开摘要折成一行，可设置 display={{ processGroups: "collapsed", tools: "summary", reasoning: "collapsed" }}。分组按运行归属区分，不会合并权限请求、提问、交付物或最终回复。React 提供默认折叠控件。Vue 可通过 useTimeline 的 rows 和 scoped cards 实现宿主布局。
 
-打开 approvals 或 interactions 的 host 模式时，宿主用 PendingList 的 routedOnly 或 Vue 的 inbox 展示当前待办。默认内联的待办即使来自隐藏的子执行，或者已经落在历史分页之外，也会保留入口。自定义卡片只处理符合当前配置的条目。没有公开 fallback 的扩展需要宿主提供渲染器。
+将 `approvals` 或 `interactions` 设为 `"host"` 后，在侧栏用 `<Inbox routedOnly>` 展示移出的待办。默认内联的待办即使来自隐藏的子执行，或者已经落在历史分页之外，也会保留入口。自定义卡片只处理符合当前配置的条目。没有公开 fallback 的扩展需要宿主提供渲染器。
 
 ## 精确选择条目与布局
 
@@ -37,9 +37,66 @@ React 的 AgentUI 和 Conversation，以及 Vue 的 AgentUI 与 useTimeline，�
 
 Vue 的子组件可以调用 `const view = useTimeline(() => live.value.state)`。用 `view.value.rows` 渲染按配置选出的条目或过程组，用 `view.value.inbox` 渲染交给宿主的待办。ApprovalCard 和 InteractionCard 分别接受 resolveApproval 和 answer。后者支持文本、单选、多选、失败重试以及等待真实回执。自定义视图单独传入 useTimeline 的 display 时，可将返回的 display 字段作为单卡的 mode。宿主可以将当前 preset 保存到自己的用户偏好；恢复页面时用同一份会话检查点。
 
+## 输入框、待办与运行树
+
+从 `@shiluyuan/agent-ui-kit/react` 或 `@shiluyuan/agent-ui-kit/vue` 导入下列组件。两端使用同一个 `ConversationState`，由宿主提供已授权的 `actions` 和 `capabilities`。输入框和待办列表只启用同时具有回调和对应能力标记的操作。宿主仍需在处理请求时校验权限和目标。
+
+| 组件 | 接入方式 |
+| --- | --- |
+| `Composer` | 传 `sessionId`、`actions`、`capabilities`。默认调用 `send`。传入 `steerTarget={{ runId, expectedTurnId }}` 后调用 `steer`，向指定轮次追加文本。单独的 `runId` 属性指定停止按钮的目标，由 `cancel` 处理。 |
+| `PendingList` / `Inbox` | 两个名称指向同一组件。传入 `state`，默认列出会话中所有待处理审批和问答。开启 `routedOnly` 后仅显示当前 `preset` 和 `display` 分配给宿主的待办。让列表和主时间线继承同一份显示配置，可避免重复出现可操作的卡片。 |
+| `RunTree` | 传入 `state`，按 `parentRunId` 展示父子执行及状态。父执行暂缺时子执行先显示在根层，父执行到达后自动归入对应分支，同级保留首次出现顺序。自绘时可从 `/core` 导入 `buildRunForest(state)`，每个节点包含 `run` 和 `children`。 |
+
+在 Vue 3 中，可以把以下组件放进已有会话页。示例中的 `state`、`actions` 和 `capabilities` 由页面传入。React 使用同名组件和属性，见上面的 JSX 示例和[输入框接入](integration.md)。
+
+```vue
+<script setup lang="ts">
+import { AgentUI, Composer, Inbox, RunTree } from "@shiluyuan/agent-ui-kit/vue";
+import type { Actions, Capabilities, ConversationState } from "@shiluyuan/agent-ui-kit/core";
+
+defineProps<{ state: ConversationState; actions: Actions; capabilities: Capabilities }>();
+</script>
+
+<template>
+  <AgentUI :display="{ approvals: 'host', interactions: 'host' }">
+    <aside>
+      <RunTree :state="state" />
+      <Inbox routed-only :state="state" :actions="actions"
+             :capabilities="capabilities" :receipt-timeout-ms="30000" />
+    </aside>
+    <Composer :session-id="state.sessionId" :actions="actions" :capabilities="capabilities" />
+  </AgentUI>
+</template>
+```
+
+`Enter` 发送，`Shift+Enter` 换行，输入法组词期间的回车不会提交。普通发送模式支持只发附件。宿主的 `pickAttachments` 返回含 `resourceId`、`label` 和可选 `mediaType` 的资源引用，输入框按 `resourceId` 去重。选择附件期间暂停发送。追加到当前轮次只支持文本。
+
+切换会话或 `steerTarget` 的运行、轮次时，输入框重建并清空旧附件。React 和 Vue 的 `initialText` 在新输入框创建时读取，`onDraftChange` 收到 `{ sessionId, steerTarget?, text }`。宿主可按会话和目标轮次保存草稿，重新进入时传回 `initialText`。成功发送会清空已提交的草稿，发送期间继续输入的文字会保留。组件不自行把草稿写入浏览器存储。
+
 ## 在侧栏复用一张审批卡或问答卡
 
 React 的 `Approval`、`Interaction` 和 Vue 的 `ApprovalCard`、`InteractionCard` 都可放在固定的面板位置。宿主传入当前的 `sessionId` 和归约器生成的 `entry`。同一请求更新或切换外观时保留草稿和提交状态。切换会话或选中另一条请求时，新卡从空白状态开始，即使两条请求使用同一个问题 ID。旧请求的延迟回执只对应旧操作。已提交的决定和答案仍由宿主事件确认。
+
+React 单卡使用 `actions` 与 `capabilities`。Vue 单卡直接接收 `resolveApproval` 或 `answer`，只读时省略回调。
+
+### 回执超时与手动重试
+
+通过 `receiptTimeoutMs` 配置审批、回答和停止请求的等待时间。React 的 `Conversation`、两端的待办列表、单卡和 `Composer` 均可传入。默认 30 秒，从提交开始计时，包含网络等待时间。发送消息、追加文本和选择附件按回调返回结果结束本次操作，宿主自行设置这些回调的网络超时。
+
+| 状态 | 界面和宿主行为 |
+| --- | --- |
+| `submitting` | 回调正在执行，同一操作暂时锁定。 |
+| `accepted` | 回调已成功返回，仍在等待权威事件。审批由 `approval.resolved` 确认，回答由 `interaction.answered` 确认，失效由对应的 `.expired` 事件处理。停止请求以运行状态为准，宿主在终态后移除输入框的 `runId`。 |
+| `unconfirmed` | 到期仍未确认，界面提示结果未知，不自动重发。用户可重新点原审批选项、重试原答案或再次点击停止。相同操作沿用原 `clientRequestId`，待确认期间不能改选相反的审批决定或编辑已提交的答案。 |
+| `error` | 回调抛错或返回被拒绝的 Promise 时显示错误，保留输入。直接重试同一操作沿用原 ID。此前已超时的操作重试失败时仍保持 `unconfirmed`。 |
+
+宿主须把 `clientRequestId` 原样传给服务端，按授权主体、会话和操作身份持久化去重，同一 ID 携带不同参数时拒绝执行。刷新、组件重建和跨设备操作可能产生新 ID，服务端还要保证同一待办只生效一次。遇到冲突时读取最新待办或回放事件。超时和组件卸载只结束界面等待，服务端仍可能完成原操作。
+
+自绘控件可从 `@shiluyuan/agent-ui-kit/core` 导入 `createAction` 和 `ActionState`。每个独立请求创建一个 `const perform = createAction(notify, receiptTimeoutMs)`，用 `perform.canSubmit(key)` 判断可否提交，并调用 `perform(key, clientRequestId => submit(clientRequestId))`。让 `key` 稳定标识选项或答案内容。收到权威回执后调用 `perform.reset()`，组件卸载时调用 `perform.dispose()`。若操作只等回调返回，第三个参数传 `false`。
+
+### 跨运行续接
+
+普通请求按会话、运行、请求种类和 `requestId` 区分。需要跨运行恢复的审批或问答使用会话级 `runId: null`，并在 `data.continuation` 保存 `{ originRunId, key }`。卡片将这两个字段原样传给 `resolveApproval` 或 `answer`。宿主在确认或过期事件中须保留原始 `requestId`、`runId` 和完整的 `continuation`。即使从检查点恢复，归约器也会拒绝来源运行或续接键不匹配的回执，原待办保持未处理。新运行承接后续工作，具体映射见[适配规则](adapters.md)。
 
 ## 已验证的来源边界
 
@@ -76,3 +133,12 @@ const timeline = selectTimeline(state, presentation);
 ```
 
 侧栏可渲染 timeline.inbox，将待办留在主对话时改用 inline。runId 限定阶段判断；时间线可见条目的选择沿用 selectTimeline 的现有配置。
+
+
+## 长会话与待办
+
+分页时 React 传入 `pageSize`，Vue 使用 `usePagedTimeline`，纯逻辑接入可调用 `selectTimeline(state, { limit: 50 })`。独立侧栏可使用 `selectInbox(state, { display: { approvals: "host" } })` 读取移到宿主的待办，或用 `pendingEntries(state)` 读取全部待办。两者都保留事件顺序，不需要构建整段时间线。
+
+请把 `ConversationState` 当作不可变快照，通过 `applyEvents` 生成下一份状态。对已存在的消息追加文字且显示阶段不变时，分页和待办可以复用索引。更新审批状态、修改可见性或新增消息时会重新计算。分页只限制展示范围，待办和挂靠任务可能使实际条目数超过页长。重放与状态复制仍有成本，宿主应按批传入已排序的连续增量，长历史可结合检查点恢复。
+
+运行 `node test/browser-capacity.mjs --extended` 可在 React 桌面宽度和 Vue 移动宽度下增加十万条混合记录的回放测试。每档独立打开三个页面，每个页面测量十二次文字追加到可见的时延，并检查 50 条正文窗口外的旧审批仍可见。测试使用模拟记录和本机 Chromium，结果受设备和负载影响。

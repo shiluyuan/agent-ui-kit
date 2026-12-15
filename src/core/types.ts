@@ -109,9 +109,4 @@ export const isClosed = (s?: RunStatus) =>
     "paused",
     "ended",
   ].includes(s);
-export const pendingEntries = (s: ConversationState) =>
-  [...s.entries.values()].filter(
-    (e) =>
-      (e.kind === "approval" || e.kind === "interaction") &&
-      e.status === "pending",
-  );
+export { pendingEntries } from "./timeline-index.js";

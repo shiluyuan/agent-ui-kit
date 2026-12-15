@@ -25,6 +25,7 @@ async function exercise(page, url) {
     calls.push({ intent, ...pending });
     return pending.promise;
   });
+  await page.clock.install();
   await page.goto(url);
   const allow = page.getByRole("button", { name: "Allow" });
   const answer = page.getByRole("button", { name: "Submit answer" });
@@ -80,4 +81,49 @@ async function exercise(page, url) {
     ["two", "run", "yes"], ["two", "run", "Second answer"],
     ["two", "next", "yes"], ["two", "next", "Third answer"],
   ]);
+
+  await show("lost", "run");
+  await submitBoth("Keep this exact answer");
+  calls[6].resolve(); // HTTP accepted, but no durable notification.
+  await page.getByText("Awaiting confirmation", { exact: true }).waitFor();
+  // The answer transport is still pending. Both choices must become retryable.
+  await page.clock.fastForward(5_001);
+  await page.getByText("Delivery unconfirmed", { exact: true }).nth(1).waitFor();
+  assert.equal(calls.length, 8);
+  assert.ok(await allow.isEnabled());
+  assert.ok(await note.isDisabled());
+  await allow.click();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.waitForFunction(() => document.querySelectorAll("fieldset[disabled]").length > 0);
+  assert.deepEqual(calls[8].intent, calls[6].intent);
+  assert.deepEqual(calls[9].intent, calls[7].intent);
+  calls[7].reject(new Error("Stale transport error"));
+  calls[8].resolve();
+  calls[9].resolve();
+  await page.waitForFunction(() => window.allDelivered());
+  await show("lost", "run", true);
+  await page.clock.fastForward(5_001);
+  assert.equal(await page.getByRole("alert").count(), 0);
+  assert.equal(await allow.count(), 0);
+  assert.equal(await answer.count(), 0);
+  if (!url.endsWith("?react")) return;
+  await page.evaluate(() => window.showDraft("a", "saved"));
+  const text = page.locator("textarea");
+  await text.waitFor();
+  assert.equal(await text.inputValue(), "saved");
+  await text.fill("中文");
+  await text.dispatchEvent("compositionstart");
+  await text.press("Enter");
+  await text.dispatchEvent("compositionend");
+  assert.equal(calls.length, 10);
+  await text.press("Enter");
+  await page.waitForFunction(() => !window.allDelivered());
+  assert.equal(calls[10].intent.text, "中文");
+  await text.fill("new");
+  await text.fill("中文"); // A separate draft may contain identical text.
+  calls[10].resolve();
+  await page.waitForFunction(() => window.allDelivered());
+  await page.evaluate(() => window.showDraft("b", "next"));
+  await page.waitForFunction(() => document.querySelector("textarea").value === "next");
+  assert.deepEqual(await page.evaluate(() => window.drafts.at(-1)), {sessionId: "a", text: "中文"});
 }

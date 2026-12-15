@@ -20,6 +20,7 @@ export function ConversationRow({
     control = {
       sessionId: p.state.sessionId,
       capabilities: p.capabilities,
+      receiptTimeoutMs: p.receiptTimeoutMs,
       actions: p.actions,
     };
   const custom = p.renderEntry?.(e);
