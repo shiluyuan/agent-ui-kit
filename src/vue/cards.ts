@@ -65,6 +65,7 @@ export const ToolCallCard: DefineComponent<{
         {
           class: "auk-process",
           "data-kind": "tool",
+          "data-output-slot": slots.output ? "" : undefined,
           "data-status": entry.status,
           open: mode === "detailed",
         },
@@ -75,7 +76,7 @@ export const ToolCallCard: DefineComponent<{
               entry.name + " ",
               h(
                 "small",
-                { "data-status": entry.status },
+                { "data-status": slots.output ? entry.status : undefined },
                 entry.status === "unknown"
                   ? settings.value.labels.unknown
                   : entry.status,

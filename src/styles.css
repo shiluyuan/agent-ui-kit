@@ -352,10 +352,10 @@
   white-space: nowrap;
 }
 
-/* Keep the tool's status cue on its label, including custom Vue output slots. */
-.auk details[data-kind="tool"][data-status] {
+/* Prevent state colors from leaking into slotted results. Plain tools retain the original theme. */
+.auk details[data-kind="tool"][data-output-slot] {
   color: var(--auk-fg);
 }
-.auk small[data-status="failed"] {
+.auk details[data-output-slot] small[data-status="failed"] {
   color: var(--auk-danger);
 }
