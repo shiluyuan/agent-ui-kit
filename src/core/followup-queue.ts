@@ -218,12 +218,24 @@ export function createFollowupQueue(source: FollowupQueueSnapshot, {
     listeners.forEach((listen) => listen());
   }
   function newest(source: FollowupQueueSnapshot) {
-    const next = copySnapshot(source);
-    if (!sameQueue(state.snapshot, next)) throw new TypeError("Wrong follow-up queue");
-    if (next.revision === state.snapshot.revision &&
-        JSON.stringify(next) !== JSON.stringify(state.snapshot))
-      throw new Error("Conflicting follow-up queue revision");
-    return next.revision > state.snapshot.revision ? next : state.snapshot;
+    const current = state.snapshot, next = copySnapshot(source);
+    if (!sameQueue(current, next)) throw new TypeError("Wrong follow-up queue");
+    if (next.revision !== current.revision) return next.revision > current.revision ? next : current;
+    if (current.complete === next.complete) {
+      if (JSON.stringify(current) === JSON.stringify(next)) return current;
+    } else if (current.paused === next.paused) {
+      // A partial push can race the full receipt. Validate all already visible
+      // rows in order and always keep the full snapshot, whichever arrived first.
+      const full = current.complete ? current : next;
+      const partial = current.complete ? next : current;
+      let index = 0;
+      for (const item of full.items) {
+        const known = partial.items[index];
+        if (known?.id === item.id && JSON.stringify(known) === JSON.stringify(item)) index++;
+      }
+      if (index === partial.items.length) return full;
+    }
+    throw new Error("Conflicting follow-up queue revision");
   }
   function settle(receipt: FollowupQueueReceipt) {
     const key = state.pending;

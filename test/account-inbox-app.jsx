@@ -1,6 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { createApp, h } from "vue";
+import { createApp, h, ref } from "vue";
 import * as R from "@shiluyuan/agent-ui-kit/react";
 import * as V from "@shiluyuan/agent-ui-kit/vue";
 import { createAccountInbox, pendingEntries, replayEvents } from "@shiluyuan/agent-ui-kit/core";
@@ -37,9 +37,14 @@ window.signOut = () => inbox.dispose();
 const host = document.querySelector("main");
 const props = { inbox, receiptTimeoutMs: 5_000 };
 if (location.search === "?vue") {
+  const revision = ref(0);
+  window.remount = () => { revision.value++; };
   createApp({
-    render: () => h(V.AgentUI, {}, () => h(V.AccountInbox, props)),
+    render: () => h(V.AgentUI, {}, () => h(V.AccountInbox, { ...props, key: revision.value })),
   }).mount(host);
 } else {
-  createRoot(host).render(<R.AgentUI><R.AccountInbox {...props} /></R.AgentUI>);
+  const root = createRoot(host);
+  let revision = 0;
+  window.remount = () => root.render(<R.AgentUI><R.AccountInbox key={++revision} {...props} /></R.AgentUI>);
+  window.remount();
 }

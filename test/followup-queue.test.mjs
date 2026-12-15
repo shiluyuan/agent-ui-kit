@@ -160,3 +160,57 @@ for (const [name, render] of [
   assert.match(controls, /data-action="withdraw"/);
   queue.dispose();
 });
+
+test("same-revision full receipts unlock a partial push without resending the command", async () => {
+  for (const recover of [false, true]) {
+    const initial = source();
+    initial.items.pop();
+    const committed = next(initial, send).snapshot;
+    const calls = [], checks = [];
+    const queue = createFollowupQueue(initial, {
+      submit(op) {
+        calls.push(op);
+        return recover ? { ...op, status: "unconfirmed" } : applied(op, committed);
+      },
+      check(key) {
+        checks.push(key);
+        return applied(key, committed);
+      },
+    });
+    assert.ok(queue.dispatch(send, 1));
+    assert.ok(queue.replace({ ...committed, complete: false, items: [] }));
+    await sleep(0);
+    if (recover) {
+      assert.equal(queue.getSnapshot().status, "unconfirmed");
+      assert.ok(queue.check());
+      await sleep(0);
+      assert.equal(checks[0].clientRequestId, calls[0].clientRequestId);
+    }
+    assert.equal(queue.getSnapshot().status, "idle");
+    assert.equal(queue.getSnapshot().pending, undefined);
+    assert.deepEqual(queue.getSnapshot().snapshot, committed);
+    assert.equal(calls.length, 1);
+    assert.equal(queue.replace({ ...committed, complete: false, items: [] }), false);
+    assert.equal(queue.getSnapshot().snapshot.complete, true);
+    queue.dispose();
+  }
+});
+
+test("partial queue upgrades require unchanged pause state, row details and relative order", () => {
+  const full = source(), [a, b, c] = full.items;
+  const partial = { ...full, complete: false, items: [a, c] };
+  const queue = createFollowupQueue(partial);
+  for (const invalid of [
+    { ...full, paused: true },
+    { ...full, items: [a, b] },
+    { ...full, items: [c, b, a] },
+    { ...full, items: [a, b, { ...c, attachmentScope: "other" }] },
+    { ...full, items: [a, b, { ...c, text: "changed" }] },
+  ]) assert.throws(() => queue.replace(invalid), /Conflicting/);
+  assert.equal(queue.getSnapshot().snapshot.complete, false);
+  assert.ok(queue.replace(full));
+  assert.equal(queue.replace(partial), false);
+  assert.equal(queue.replace(full), false);
+  assert.throws(() => queue.replace({ ...partial, items: [c, a] }), /Conflicting/);
+  assert.deepEqual(queue.getSnapshot().snapshot.items.map(item => item.id), ["a", "b", "c"]);
+});

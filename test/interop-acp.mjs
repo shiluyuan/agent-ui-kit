@@ -143,3 +143,54 @@ test("ACP v1 sparse updates agree live, after reconnect, on full replay and afte
     db.close();
   }
 });
+
+test("12 concurrent ACP sessions isolate approval, denial and cancellation during replay", async (t) => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  const journal = openJournal(db);
+  const lanes = await Promise.all(Array.from({ length: 12 }, async (_, index) => {
+    const sessionId = "lane-" + index;
+    const { run, worker, events } = await setup(t, {
+      timeoutSeconds: 30,
+      onEvent(fact) {
+        assert.equal(fact.sessionId, sessionId);
+        journal.commitFact(fact);
+      },
+    });
+    await run("permissions", { executionId: sessionId, sessionId });
+    await until(() => events.filter((e) => e.type === "approval.requested").length === 2);
+    return { worker, events, sessionId, index };
+  }));
+  // Do not settle any request until all workers are simultaneously waiting.
+  await Promise.all(lanes.map(async ({ worker, events, sessionId, index }) => {
+    const option = [null, "yes", "no"][index % 3];
+    const pending = events.filter((e) => e.type === "approval.requested").reverse();
+    const prefix = journal.snapshot(sessionId);
+    if (option === null) {
+      await worker.cancel();
+      await worker.completion;
+      await assert.rejects(worker.resolveApproval(pending[0].data.requestId, "yes"));
+    } else {
+      for (const { data } of pending)
+        await worker.resolveApproval(data.requestId, option, "decision-" + data.callId);
+    }
+    const result = await worker.completion;
+    assert.equal(result.data.cleanup, "confirmed");
+    assert.equal(result.data.outcome, option ? "succeeded" : "cancelled");
+    const count = events.length;
+    const checkpoint = journal.snapshot(sessionId).checkpoint;
+    await worker.replay("0");
+    await until(() => events.length === count * 2);
+    assert.deepEqual(events.slice(count), events.slice(0, count));
+    const tail = readAll(journal, sessionId, prefix.cursor);
+    const resumed = applyEvents(restoreCheckpoint(sessionId, prefix.checkpoint), tail);
+    assert.deepEqual(createCheckpoint(resumed), checkpoint);
+    assert.deepEqual(createCheckpoint(replayEvents(sessionId, readAll(journal, sessionId))), checkpoint);
+    const cards = [...resumed.entries.values()].filter((e) => e.kind === "approval");
+    assert.equal(cards.length, 2);
+    for (const card of cards) {
+      assert.equal(card.status, option ? "resolved" : "expired");
+      assert.equal(card.optionId, option ?? undefined);
+    }
+  }));
+});

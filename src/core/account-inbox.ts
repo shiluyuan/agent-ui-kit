@@ -34,6 +34,12 @@ export type AccountInboxActions = {
 export interface AccountInboxItem extends AccountInboxRequest {
   key: string;
   actions: Pick<Actions, Operation>;
+  /** An unresolved decision from a previous mount, never a new command. */
+  recover(timeoutMs?: number): {
+    summary: string;
+    remainingMs: number;
+    retry: () => Outcome;
+  } | undefined;
 }
 export interface AccountInboxView extends AccountInboxScope {
   revision: number;
@@ -103,7 +109,7 @@ export function createAccountInbox(
   // Retire identities even after a complete snapshot has removed their bodies.
   const versions = new Map<string, number>();
   let visible = new Map<string, AccountInboxItem>();
-  const attempts = new Map<string, { id: string; body: string }>();
+  const attempts = new Map<string, { id: string; body: string; startedAt: number }>();
 
   function bind(request: AccountInboxRequest, key: string, revision: number): AccountInboxItem {
     const { entry, origin, executionEpoch, requestVersion, sessionId, capabilities } = request;
@@ -123,7 +129,7 @@ export function createAccountInbox(
       const prior = attempts.get(key);
       if (prior && (prior.id !== intent.clientRequestId || prior.body !== body))
         throw new ProtocolError("A decision is awaiting confirmation");
-      const attempt = { id: intent.clientRequestId, body };
+      const attempt = { id: intent.clientRequestId, body, startedAt: Date.now() };
       attempts.set(key, attempt);
       try {
         await send();
@@ -148,7 +154,37 @@ export function createAccountInbox(
         const body = canonical(intent.answers);
         return dispatch(intent, body, () => answer({ ...scope, clientRequestId, answers: JSON.parse(body) }));
       };
-    return freeze({ ...request, key, actions: controls });
+    function recover(timeoutMs = 30_000) {
+      const prior = attempts.get(key);
+      if (disposed || current.revision !== revision || !prior ||
+          !(controls.resolveApproval || controls.answer)) return;
+      const delay = Number.isSafeInteger(timeoutMs) && timeoutMs > 0 &&
+        timeoutMs <= 2_147_483_647 ? timeoutMs : 30_000;
+      const deadline = prior.startedAt + delay;
+      const answers = entry.kind === "interaction" ? JSON.parse(prior.body) : undefined;
+      const summary = entry.kind === "approval"
+        ? entry.request.options.find(o => o.id === prior.body)!.label
+        : entry.request.questions.map(q => {
+            const value = Object.hasOwn(answers, q.id) ? answers[q.id] : undefined;
+            const selected = Array.isArray(value) ? value : [value];
+            const text = selected.map(id => q.options?.find(o => o.id === id)?.label ?? id).join(", ");
+            return q.prompt + " · " + text;
+          }).join(" · ");
+      return {
+        summary,
+        remainingMs: Math.max(0, deadline - Date.now()),
+        retry() {
+          if (attempts.get(key) !== prior || Date.now() < deadline)
+            throw new ProtocolError("Decision is already pending");
+          const intent = { ...scope, clientRequestId: prior.id };
+          // Go through the current scoped callbacks, including version and grant checks.
+          return entry.kind === "approval"
+            ? controls.resolveApproval!({ ...intent, optionId: prior.body })
+            : controls.answer!({ ...intent, answers: JSON.parse(prior.body) });
+        },
+      };
+    }
+    return freeze({ ...request, key, actions: controls, recover });
   }
 
   function replace(snapshot: AccountInboxSnapshot): boolean {

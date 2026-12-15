@@ -176,3 +176,34 @@ test("both renderers expose source context and stay read-only without per-row ca
   }
   inbox.dispose();
 });
+
+test("remounted receipts observe the timeout, revocations and old versions", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+  const calls = [];
+  const inbox = createAccountInbox(scope, { resolveApproval: intent => { calls.push(intent); } });
+  const [request] = prompts("a");
+  inbox.replace(snap(1, [request]));
+  const item = () => inbox.getSnapshot().items[0];
+  await item().actions.resolveApproval(approve);
+  const old = item().recover(100);
+  assert.equal(old.summary, "Allow");
+  assert.equal(old.remainingMs, 100);
+  assert.throws(() => old.retry(), ProtocolError);
+  t.mock.timers.tick(100);
+  inbox.replace(snap(2, [request]));
+  await assert.rejects(old.retry(), ProtocolError);
+  const current = item().recover(100);
+  await current.retry();
+  assert.throws(() => current.retry(), ProtocolError);
+  assert.deepEqual(calls, [calls[0], calls[0]]);
+  t.mock.timers.tick(100);
+  const stale = item().recover(100);
+  inbox.replace(snap(3, [{ ...request, capabilities: {} }]));
+  assert.equal(item().recover(100), undefined);
+  await assert.rejects(stale.retry(), ProtocolError);
+  inbox.replace(snap(4, [{ ...request, requestVersion: 2 }]));
+  assert.equal(item().recover(100), undefined);
+  assert.throws(() => stale.retry(), ProtocolError);
+  assert.equal(calls.length, 2);
+  inbox.dispose();
+});

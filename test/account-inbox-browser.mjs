@@ -63,6 +63,28 @@ async function exercise(page, url) {
   await accepted.nth(1).waitFor();
   assert.deepEqual(calls.slice(3), calls.slice(1, 3));
 
+  // Remount during delivery, then again after the deadline. The new card can
+  // only retry the prior decision, and only on an explicit click.
+  const remount = () => page.evaluate(async () => {
+    window.remount();
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
+  const retry = page.getByRole("button", { name: "Try again" });
+  await remount();
+  await accepted.nth(1).waitFor();
+  assert.equal(await retry.count(), 0);
+  assert.equal(await note("two").count(), 0);
+  assert.equal(await allow("two").count(), 0);
+  await page.clock.fastForward(5_001);
+  await unknown.nth(1).waitFor();
+  await remount();
+  await retry.nth(1).waitFor();
+  assert.equal(calls.length, 5);
+  await retry.first().click();
+  await retry.first().click();
+  await accepted.nth(1).waitFor();
+  assert.deepEqual(calls.slice(5), calls.slice(1, 3));
+
   // A newer request version and a new execution are both fresh identities.
   await replace(4, [{ ...two, requestVersion: 2 }]);
   assert.equal(await note("two").inputValue(), "");
@@ -73,16 +95,16 @@ async function exercise(page, url) {
   await note("two").fill("Do not retain after logout");
   await allow("two").click();
   await accepted.waitFor();
-  assert.equal(calls[5].executionEpoch, "2");
-  assert.equal(calls[5].requestVersion, 2);
-  assert.notEqual(calls[5].clientRequestId, calls[1].clientRequestId);
+  assert.equal(calls[7].executionEpoch, "2");
+  assert.equal(calls[7].requestVersion, 2);
+  assert.notEqual(calls[7].clientRequestId, calls[1].clientRequestId);
   await page.evaluate(() => window.signOut());
   await note("two").waitFor({ state: "detached" });
   await page.clock.fastForward(5_001);
   assert.equal(await page.getByRole("textbox").count(), 0);
   assert.equal(await allow("two").count(), 0);
   assert.equal(await page.getByRole("alert").count(), 0);
-  assert.equal(calls.length, 6);
+  assert.equal(calls.length, 8);
   assert.deepEqual(errors, []);
 }
 

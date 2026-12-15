@@ -39,7 +39,8 @@ export function connectQueue(host: FollowupQueueOptions) {
 
 ## 版本和操作
 
-- 每个队列由 `sessionId` 与 `queueId` 唯一确定。切换账号或队列时换用独立控制器。宿主推送新快照时调用 `queue.replace(snapshot)`。旧版本被忽略，同版本不同内容或队列不匹配会抛错。缺少完整列表时设置 `complete: false`，暂时只读。
+- 每个队列由 `sessionId` 与 `queueId` 唯一确定。切换账号或队列时换用独立控制器。宿主推送新快照时调用 `queue.replace(snapshot)`。旧版本被忽略，队列不匹配会抛错。缺少完整列表时设置 `complete: false`，暂时只读。
+- 同一修订号下，部分列表可由完整快照或完整回执补全。两者的 `paused` 必须一致，已展示的每一项都须在完整列表中保留原内容和相对顺序。完整列表到达后，迟到的相符部分列表会被忽略。其余同版本内容冲突会抛错。
 - 每次变更都携带完整队列的 `expectedRevision`。例如 `queue.dispatch({ type: "move", itemId: "m-9", toIndex: 0 }, 6)` 把项目移到首位。`dispatch` 返回值仅表示本地是否受理。页面使用宿主确认后的快照。编辑期间其他设备提交变更，旧草稿留在编辑框并禁止保存，取消后重新编辑最新内容。
 - `pause` 和 `resume` 控制队列的派发。暂停期间仍可编辑、排序和撤回，已派发的任务由宿主另行管理。不可操作的条目请明确提供 `availability`，例如 `dispatching`、`unconfirmed` 或 `blocked`，并在最新快照中反映解除状态。
 - `send` 接受一个消息 ID 或完整且顺序一致的 ID 列表。合并要求相同的工作区、模型、附件授权范围和非空的 `batchKey`。宿主用此键表达相同的代理、模式、工具策略等额外条件。省略键会关闭合并发送。`followupBatchBlock(snapshot)` 可用于解释不可合并的原因。附件只传已授权的资源引用与显示名称。
