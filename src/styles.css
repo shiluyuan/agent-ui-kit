@@ -214,6 +214,15 @@
 .auk [data-status="unknown"] {
   color: var(--auk-warning);
 }
+.auk .auk-presence[data-status="completed"] {
+  color: var(--auk-success);
+}
+.auk .auk-presence[data-status="failed"] {
+  color: var(--auk-danger);
+}
+.auk .auk-presence[data-status^="waiting_"] {
+  color: var(--auk-warning);
+}
 .auk a,
 .auk .auk-resource {
   color: var(--auk-accent);
