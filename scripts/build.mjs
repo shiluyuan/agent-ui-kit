@@ -89,6 +89,6 @@ await build({
   target: "es2022",
 });
 const styles = await Promise.all(
-  ["src/styles.css", "src/tool-cards.css", "src/followup-queue.css"].map((file) => readFile(file, "utf8")),
+  ["src/styles.css", "src/tool-cards.css", "src/followup-queue.css", "src/agent-panel.css"].map((file) => readFile(file, "utf8")),
 );
 await writeFile("dist/styles.css", styles.join("\n"));

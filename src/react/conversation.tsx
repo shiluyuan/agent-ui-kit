@@ -18,6 +18,7 @@ import {
 } from "../core/presentation.js";
 import { TimelineSection } from "./reading-position.js";
 import { usePagedTimeline } from "./timeline.js";
+import { StatusLabel } from "./conversation-cards.js";
 import { ConversationRow } from "./conversation-row.js";
 
 export { ToolCall } from "./conversation-cards.js";
@@ -141,9 +142,7 @@ export function RunTree({ state }: { state: ConversationState }) {
   const branch = ({ run, children }: RunBranch): ReactNode => (
     <li key={run.id}>
       {run.meta.label ?? run.meta.agentId ?? run.id}{" "}
-      <small data-status={run.status}>
-        {run.status === "ended" ? labels.ended : run.status}
-      </small>
+      <StatusLabel status={run.status} fallback={run.status === "ended" ? labels.ended : undefined} />
       {children.length > 0 && <ul>{children.map(branch)}</ul>}
     </li>
   );

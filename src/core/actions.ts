@@ -71,6 +71,19 @@ export type ActionState = {
 };
 export const initialAction: ActionState = { status: "idle", error: "" };
 
+// Some WebViews and non-secure origins expose getRandomValues but not randomUUID.
+export function createClientRequestId(): string {
+  const crypto = globalThis.crypto;
+  if (typeof crypto?.randomUUID === "function") return crypto.randomUUID();
+  if (typeof crypto?.getRandomValues !== "function")
+    throw new Error("Cannot create a request ID without secure randomness");
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (n) => n.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
 /**
  * One controller per request. A timeout is ambiguous, not a rejection.
  * Never resend automatically or issue a different decision while ambiguous.
@@ -111,7 +124,7 @@ export function createAction(
     const attempt = { stop };
     active = attempt;
     try {
-      if (last?.key !== key) last = { key, id: crypto.randomUUID() };
+      if (last?.key !== key) last = { key, id: createClientRequestId() };
       const { id } = last;
       if (waitForEvent) {
         const delay = Number.isSafeInteger(timeoutMs) && timeoutMs > 0 &&

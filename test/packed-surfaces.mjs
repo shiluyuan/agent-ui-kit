@@ -50,6 +50,8 @@ try {
     "tool-cards-browser.mjs",
     "comparison-model.mjs",
     "browser-host.mjs",
+    "product-flows.mjs",
+    "product-flows-app.jsx",
     "host-cards/loom-host.mjs",
   ])
     await copyFile(join(root, "test", file), join(target, file));
@@ -63,6 +65,10 @@ try {
     stdio: "inherit",
   });
   execFileSync(process.execPath, ["test/tool-cards-browser.mjs"], {
+    cwd: app,
+    stdio: "inherit",
+  });
+  execFileSync(process.execPath, ["test/product-flows.mjs"], {
     cwd: app,
     stdio: "inherit",
   });

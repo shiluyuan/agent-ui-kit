@@ -51,6 +51,14 @@
       "types": "./dist/adapters/mri.d.ts",
       "import": "./dist/adapters/mri.js"
     },
+    "./adapters/blender": {
+      "types": "./dist/adapters/blender.d.ts",
+      "import": "./dist/adapters/blender.js"
+    },
+    "./adapters/tower": {
+      "types": "./dist/adapters/tower.d.ts",
+      "import": "./dist/adapters/tower.js"
+    },
     "./adapters/ark": {
       "types": "./dist/adapters/ark.d.ts",
       "import": "./dist/adapters/ark.js"

@@ -111,7 +111,7 @@ MRI_REPO=/path/to/mri-data-agent MRI_TEST_DATABASE_URL="$TEST_POSTGRES_URL" \
 | [MRI Data Agent](https://github.com/shiluyuan/mri-data-agent/commit/042a38762c0c6357b369c0dcb2852fc16dc9b0a0) | Codex 与 gpt-5.6-luna 分两次经 Kernel 回调调用宿主的 write_artifact，在临时 PostgreSQL 和磁盘中写入两个校准 SVG。刷新 Vue 卡片，在原生 React ArtifactWorkspace 检查档案 ID、图像宽度和下载字节哈希。公开摘要流采用受控输入。该用例覆盖归档与预览；FastSurfer 分割和影像分析另行验收。 |
 | [Tower](https://github.com/shiluyuan/tower/commit/a7d93d23f1c36fe06cd00672266fd5e5374bc5fc) | 将同一轮真实 Codex 的通知交给 Tower 原生 normalizer 和 ChatReducer 比对正文，Kernel、SQLite、SSE、React 一侧核对刷新后的答案。另将 17 条原仓库录制帧分别交给 Tower 与 Rust worker，比较最终正文与工具 ID，检查计划、公开摘要、终端、文件 diff、MCP、搜索与用量。Tower 每个文件有子卡，UI Kit 把 diff 绑定到工具调用。 |
 
-四个应用在测试环境使用原生模块和接入夹具。Tower 的复验走 Codex app-server 通知；其已有 WebSocket 业务事件转换、PTY、配额和组织权限仍由 Tower 宿主负责。生产数据库、实际用户和项目流量均不参与此测试。
+四个应用在测试环境使用原生模块和接入夹具。本节历史用例走 Tower 的 Codex app-server 通知。新的 [Tower WebSocket 适配器](tower.md) 已覆盖业务帧转换，PTY、配额和组织权限仍由 Tower 负责。生产数据库、实际用户和项目流量均不参与此测试。
 
 ```sh
 # 在 UI Kit 根目录构建后执行。业务源码和各自依赖需与上表提交匹配。

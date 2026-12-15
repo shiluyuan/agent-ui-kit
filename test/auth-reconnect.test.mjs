@@ -96,6 +96,7 @@ for (const status of [401, 403]) {
       );
       await sleep(75);
       assert.equal(h.requests.length, 2);
+      assert.equal(h.current().state.entries.size, 0, "hide history on denial");
       allowed = true;
       h.current().resume();
       await until(() => h.current()?.state.sequence === 2);
@@ -179,6 +180,7 @@ test("a successful refresh opens the stream and encounters an expired cursor", a
     },
     () => {
       refreshed++;
+      assert.equal(h.current().state.entries.size, 0, "hide history on denial");
       allowed = true;
       return true;
     },
@@ -250,4 +252,42 @@ test("temporary failures back off exponentially, cap at 30s and reset on data", 
   await next();
   assert.equal(turns.length, n + 1);
   assert.equal(states.at(-1), "connected");
+});
+
+test("resync never exposes a partial rollback from a lagging replica", async (t) => {
+  let snapshots = 0,
+    stream,
+    calls = 0;
+  const history = [event(1, "A"), event(2, "B"), event(3, "C")];
+  const visible = [];
+  const stop = watchConversation(
+    "room",
+    {
+      async readPage(cursor) {
+        if (cursor === null)
+          return { events: history.slice(0, 2), nextCursor: "2" };
+        if (cursor === "old") {
+          if (++calls === 1) throw Error("interrupted recovery");
+          return { events: history.slice(1), nextCursor: "3" };
+        }
+        return { events: [], nextCursor: cursor };
+      },
+      async readSnapshot() {
+        snapshots++;
+        return { events: history.slice(0, 1), cursor: "old" };
+      },
+      subscribe(_, onBatch) {
+        stream = onBatch;
+        return () => {};
+      },
+    },
+    (x) => visible.push(x.state.sequence),
+    1,
+  );
+  t.after(stop);
+  await until(() => stream);
+  stream({ events: [event(2, "conflicting replay")], nextCursor: "2" });
+  await until(() => visible.at(-1) === 3);
+  assert.equal(snapshots, 2);
+  assert.ok(visible.slice(visible.indexOf(2)).every((n) => n >= 2));
 });

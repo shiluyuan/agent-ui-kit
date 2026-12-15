@@ -8,6 +8,7 @@
 
 ## 当前源码中的可选能力
 
+- [Loom、Tower、MRI Data Agent 与 Blender Pilot 的事件接入和回放](docs/product-flows.md)支持[主对话和助手侧栏切换](docs/agent-panel.md)。
 - [角色状态](docs/agent-presence.md)、[账户待办](docs/account-inbox.md)与[跟进消息队列](docs/followup-queue.md)提供 React 和 Vue 组件。宿主负责授权、持久化和操作去重。
 - [任务生命周期](docs/lifecycle.md)与[事件展示](docs/presentation.md)说明如何处理重试、委派、未完成计划和来源各异的工具状态。
 - [大历史分页](docs/history-pages.md)让客户端按窗口恢复会话。[旧版 ACP 记录恢复](docs/acp-recovery.md)供宿主核查历史异常。

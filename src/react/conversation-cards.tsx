@@ -8,6 +8,13 @@ import { useSettings, type Display } from "./theme.js";
 const pretty = (v: unknown) =>
   typeof v === "string" ? v : JSON.stringify(v, null, 2);
 
+/** Keep the protocol code available to styles and host integrations. */
+export function StatusLabel({ status, fallback }: { status: string; fallback?: string }) {
+  const { labels } = useSettings();
+  const text = status === "succeeded" ? labels.succeeded : fallback;
+  return <small data-status={status}>{text ?? status}</small>;
+}
+
 export function ToolCall({
   entry,
   detailed,
@@ -22,9 +29,7 @@ export function ToolCall({
     <details className="auk-process" open={detailed || undefined}>
       <summary>
         {entry.name}{" "}
-        <small data-status={entry.status}>
-          {entry.status === "unknown" ? labels.unknown : entry.status}
-        </small>
+        <StatusLabel status={entry.status} fallback={entry.status === "unknown" ? labels.unknown : undefined} />
       </summary>
       {entry.progress && (
         <p>

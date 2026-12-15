@@ -1,4 +1,4 @@
-import type { AttachmentRef } from "./actions.js";
+import { createClientRequestId, type AttachmentRef } from "./actions.js";
 
 /** Only authorized display metadata belongs in this view. The host retains execution inputs. */
 export interface FollowupItem {
@@ -284,8 +284,15 @@ export function createFollowupQueue(source: FollowupQueueSnapshot, {
     }
     if (draft && (intent.type !== "edit" || intent.itemId !== draft.itemId ||
         draft.revision !== expectedRevision || intent.text !== draft.text)) return false;
+    let clientRequestId: string;
+    try {
+      clientRequestId = createClientRequestId();
+    } catch {
+      publish({ status: "rejected" });
+      return false;
+    }
     const key = Object.freeze({ sessionId: snapshot.sessionId, queueId: snapshot.queueId,
-      clientRequestId: crypto.randomUUID() });
+      clientRequestId });
     const data = intent.type === "send" ? { ...intent, itemIds: Object.freeze([...intent.itemIds]) } : intent;
     const command = Object.freeze({ ...data, ...key, expectedRevision });
     if (planFollowupCommand(snapshot, command).status !== "ready") return false;

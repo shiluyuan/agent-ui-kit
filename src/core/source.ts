@@ -56,6 +56,7 @@ export function watchConversation(
 ) {
   let state = createConversation(sessionId),
     cursor: string | null = null,
+    accessPaused = false,
     stopped = false,
     generation = 0;
   let unsubscribe: (() => void) | undefined,
@@ -71,7 +72,7 @@ export function watchConversation(
   ) => {
     if (!stopped)
       notify({
-        state,
+        state: accessPaused ? createConversation(sessionId) : state,
         connection,
         error: reason instanceof Error ? reason.message : undefined,
         ...(resume ? { resume } : {}),
@@ -92,6 +93,7 @@ export function watchConversation(
     let openedAt: number | undefined;
     function opened() {
       if (!active()) return;
+      accessPaused = false;
       openedAt = Date.now();
       attemptedRefresh = false;
       emit("connected");
@@ -102,6 +104,7 @@ export function watchConversation(
       unsubscribe?.();
       unsubscribe = undefined;
       if (reason instanceof SourceAccessError) {
+        accessPaused = true;
         const resume = () => {
           if (stopped || generation !== paused) return;
           attemptedRefresh = false;
@@ -154,11 +157,34 @@ export function watchConversation(
           (!("checkpoint" in snap) && !Array.isArray(snap.events))
         )
           throw new ResyncRequired("Invalid history snapshot");
-        state =
+        const restored =
           "checkpoint" in snap
             ? restoreCheckpoint(sessionId, snap.checkpoint)
             : replayEvents(sessionId, snap.events);
-        cursor = snap.cursor;
+        // A lagging replica may serve an old checkpoint. Catch up off-screen
+        // before replacing the visible state, even if paging fails partway.
+        let candidate = restored,
+          after = snap.cursor;
+        while (candidate.sequence < state.sequence) {
+          const page = await source.readPage(after, controller.signal);
+          if (!active()) return;
+          if (
+            typeof page.nextCursor !== "string" ||
+            !Array.isArray(page.events) ||
+            page.nextCursor === after
+          )
+            throw new ResyncRequired("Stale history snapshot");
+          const next = applyEvents(candidate, page.events);
+          if (
+            candidate.sequence === next.sequence ||
+            (!page.hasMore && next.sequence < state.sequence)
+          )
+            throw new ResyncRequired("Stale history snapshot");
+          candidate = next;
+          after = page.nextCursor;
+        }
+        state = candidate;
+        cursor = after;
         needsSnapshot = false;
       }
       let page: Page;

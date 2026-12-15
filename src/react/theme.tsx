@@ -73,7 +73,7 @@ const en = {
   retry: "Try again",
   readOnly: "Read only",
 };
-export type Labels = typeof en;
+export type Labels = typeof en & { succeeded?: string };
 export const zhCN: Labels = {
   model: "模型",
   mode: "模式",
@@ -103,6 +103,7 @@ export const zhCN: Labels = {
   removeAttachment: "移除附件",
   openTask: "打开任务",
   steer: "追加到当前轮",
+  succeeded: "已完成",
   failed: "本次运行失败。",
   ended: "已结束，结果未确认",
   slowStorage: "宿主未及时确认事件写入，本次运行已中断。",
@@ -129,7 +130,7 @@ export const zhCN: Labels = {
 const Settings = createContext({
   appearance: resolveAppearance(),
   display: resolveDisplay(),
-  labels: en,
+  labels: en as Labels,
   nested: false,
 });
 export const useSettings = () => useContext(Settings);

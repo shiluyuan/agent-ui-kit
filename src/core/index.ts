@@ -20,3 +20,4 @@ export * from "./history-pages.js";
 export * from "./followup-queue.js";
 export * from "./account-inbox.js";
 export * from "./followup-view.js";
+export type { AgentPanelMode, AgentPanelOptions, AgentPanelLabels } from "./agent-panel.js";
