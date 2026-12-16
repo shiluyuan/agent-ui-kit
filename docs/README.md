@@ -10,6 +10,7 @@ Agent UI Kit 给应用开发者一套可组合的 Agent 交互。后端提供标
 | --- | --- |
 | 如何同时展示多位伙伴的状态？ | [多 Agent 状态与 React、Vue 组件](agent-presence.md) |
 | 如何合并流式绘制并隔离迟到片段？ | [回复缓冲与终态处理](live-buffer.md) |
+| 如何核对任务来源、展开工具证据、重试失败步骤？ | [任务来源与执行步骤](work-details.md) |
 | 如何显示表格、图表与授权资源？ | [交互式工具卡](tool-cards.md) |
 | 如何在 React 和 Vue 显示多任务进度？ | [工作流计划卡](workflow.md) |
 | 新应用如何用最少的配置接入？ | [接入、组件与操作回调](integration.md) |

@@ -42,3 +42,4 @@ export * from "./agent-presence.js";
 export * from "./followup-queue.js";
 export * from "./account-inbox.js";
 export * from "./agent-panel.js";
+export * from "./work-details.js";

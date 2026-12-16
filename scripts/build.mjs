@@ -91,4 +91,6 @@ await build({
 const styles = await Promise.all(
   ["src/styles.css", "src/tool-cards.css", "src/followup-queue.css", "src/agent-panel.css"].map((file) => readFile(file, "utf8")),
 );
-await writeFile("dist/styles.css", styles.join("\n"));
+const workDetails = await readFile("src/work-details.css", "utf8");
+await writeFile("dist/work-details.css", workDetails);
+await writeFile("dist/styles.css", [...styles, workDetails].join("\n"));
