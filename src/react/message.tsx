@@ -1,8 +1,9 @@
 "use client";
 import type { ReactNode } from "react";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+import { toJsxRuntime } from "hast-util-to-jsx-runtime";
 import type { Entry } from "../core/index.js";
+import { parseMarkdown } from "../dom/markdown.js";
 import { useSettings } from "./theme.js";
 
 type MessageEntry = Extract<Entry, { kind: "message" }>;
@@ -25,8 +26,7 @@ export function Message({ entry, label, avatar, actions, children, renderResourc
       data-variant={appearance.messages}>
       <header>{avatar}{label ?? labels[entry.role]}</header>
       {children === undefined ? (
-        <Markdown remarkPlugins={[remarkGfm]} skipHtml
-          components={{ img: ({ alt }) => <span>{alt}</span> }}>{entry.text}</Markdown>
+        toJsxRuntime(parseMarkdown(entry.text, ["irc:", "ircs:", "xmpp:"]), { Fragment, jsx, jsxs })
       ) : children}
       {entry.parts?.filter((part) => part.kind !== "text").map((part, i) => (
         <span className="auk-resource" key={i}>{renderResource?.(part) ?? part.label}</span>

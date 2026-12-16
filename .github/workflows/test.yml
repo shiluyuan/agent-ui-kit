@@ -14,13 +14,13 @@ jobs:
       - run: npm ci && npm pack && sha256sum *.tgz > SHA256SUMS
       - uses: actions/checkout@v4
         with:
-          ref: 1abb4267d9df6f42a3bf1b44ec21e02397648bd8
+          ref: 3e0e7e3c40b6716526ee0c5b6a6d77f721239cee
           path: previous-source
           persist-credentials: false
       - name: Verify previous and candidate packages against the same journal
         run: |
           (cd previous-source && npm ci && npm pack --pack-destination "$RUNNER_TEMP")
-          node test/upgrade.mjs "$RUNNER_TEMP"/shiluyuan-agent-ui-kit-0.13.0.tgz ./shiluyuan-agent-ui-kit-*.tgz
+          node test/upgrade.mjs "$RUNNER_TEMP"/shiluyuan-agent-ui-kit-0.13.1.tgz ./shiluyuan-agent-ui-kit-*.tgz
       - uses: actions/upload-artifact@v4
         with:
           name: ui-candidate
@@ -83,7 +83,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: shiluyuan/agent-kernel
-          ref: 9eb6fc90ce52c7385e5f07d2ae7749f4f10a9b70
+          ref: cb80bf580010eeaac1e4de5108b5b3ac98205720
           path: kernel-source
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -104,7 +104,7 @@ jobs:
           KERNEL_BIN: ${{ github.workspace }}/kernel-source/target/release/agent-kernel
           KERNEL_WORKTREE_PROOF: ${{ runner.temp }}/worktree-proof.json
         run: |
-          npm install --prefix "$RUNNER_TEMP/codex-cli" --no-audit --no-fund @openai/codex@0.147.0
+          npm install --prefix "$RUNNER_TEMP/codex-cli" --no-audit --no-fund @openai/codex@0.178.0
           KERNEL_CODEX_BIN="$RUNNER_TEMP/codex-cli/node_modules/.bin/codex" node kernel-source/test/native-worktree.mjs
           export CHROMIUM_PATH="$(command -v google-chrome)"
           "$CHROMIUM_PATH" --version

@@ -84,7 +84,9 @@
     "examples/replay.mjs",
     "examples/template-appearance.mjs",
     "examples/ark-events.mjs",
-    "examples/sqlite-host.mjs"
+    "examples/sqlite-host.mjs",
+    "examples/starter/",
+    "test/visual/reference/manifest.json"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -92,7 +94,8 @@
     "test:browser": "npm run build && node test/browser.mjs",
     "test:visual": "node test/visual/capture.mjs && python3 test/visual/report.py",
     "prepack": "npm run build",
-    "demo": "npm run build && node examples/serve.mjs"
+    "demo": "npm run build && node examples/serve.mjs",
+    "starter": "npm run build && node examples/starter/server.mjs"
   },
   "peerDependencies": {
     "react": ">=18.3 <20",
@@ -102,7 +105,7 @@
   "dependencies": {
     "eventsource-parser": "3.1.1",
     "fast-json-patch": "3.1.1",
-    "react-markdown": "10.1.0",
+    "hast-util-to-jsx-runtime": "2.3.7",
     "remark-gfm": "4.0.1",
     "unified": "11.0.5",
     "remark-parse": "11.0.0",
