@@ -1,0 +1,55 @@
+[data-auk="decisions"] fieldset,
+ol[data-auk="plan"],
+[data-auk="review"] section {
+  min-inline-size: 0;
+  border: 1px solid #8797aa55;
+  padding: 8px;
+  border-radius: 6px;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+[data-auk="decisions"] label,
+[data-auk="review"] label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  cursor: pointer;
+}
+[data-auk="decisions"] textarea,
+[data-auk="plan"] input,
+[data-auk="plan"] select {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #8797aa88;
+  border-radius: 4px;
+  padding: 6px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+[data-auk="plan"] li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: 5px;
+  margin: 6px 0;
+}
+[data-auk="plan"] select {
+  max-width: 9em;
+}
+[data-auk="review"] pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 5px;
+  margin: 3px 0;
+  tab-size: 2;
+}
+[data-auk="review"] [data-side="before"] {
+  background: #d73a491a;
+}
+[data-auk="review"] [data-side="after"] {
+  background: #1b9b451c;
+}
