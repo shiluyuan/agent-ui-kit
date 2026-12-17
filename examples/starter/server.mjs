@@ -10,6 +10,7 @@ if (!Number.isInteger(port) || port < 0 || port > 65535)
 const { assets } = await studio(import.meta.dirname, "chat");
 
 const runtime = await createRuntime();
+let current;
 const server = createServer(async (req, res) => {
   const authority = host + ":" + server.address().port;
   const reply = (status, data) =>
@@ -36,7 +37,10 @@ const server = createServer(async (req, res) => {
   }
   if (req.method === "GET" && req.url === "/state")
     return reply(200, runtime.snapshot());
-  if (req.method !== "POST" || !["/run", "/reset"].includes(req.url))
+  if (
+    req.method !== "POST" ||
+    !["/run", "/reset", "/change", "/stop"].includes(req.url)
+  )
     return reply(404, {});
   if (
     req.headers.origin !== "http://" + authority ||
@@ -51,9 +55,19 @@ const server = createServer(async (req, res) => {
       if (raw.length > 16384) return reply(413, {});
     }
     const body = JSON.parse(raw);
+    if (req.url === "/stop") {
+      if (!runtime.durable || !current || current.request !== body?.request)
+        return reply(409, {});
+      current.stop.abort();
+      return reply(200, {});
+    }
     if (runtime.busy) return reply(409, {});
-    if (req.url === "/reset") {
-      runtime.reset();
+    if (req.url === "/reset" || req.url === "/change") {
+      if (!runtime.durable && req.url === "/change") return reply(404, {});
+      runtime.change(
+        body,
+        req.url === "/reset" ? { type: "new" } : body.action,
+      );
       return reply(200, runtime.snapshot());
     }
     if (
@@ -63,8 +77,10 @@ const server = createServer(async (req, res) => {
     )
       return reply(400, {});
     const stop = new AbortController();
+    const runId = runtime.admit(body);
+    current = { stop, request: body.request };
     res.once("close", () => {
-      if (!res.writableEnded) stop.abort();
+      if (!runtime.durable && !res.writableEnded) stop.abort();
     });
     res.writeHead(200, {
       "Content-Type": "application/x-ndjson; charset=utf-8",
@@ -77,14 +93,18 @@ const server = createServer(async (req, res) => {
         body.input.trim(),
         (event) => send({ event }),
         stop.signal,
+        runId,
       );
       send({ outcome });
     } catch {
       send({ outcome: "failed" });
     }
+    current = undefined;
     res.end();
-  } catch {
-    if (!res.headersSent) reply(400, {});
+  } catch (error) {
+    if (!res.headersSent && error.code === "COOLDOWN") return reply(429, {});
+    if (!res.headersSent)
+      reply(["STALE", "CONFLICT", "BUSY"].includes(error.code) ? 409 : 400, {});
     else res.end();
   }
 });
@@ -107,8 +127,13 @@ server.listen(port, host, () =>
   ),
 );
 function shutdown() {
+  current?.stop.abort();
   runtime.cancel();
-  server.close(() => runtime.close());
+  server.close(async () => {
+    while (runtime.busy)
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    await runtime.close();
+  });
 }
 process.once("SIGTERM", shutdown);
 process.once("SIGINT", shutdown);

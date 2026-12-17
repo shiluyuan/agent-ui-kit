@@ -1,5 +1,7 @@
 # 从空目录启动第一个 Agent 网页
 
+[单 Agent 持久化接入](single-agent.md) · 给主对话、侧栏、浮窗和编辑助手增加 `--durable` 即可启用会话恢复、记忆和分支。以下单会话说明默认使用轻量模式。
+
 **[用 React 或 Vue 3 创建独立项目](create-agent.md)**。选择主对话、侧栏、浮窗、Copilot 改写、多会话工作台或多 Agent 并行讨论。生成器随 UI Kit 提供，无需安装 Ark。用 `npm run dev:inspect` 打开[本地事件调试器](devtools.md)。
 
 先在本机完成一次消息收发，再接入模型。这个示例有一个 React 网页、一个 Node 宿主和一个真实的 Agent Kernel worker。首次启动使用本地回显，无需账号密钥、Rust 工具链或模型费用。
@@ -8,7 +10,7 @@
 
 | 来源 | UI Kit | 浏览器入口 | Kernel |
 | --- | --- | --- | --- |
-| 当前源码或由此打出的归档 | 0.17.0-rc.1 | 主对话和文档侧栏，可在同一页切换 | 0.6.4 Linux worker，使用 `KERNEL_DIR/bindings/node` 下的客户端 |
+| 当前源码或由此打出的归档 | 0.18.0-rc.1 | 主对话和文档侧栏，可在同一页切换 | 0.6.4 Linux worker，使用 `KERNEL_DIR/bindings/node` 下的客户端 |
 | GitHub Release | 0.13.2 | 原版单页对话 | 0.6.4 Linux 包，随包客户端 0.6.4 |
 
 这里的 worker 是 Rust 可执行文件。starter 从 `KERNEL_DIR` 动态导入 Node 客户端，随 Linux 发行包运行时不需要再安装客户端 tgz。若指向 Kernel 源码，读到的是该提交的 `bindings/node`。当前 Kernel 源码和 Ark 使用的客户端是 `0.7.0-rc.1`。还原 Ark 产品应在 Ark 仓库运行 `npm ci`，其锁文件、部署的 worker 与 starter 的解压目录分别管理。

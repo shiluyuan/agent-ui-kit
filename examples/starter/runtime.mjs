@@ -1,13 +1,23 @@
 // Host-only code. The browser cannot choose a command, policy, model or workspace.
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { projectKernelEvent } from "@shiluyuan/agent-ui-kit/adapters/kernel";
 import { openJournal } from "../sqlite-host.mjs";
+
+// A malformed provider reply must not leave the durable request running.
+function validAnswer(text) {
+  return (
+    text.length <= 1048576 &&
+    text.trim().length > 0 &&
+    text.isWellFormed() &&
+    !text.includes("\0")
+  );
+}
 
 export async function createRuntime(env = process.env) {
   if (!env.KERNEL_DIR)
@@ -67,21 +77,103 @@ export async function createRuntime(env = process.env) {
       { mode: 0o600 },
     );
 
-  // One local session. Resetting replaces all in-memory state, including the native ID.
+  let store, goChat, providerFailure;
+  if (env.AGENT_SINGLE_DIR) {
+    const [
+      { openSingleAgent, openGoChat, isOpenCodeGo },
+      { createSessionContext, createProviderCircuit, classifyProviderFailure },
+    ] = await Promise.all([
+      import("@shiluyuan/agent-host"),
+      import("@shiluyuan/agent-kernel-client"),
+    ]);
+    if (
+      backend === "dsh" &&
+      env.DSH_OPENAI_BASE_URL &&
+      isOpenCodeGo(new URL(env.DSH_OPENAI_BASE_URL))
+    ) {
+      const circuit = createProviderCircuit();
+      if (!env.DSH_OPENAI_API_KEY || !env.KERNEL_MODEL)
+        throw Error("Missing Go model or credential");
+      goChat = (sessionId, signal) =>
+        openGoChat({
+          sessionId,
+          signal,
+          circuit,
+          deferUntil: store.deferUntil,
+          classify: classifyProviderFailure,
+          baseUrl: env.DSH_OPENAI_BASE_URL,
+          credential: env.DSH_OPENAI_API_KEY,
+          model: env.KERNEL_MODEL,
+        });
+    }
+    const destination = resolve(env.AGENT_SINGLE_DIR);
+    await mkdir(destination, { recursive: true, mode: 0o700 });
+    // A demo must never silently promote echo history to a paid endpoint.
+    const identity = echo
+      ? "echo"
+      : createHash("sha256")
+          .update(
+            JSON.stringify([
+              backend,
+              env.KERNEL_MODEL ?? null,
+              env.AGENT_PROFILE ?? null,
+              env.DSH_OPENAI_BASE_URL ??
+                env.DSH_BASE_URL ??
+                env.ANTHROPIC_BASE_URL ??
+                null,
+            ]),
+          )
+          .update(await readFile(config))
+          .digest("hex");
+    store = openSingleAgent({
+      filename: join(destination, identity + ".sqlite"),
+      identity,
+      createSessionContext,
+    });
+  }
   let db, journal, sessionId, nativeSessionId, active;
-  function reset() {
-    if (active) throw Error("Run in progress");
+  function restore(view) {
     db?.close();
     db = new DatabaseSync(":memory:");
     journal = openJournal(db);
-    sessionId = randomUUID();
+    sessionId = view?.sessionId ?? randomUUID();
     nativeSessionId = undefined;
+    for (const turn of view?.turns ?? []) {
+      const publish = (type, data) =>
+        journal.publish(sessionId, { type, data, runId: turn.id });
+      publish("run.started", { engine: echo ? "echo" : backend });
+      publish("message.completed", {
+        role: "user",
+        text: turn.input,
+        messageId: turn.id + "-user",
+      });
+      if (turn.answer)
+        publish("message.completed", {
+          role: "assistant",
+          text: turn.answer,
+          messageId: turn.id + "-reply",
+        });
+      publish("run.status", { status: turn.status });
+    }
   }
-  reset();
-
-  async function run(input, emit, signal) {
+  restore(store?.snapshot());
+  function change(scope, action) {
     if (active) throw Error("Run in progress");
-    const runId = randomUUID();
+    if (!store && action?.type !== "new") throw Error("No durable store");
+    restore(store?.change(scope, action));
+    providerFailure = undefined;
+  }
+  function admit(body) {
+    if (!store) return randomUUID();
+    const claim = store.begin(body, body.request, body.input.trim());
+    if (!claim.created)
+      throw Object.assign(Error("Duplicate submission"), { code: "CONFLICT" });
+    return claim.id;
+  }
+  async function run(input, emit, signal, runId = randomUUID()) {
+    if (active) throw Error("Run in progress");
+    let answer = "",
+      finalStatus = "interrupted";
     const publish = (type, data) =>
       emit(journal.publish(sessionId, { runId, type, data }));
     let client,
@@ -90,7 +182,9 @@ export async function createRuntime(env = process.env) {
     const cancel = () => {
       void client?.cancel().catch(() => {});
     };
-    active = { cancel };
+    let route;
+    providerFailure = undefined;
+    active = { cancel, runId };
     signal.addEventListener("abort", cancel);
     try {
       publish("run.started", { engine: echo ? "echo" : backend });
@@ -99,10 +193,11 @@ export async function createRuntime(env = process.env) {
         role: "user",
         text: input,
       });
+      route = await goChat?.(sessionId, signal);
       client = await createKernelClient({
         binary,
         config,
-        env: echo ? {} : env,
+        env: echo ? {} : route ? { ...env, ...route.env } : env,
         commitEvent(fact) {
           if (fact.type === "runtime.session_bound")
             bound = fact.data.nativeSessionId;
@@ -112,8 +207,8 @@ export async function createRuntime(env = process.env) {
             cancel();
           if (fact.type === "run.closed") {
             const [status] = projectKernelEvent(fact);
-            publish(status.type, status.data);
-            ended = true;
+            if (!store) publish(status.type, status.data);
+            ended = !store;
           } else if (
             ["message.delta", "message.completed"].includes(fact.type) &&
             fact.data.role === "assistant" &&
@@ -121,13 +216,15 @@ export async function createRuntime(env = process.env) {
           ) {
             // Expose assistant text only. Treat it as untrusted, even in a local demo.
             const { messageId, text } = fact.data;
+            if (fact.type === "message.completed" && typeof text === "string")
+              answer = text;
             if (typeof text === "string")
               publish(fact.type, { messageId, text, role: "assistant" });
           }
         },
       });
       signal.throwIfAborted();
-      await client.start({
+      const spec = {
         backend,
         ...(echo
           ? { agentRef: "echo" }
@@ -139,21 +236,56 @@ export async function createRuntime(env = process.env) {
         input,
         workspaceRef: "project",
         policyRef: "default",
-        requiredCapabilities: echo ? ["stream"] : ["stream", "native-resume"],
+        requiredCapabilities:
+          echo || store ? ["stream"] : ["stream", "native-resume"],
         ...(nativeSessionId ? { nativeSessionId } : {}),
-      });
+      };
+      const execution =
+        store && !echo
+          ? (await store.prepare(runId, spec, { signal })).execution
+          : spec;
+      signal.throwIfAborted();
+      await client.start(execution);
       if (signal.aborted) cancel();
       const { data } = await client.completion;
-      if (data.outcome === "succeeded" && data.cleanup === "confirmed" && !echo)
+      if (
+        data.outcome === "succeeded" &&
+        data.cleanup === "confirmed" &&
+        !echo &&
+        !store
+      )
         nativeSessionId = bound;
-      return data.outcome;
+      finalStatus =
+        data.cleanup !== "confirmed"
+          ? "interrupted"
+          : signal.aborted
+            ? "cancelled"
+            : data.outcome === "succeeded" && !validAnswer(answer)
+              ? "failed"
+              : data.outcome;
+      return store ? finalStatus : data.outcome;
     } finally {
       signal.removeEventListener("abort", cancel);
       try {
         await client?.close();
       } finally {
+        if (route) {
+          providerFailure = route.failure();
+          await route.close();
+        }
         active = undefined;
-        if (!ended)
+        if (store) {
+          if (signal.aborted) finalStatus = "cancelled";
+          if (
+            !["succeeded", "failed", "cancelled", "interrupted"].includes(
+              finalStatus,
+            )
+          )
+            finalStatus = "interrupted";
+          store.finish(runId, finalStatus, answer);
+          publish("run.status", { status: finalStatus });
+          restore(store.snapshot());
+        } else if (!ended)
           publish("run.status", {
             status: signal.aborted ? "cancelled" : "failed",
           });
@@ -161,7 +293,10 @@ export async function createRuntime(env = process.env) {
     }
   }
   return {
-    reset,
+    reset: () => change(null, { type: "new" }),
+    durable: Boolean(store),
+    change,
+    admit,
     run,
     get busy() {
       return Boolean(active);
@@ -170,10 +305,13 @@ export async function createRuntime(env = process.env) {
       backend: echo ? "echo" : backend,
       sessionId,
       busy: Boolean(active),
+      single: store?.snapshot(),
+      providerFailure,
       checkpoint: journal.snapshot(sessionId).checkpoint,
     }),
     cancel: () => active?.cancel(),
     async close() {
+      store?.close();
       db.close();
       await rm(dir, { recursive: true, force: true });
     },

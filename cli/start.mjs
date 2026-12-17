@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 
 const root = import.meta.dirname;
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
-const { template, framework, versions, archives } = read(
+const { template, framework, versions, archives, durable } = read(
   join(root, "agent.json"),
 );
 const { worker } = archives;
@@ -15,6 +15,8 @@ const configured = process.argv[2] === "--configured";
 // The generated source only contains the selected framework and entry point.
 // Ignore inherited template overrides and keep inspection local and opt-in.
 process.env.AGENT_TEMPLATE = template;
+if (durable === true) process.env.AGENT_SINGLE_DIR = join(root, ".agent-data");
+else delete process.env.AGENT_SINGLE_DIR;
 process.env.AGENT_FRAMEWORK = framework;
 if (process.argv[2] === "--inspect") process.env.AGENT_INSPECT = "1";
 else delete process.env.AGENT_INSPECT;

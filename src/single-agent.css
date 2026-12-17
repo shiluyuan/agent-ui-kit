@@ -1,0 +1,82 @@
+.auk-single {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  font-size: 12px;
+  flex-wrap: wrap;
+  color: var(--auk-fg);
+}
+.auk-single select {
+  flex: 1;
+  max-width: 100%;
+  min-width: 70px;
+  text-overflow: ellipsis;
+}
+.auk-single summary {
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--auk-accent);
+  padding-block: 5px;
+}
+.auk-single details[open] {
+  order: 2;
+  width: 100%;
+}
+.auk-single-body {
+  overflow: auto;
+  max-height: min(32dvh, 270px);
+  padding: 4px 2px;
+  overscroll-behavior: contain;
+}
+.auk-single form,
+.auk-single-turn {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  border-top: 1px solid var(--auk-border);
+  padding: 6px 0;
+  flex-wrap: wrap;
+}
+.auk-single-turn > span {
+  flex: 1;
+  min-width: 70px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.auk-single input,
+.auk-single select,
+.auk-single button {
+  height: 30px;
+  padding: 3px 7px;
+  font: inherit;
+  border: 1px solid var(--auk-input-border);
+  color: inherit;
+  background: var(--auk-bg);
+  border-radius: 5px;
+}
+.auk-single input {
+  min-width: 0;
+  flex: 1 1 90px;
+}
+.auk-single input[name="id"] {
+  flex: 0 1 88px;
+  width: 88px;
+}
+.auk-single small {
+  display: block;
+  font-size: 12px;
+  color: var(--auk-muted);
+  line-height: 1.55;
+  padding-block: 4px;
+}
+.auk-single button {
+  cursor: pointer;
+  color: var(--auk-accent);
+}
+.auk-single button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

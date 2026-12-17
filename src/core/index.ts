@@ -26,3 +26,4 @@ export * from "./work-graph.js";
 export * from "./work-timeline.js";
 export * from "./decisions.js";
 export * from "./capabilities.js";
+export * from "./single-agent.js";

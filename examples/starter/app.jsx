@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AgentUI,
+  SingleAgentBar,
   Conversation,
   useComposerDraft,
   zhCN,
@@ -15,7 +16,15 @@ import {
   useWorkspace,
 } from "./workspace.jsx";
 import { buildPrompt, proposalText } from "./copilot.js";
-import { post, consumeReply } from "./transport.js";
+import {
+  post,
+  consumeReply,
+  scoped,
+  requestFor,
+  stopRun,
+  snapshotReader,
+  failureNote,
+} from "./transport.js";
 import "./style.css";
 
 function App() {
@@ -29,6 +38,7 @@ function App() {
     : draft.value.trim();
   const blocked =
     work.preview || work.stale || !draft.value.trim() || input.length > 4000;
+  const [single, setSingle] = useState();
   const [resetting, setResetting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -37,24 +47,57 @@ function App() {
     controller = useRef();
   const follow = useRef(true);
   function restore(snapshot) {
+    if (snapshot.providerFailure || snapshot.single?.retryAt)
+      setNote(failureNote(snapshot.providerFailure, snapshot.single?.retryAt));
     setState(restoreCheckpoint(snapshot.sessionId, snapshot.checkpoint));
     setEngine(snapshot.backend);
+    setSingle(snapshot.single);
     setBusy(snapshot.busy);
   }
-  async function sync() {
-    const data = await (await fetch("/state")).json();
-    restore(data);
-    if (data.busy && !controller.current) setTimeout(reconnect, 400);
-  }
-  function reconnect() {
-    return sync().catch(() => {
-      setBusy(false);
-      setNote("无法连接本地服务，请检查终端后刷新");
-    });
-  }
+  const [reader] = useState(() =>
+    snapshotReader(
+      (data, recovered) => {
+        restore(data);
+        if (recovered) setNote("已重新连接，请核对上一条消息");
+      },
+      () => {
+        setBusy(true);
+        setNote("连接中断，正在重连…");
+      },
+    ),
+  );
+  const reconnect = reader.read;
   useEffect(() => {
     reconnect();
-  }, []);
+    return reader.cancel;
+  }, [reader]);
+  async function change(action, next) {
+    if (resetting || busy || draft.isComposing()) return;
+    const moving = ["switch", "new", "fork"].includes(action.type);
+    if (moving && (draft.value || work.rewrite)) {
+      setNote("请先发送或清空草稿及改写建议");
+      return;
+    }
+    if (action.type === "forget" && !window.confirm("从此助手删除这条记忆？"))
+      return;
+    setResetting(true);
+    try {
+      const data = await (
+        await post("/change", { ...scoped(single), action })
+      ).json();
+      restore(data);
+      if (next !== undefined) {
+        draft.update(next);
+        area.current?.focus();
+      }
+      setNote(next ? "新分支已就绪，核对草稿后发送" : "");
+    } catch (error) {
+      setNote(error.message);
+      await reconnect();
+    } finally {
+      setResetting(false);
+    }
+  }
   useEffect(() => {
     const box = transcript.current;
     if (box && follow.current && work.visible) box.scrollTop = box.scrollHeight;
@@ -78,14 +121,20 @@ function App() {
     const task = new AbortController();
     controller.current = task;
     try {
-      const response = await post("/run", { input }, task.signal);
+      const response = await post(
+        "/run",
+        requestFor(single, input, task),
+        task.signal,
+      );
       const { outcome, answer } = await consumeReply(
         response,
         input,
         (event) => setState((old) => applyEvents(old, [event])),
         clearSentDraft,
       );
-      if (outcome !== "succeeded") setNote("执行未完成，请检查主机配置和权限");
+      if (outcome === "cancelled") setNote("已停止");
+      else if (outcome !== "succeeded")
+        setNote("执行未完成，请检查主机配置和权限");
       else if (selection && !task.signal.aborted) {
         if (!answer?.trim()) setNote("没有可预览的建议，请重试");
         else
@@ -104,6 +153,7 @@ function App() {
     }
   }
   async function clear() {
+    if (single) return change({ type: "new" });
     if (
       busy ||
       resetting ||
@@ -150,6 +200,13 @@ function App() {
         >
           ＋ 新会话
         </button>
+        {single && (
+          <SingleAgentBar
+            view={single}
+            busy={busy || resetting}
+            onChange={change}
+          />
+        )}
       </header>
       <Workspace
         work={work}
@@ -209,6 +266,7 @@ function App() {
             />
             <textarea
               ref={area}
+              readOnly={resetting}
               autoFocus={work.visible}
               rows={2}
               maxLength={4000}
@@ -221,8 +279,12 @@ function App() {
               {busy ? (
                 <button
                   type="button"
-                  disabled={!controller.current}
-                  onClick={() => controller.current?.abort()}
+                  disabled={!controller.current && !single?.activeRequest}
+                  onClick={() =>
+                    stopRun(single, controller.current).catch(() =>
+                      setNote("停止请求未确认，请重试"),
+                    )
+                  }
                 >
                   停止
                 </button>
@@ -233,7 +295,11 @@ function App() {
               )}
             </div>
           </form>
-          <small>单人本地示例 · 服务退出后清除会话</small>
+          <small>
+            {single
+              ? "本机保存 · 断线后继续执行"
+              : "单人本地示例 · 服务退出后清除会话"}
+          </small>
         </footer>
       </Workspace>
     </AgentUI>

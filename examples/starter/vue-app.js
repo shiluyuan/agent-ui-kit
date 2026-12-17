@@ -11,6 +11,7 @@ import {
 } from "vue";
 import {
   AgentUI,
+  SingleAgentBar,
   Message,
   usePagedTimeline,
   vTimelineAnchor,
@@ -18,7 +19,15 @@ import {
 import { Markdown } from "@shiluyuan/agent-ui-kit/vue/markdown";
 import { applyEvents, restoreCheckpoint } from "@shiluyuan/agent-ui-kit/core";
 import "@shiluyuan/agent-ui-kit/styles.css";
-import { consumeReply, post } from "./transport.js";
+import {
+  consumeReply,
+  post,
+  scoped,
+  requestFor,
+  stopRun,
+  snapshotReader,
+  failureNote,
+} from "./transport.js";
 import { useEditor } from "./vue-editor.js";
 import "./style.css";
 
@@ -92,6 +101,7 @@ createApp({
   setup() {
     const state = shallowRef();
     const engine = ref("");
+    const single = shallowRef();
     const echo = computed(() => engine.value === "echo");
     const assistant = computed(() =>
       echo.value ? "本地回显" : engine.value || "连接中",
@@ -110,32 +120,69 @@ createApp({
     const editor = useEditor({ draft, area, locked, echo });
     const lifetime = new AbortController();
     let follow = true;
-    let timer;
 
     function restore(snapshot) {
+      if (snapshot.providerFailure || snapshot.single?.retryAt)
+        note.value = failureNote(
+          snapshot.providerFailure,
+          snapshot.single?.retryAt,
+        );
       state.value = restoreCheckpoint(snapshot.sessionId, snapshot.checkpoint);
       engine.value = snapshot.backend;
+      single.value = snapshot.single;
       busy.value = snapshot.busy;
     }
-    async function reconnect() {
-      try {
-        const response = await fetch("/state", { signal: lifetime.signal });
-        if (!response.ok) throw Error();
-        restore(await response.json());
-        if (busy.value && !lifetime.signal.aborted)
-          timer = setTimeout(reconnect, 400);
-      } catch {
-        if (lifetime.signal.aborted) return;
-        busy.value = false;
-        note.value = "无法连接本地服务，请检查终端后刷新";
-      }
-    }
+    const reader = snapshotReader(
+      (data, recovered) => {
+        restore(data);
+        if (recovered) note.value = "已重新连接，请核对上一条消息";
+      },
+      () => {
+        busy.value = true;
+        note.value = "连接中断，正在重连…";
+      },
+    );
+    const reconnect = reader.read;
     onMounted(reconnect);
     onUnmounted(() => {
       lifetime.abort();
-      clearTimeout(timer);
+      reader.cancel();
       controller.value?.abort();
     });
+    async function change(action, next) {
+      if (locked.value) return;
+      if (
+        ["switch", "new", "fork"].includes(action.type) &&
+        (draft.text.value || editor.target.value)
+      ) {
+        note.value = "请先发送或清空草稿及改写建议";
+        return;
+      }
+      if (action.type === "forget" && !window.confirm("从此助手删除这条记忆？"))
+        return;
+      resetting.value = true;
+      try {
+        restore(
+          await (
+            await post(
+              "/change",
+              { ...scoped(single.value), action },
+              lifetime.signal,
+            )
+          ).json(),
+        );
+        if (next !== undefined) {
+          draft.update(next);
+          area.value?.focus();
+        }
+        note.value = next ? "新分支已就绪，核对草稿后发送" : "";
+      } catch (error) {
+        note.value = error.message;
+        if (!lifetime.signal.aborted) await reconnect();
+      } finally {
+        resetting.value = false;
+      }
+    }
     watch(
       [state, editor.visible, editor.review],
       () => {
@@ -158,7 +205,11 @@ createApp({
       busy.value = true;
       note.value = "";
       try {
-        const response = await post("/run", { input }, task.signal);
+        const response = await post(
+          "/run",
+          requestFor(single.value, input, task),
+          task.signal,
+        );
         const { outcome, answer } = await consumeReply(
           response,
           input,
@@ -167,7 +218,8 @@ createApp({
           },
           clearSent,
         );
-        if (outcome !== "succeeded")
+        if (outcome === "cancelled") note.value = "已停止";
+        else if (outcome !== "succeeded")
           note.value = "执行未完成，请检查主机配置和权限";
         else if (target && !task.signal.aborted) {
           if (answer?.trim()) editor.preview(target, answer);
@@ -181,6 +233,7 @@ createApp({
       }
     }
     async function clear() {
+      if (single.value) return change({ type: "new" });
       if (
         locked.value ||
         !state.value.entries.size ||
@@ -271,6 +324,7 @@ createApp({
             h("textarea", {
               ref: area,
               rows: 2,
+              readonly: resetting.value,
               maxlength: 4000,
               "aria-label": "消息",
               placeholder: echo.value ? "输入要回显的内容" : "输入消息",
@@ -285,8 +339,12 @@ createApp({
                     {
                       key: "stop",
                       type: "button",
-                      disabled: !controller.value,
-                      onClick: () => controller.value?.abort(),
+                      disabled:
+                        !controller.value && !single.value?.activeRequest,
+                      onClick: () =>
+                        stopRun(single.value, controller.value).catch(
+                          () => (note.value = "停止请求未确认，请重试"),
+                        ),
                     },
                     "停止",
                   )
@@ -301,7 +359,12 @@ createApp({
                   ),
             ]),
           ]),
-          h("small", "单人本地示例 · 服务退出后清除会话"),
+          h(
+            "small",
+            single.value
+              ? "本机保存 · 断线后继续执行"
+              : "单人本地示例 · 服务退出后清除会话",
+          ),
         ]),
       ];
     }
@@ -331,6 +394,12 @@ createApp({
               },
               "＋ 新会话",
             ),
+            single.value &&
+              h(SingleAgentBar, {
+                view: single.value,
+                busy: locked.value,
+                onChange: change,
+              }),
           ]),
           editor.workspace(conversation),
         ],

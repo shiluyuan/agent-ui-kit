@@ -2,7 +2,7 @@
 
 在工作台、侧栏或群聊的成员设置中挂载 `CapabilityCenter`。用户可以按分类和状态筛选运行环境、模型、技能、工具与 MCP 服务，搜索名称、说明或问题，展开「查看详情」定位依赖。组件默认英文，传入 `capabilityZhCN` 使用中文。只展示时传入 `report` 和 `labels` 即可。
 
-以下示例使用 UI Kit `0.17.0-rc.1`、Host SDK `0.2.0-rc.1` 和 Kernel Client `0.7.0-rc.1`。按[创建项目](create-agent.md)准备锁定的归档。只把 UI Kit 和所选框架装入前端，Host SDK 与 Client 留在 Node.js 24.9+ 服务端。
+以下示例使用 UI Kit `0.18.0-rc.1`、Host SDK `0.3.0-rc.1` 和 Kernel Client `0.7.0-rc.1`。按[创建项目](create-agent.md)准备锁定的归档。只把 UI Kit 和所选框架装入前端，Host SDK 与 Client 留在 Node.js 24.9+ 服务端。
 
 ## 服务端生成报告并校验激活请求
 

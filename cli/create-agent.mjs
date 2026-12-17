@@ -34,6 +34,7 @@ const usage = `Usage: create-agent NEW_DIRECTORY [options]
   --kit PATH      UI Kit .tgz (default: pack the installed kit)
   --kernel PATH   Linux worker .tar.gz with a .sha256 file or SHA256SUMS
                   Otherwise set KERNEL_DIR before starting the project.
+  --durable       Single-agent SQLite sessions, requires --host and --client
   --host PATH     Host SDK .tgz, required for workspace and multi-agent
   --client PATH   Kernel Node client .tgz, required for workspace and multi-agent`;
 
@@ -103,7 +104,7 @@ function generate(dest, args, temp) {
     ...paths,
   ]);
   const archives = { kit: kit.copy };
-  if (hosted.includes(template)) {
+  if (hosted.includes(template) || args.durable) {
     for (const key of ["host", "client"])
       archives[key] = copyPackage(key, args[key], vendor, ["index.mjs"]).copy;
   }
@@ -128,7 +129,13 @@ function generate(dest, args, temp) {
       throw Error("Missing exact " + name + " version");
     dependencies[name] = version;
   }
-  json("agent.json", { template, framework, versions, archives });
+  json("agent.json", {
+    template,
+    framework,
+    versions,
+    archives,
+    ...(args.durable && { durable: true }),
+  });
   json("package.json", {
     name: "my-agent-" + template,
     private: true,
@@ -153,9 +160,11 @@ function generate(dest, args, temp) {
   const setup = args.kernel
     ? "启动时会校验归档并临时解压随附的 Linux worker。"
     : "先将 KERNEL_DIR 指向解压后的 Kernel 发行目录，可用 KERNEL_BIN 另指定二进制文件。";
-  const storage = hosted.includes(template)
-    ? "Host SDK 使用本机 SQLite 保存会话。不要把工作目录或数据库提交到版本库。"
-    : "同一时间只能执行一个任务。刷新页面可恢复消息，进程重启后内存会话清空。";
+  const storage = args.durable
+    ? "单 Agent 持久会话已开启。历史和记忆保存在 .agent-data/，本地回显与外部模型分开。编辑重发会先创建分支，核对草稿后再发送。详见 node_modules/@shiluyuan/agent-ui-kit/docs/single-agent.md。"
+    : hosted.includes(template)
+      ? "Host SDK 使用本机 SQLite 保存会话。不要把工作目录或数据库提交到版本库。"
+      : "同一时间只能执行一个任务。刷新页面可恢复消息，进程重启后内存会话清空。";
   save(
     "README.md",
     `# Agent · ${template} · ${framework === "vue" ? "Vue 3" : "React"}
@@ -189,6 +198,7 @@ function main() {
     allowPositionals: true,
     options: {
       help: { type: "boolean", short: "h" },
+      durable: { type: "boolean" },
       template: { type: "string", default: "chat" },
       framework: { type: "string", default: "react" },
       kit: { type: "string" },
@@ -211,13 +221,15 @@ function main() {
     !frameworks.includes(args.framework)
   )
     throw Error(usage);
+  if (args.durable && hosted.includes(args.template))
+    throw Error("Use --durable only for chat, sidebar, floating or copilot.");
   if (
-    hosted.includes(args.template)
+    hosted.includes(args.template) || args.durable
       ? !args.host || !args.client
       : args.host || args.client
   )
     throw Error(
-      "Use --host and --client together with --template workspace or multi-agent.",
+      "Use --host and --client together with --template workspace or multi-agent, or with --durable.",
     );
   const dest = resolve(positionals[0]);
   const temp = mkdtempSync(join(tmpdir(), "create-agent-"));

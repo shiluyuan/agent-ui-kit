@@ -138,3 +138,4 @@ export * from "./work-details.js";
 export * from "./decisions.js";
 export { processVisibility } from "../core/presentation.js";
 export * from "./capabilities.js";
+export * from "./single-agent.js";
