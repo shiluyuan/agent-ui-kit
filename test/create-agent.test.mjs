@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -21,7 +22,7 @@ after(() => rmSync(dir, { recursive: true, force: true }));
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 const sha = (file) =>
   createHash("sha256").update(readFileSync(file)).digest("hex");
-const command = (...args) =>
+const run = (env, ...args) =>
   spawnSync(process.execPath, args, {
     cwd: dir,
     encoding: "utf8",
@@ -31,8 +32,10 @@ const command = (...args) =>
       HOME: dir,
       TMPDIR: dir,
       npm_config_offline: "true",
+      ...env,
     },
   });
+const command = (...args) => run({}, ...args);
 const create = (...args) =>
   command(join(root, "cli/create-agent.mjs"), ...args);
 const successful = (r) =>
@@ -54,6 +57,25 @@ function archive(name, prefix, files) {
   const output = join(dir, name);
   execFileSync("tar", ["-czf", output, "-C", stage, prefix]);
   return output;
+}
+
+function hostArchives() {
+  const host = archive("host.tgz", "package", {
+    "index.mjs": "fixture",
+    "package.json": JSON.stringify({
+      name: names.host,
+      version: versions.host,
+      peerDependencies: { [names.client]: versions.client },
+    }),
+  });
+  const client = archive("client.tgz", "package", {
+    "index.mjs": "fixture",
+    "package.json": JSON.stringify({
+      name: names.client,
+      version: versions.client,
+    }),
+  });
+  return { host, client };
 }
 
 test("packs the current UI Kit offline and scaffolds a movable sidebar without installing anything", () => {
@@ -78,6 +100,7 @@ test("packs the current UI Kit offline and scaffolds a movable sidebar without i
   const second = join(dir, "chat");
   successful(create(second, "--kit", join(out, file)));
   assert.equal(read(join(second, "agent.json")).template, "chat");
+  assert.equal(read(join(second, "agent.json")).framework, "react");
   assert.equal(sha(join(second, file)), archives.kit.sha256);
   for (const name of [
     "starter/workspace.jsx",
@@ -96,7 +119,25 @@ test("packs the current UI Kit offline and scaffolds a movable sidebar without i
 test("rejects conflicting inputs and never merges or deletes existing directories", () => {
   for (const arg of ["", "--bad-flag"]) assert.equal(create(arg).status, 1);
   reject("unknown", /Usage/, "--template", "invalid");
+  reject("framework", /--framework/, "--framework", "invalid");
+  reject("blank", /--framework/, "--framework", " ");
   reject("partial", /--host and --client/, "--template", "workspace");
+  reject(
+    "team",
+    /--host and --client/,
+    "--template",
+    "multi-agent",
+    "--host",
+    "unused",
+  );
+  reject(
+    "unhosted",
+    /--host and --client/,
+    "--template",
+    "copilot",
+    "--client",
+    "unused",
+  );
   reject("extra", /--host and --client/, "--host", "unused");
   const out = join(dir, "reserved");
   mkdirSync(out);
@@ -112,26 +153,18 @@ test("checks host and client pins, release checksums and isolates workspace asse
     "package.json": JSON.stringify(read(join(root, "package.json"))),
     "dist/react/index.js": "fixture",
     "dist/styles.css": "fixture",
+    "examples/studio.mjs": "fixture",
+    "examples/observe.js": "fixture",
+    "examples/devtools/index.js": "fixture",
+    "examples/devtools/trace.js": "fixture",
+    "examples/devtools/style.css": "fixture",
+    "examples/workspace/transport.js": "fixture",
     "examples/workspace/server.mjs": "fixture",
     "examples/workspace/app.jsx": "fixture",
     "examples/workspace/style.css": "fixture",
     "examples/workspace/unrelated": "do not copy",
   });
-  const host = archive("host.tgz", "package", {
-    "index.mjs": "fixture",
-    "package.json": JSON.stringify({
-      name: names.host,
-      version: versions.host,
-      peerDependencies: { [names.client]: versions.client },
-    }),
-  });
-  const client = archive("client.tgz", "package", {
-    "index.mjs": "fixture",
-    "package.json": JSON.stringify({
-      name: names.client,
-      version: versions.client,
-    }),
-  });
+  const { host, client } = hostArchives();
   const opts = [
     "--template",
     "workspace",
@@ -141,6 +174,14 @@ test("checks host and client pins, release checksums and isolates workspace asse
     host,
     "--client",
   ];
+  reject(
+    "missing-vue",
+    /dist\/vue\/index.js/,
+    ...opts,
+    client,
+    "--framework",
+    "vue",
+  );
   reject(
     "wrong-client",
     /Expected @shiluyuan\/agent-kernel-client/,
@@ -193,6 +234,7 @@ test("checks host and client pins, release checksums and isolates workspace asse
     "app.jsx",
     "server.mjs",
     "style.css",
+    "transport.js",
   ]);
   const manifest = read(join(out, "agent.json"));
   for (const key of ["kit", "host", "client", "worker"])
@@ -201,4 +243,182 @@ test("checks host and client pins, release checksums and isolates workspace asse
   assert.equal(pkg.scripts["start:configured"], "node start.mjs --configured");
   assert.match(pkg.dependencies[names.host], /^file:vendor\//);
   assert.match(pkg.dependencies[names.client], /^file:vendor\//);
+});
+
+// Probe the launcher without downloading dependencies, opening a port, or
+// invoking a model. A missing/wrong server import cannot print the expected data.
+function checkLauncher(out, manifest, folder) {
+  const { archives, framework, template } = manifest;
+  for (const { name, version } of Object.values(archives)) {
+    const pkg = join(out, "node_modules", name);
+    mkdirSync(pkg, { recursive: true });
+    writeFileSync(join(pkg, "package.json"), JSON.stringify({ name, version }));
+  }
+  const kernel = join(out, "kernel");
+  mkdirSync(join(kernel, "bindings/node"), { recursive: true });
+  writeFileSync(
+    join(kernel, "bindings/node/package.json"),
+    JSON.stringify({
+      name: names.client,
+      version: versions.bundledClients[0],
+    }),
+  );
+  mkdirSync(join(kernel, "bin"));
+  const bin = join(kernel, "bin/agent-kernel");
+  writeFileSync(bin, "#!/bin/sh\necho agent-kernel " + versions.worker + "\n");
+  chmodSync(bin, 0o700);
+  writeFileSync(
+    join(out, "examples", folder, "server.mjs"),
+    `
+    const { AGENT_TEMPLATE, AGENT_FRAMEWORK, AGENT_INSPECT, KERNEL_CONFIG, KERNEL_MODEL, KERNEL_BACKEND } = process.env;
+    console.log(JSON.stringify({ AGENT_TEMPLATE, AGENT_FRAMEWORK, AGENT_INSPECT, KERNEL_CONFIG, KERNEL_MODEL, KERNEL_BACKEND }));
+  `,
+  );
+  const model = {
+    KERNEL_CONFIG: "test-config",
+    KERNEL_MODEL: "test-model",
+    KERNEL_BACKEND: "test-backend",
+  };
+  const env = {
+    ...model,
+    KERNEL_DIR: kernel,
+    AGENT_TEMPLATE: "stale",
+    AGENT_FRAMEWORK: "stale",
+    AGENT_INSPECT: "1",
+  };
+  const launch = (overrides, ...args) => {
+    const result = run(
+      { ...env, ...overrides },
+      join(out, "start.mjs"),
+      ...args,
+    );
+    successful(result);
+    return JSON.parse(result.stdout);
+  };
+  const selection = { AGENT_TEMPLATE: template, AGENT_FRAMEWORK: framework };
+  assert.deepEqual(launch({}), selection);
+  if (template === "multi-agent") {
+    assert.deepEqual(launch({ AGENT_INSPECT: "0" }, "--inspect"), {
+      ...selection,
+      AGENT_INSPECT: "1",
+    });
+    assert.deepEqual(launch({}, "--configured"), { ...selection, ...model });
+  }
+}
+
+test("scaffolds all twelve template and framework pairs from one packaged UI Kit", async (t) => {
+  const [packed] = JSON.parse(
+    execFileSync(
+      "npm",
+      ["pack", "--offline", "--ignore-scripts", "--json", root],
+      {
+        cwd: dir,
+        encoding: "utf8",
+        env: { PATH: process.env.PATH, HOME: dir, TMPDIR: dir },
+      },
+    ),
+  );
+  const kit = join(dir, packed.filename);
+  // Compare with the immutable pack being consumed, even when the working
+  // tree changes while these twelve projects are being generated.
+  execFileSync("tar", [
+    "-xzf",
+    kit,
+    "-C",
+    dir,
+    "package/examples",
+    "package/package.json",
+  ]);
+  const { host, client } = hostArchives();
+  const { devDependencies } = read(join(dir, "package/package.json"));
+  for (const framework of ["react", "vue"]) {
+    for (const template of [
+      "chat",
+      "sidebar",
+      "floating",
+      "copilot",
+      "workspace",
+      "multi-agent",
+    ]) {
+      await t.test(framework + " " + template, () => {
+        const team = template === "multi-agent";
+        const hosted = team || template === "workspace";
+        const folder = hosted ? "workspace" : "starter";
+        const vue = framework === "vue";
+        const out = join(dir, framework + "-" + template);
+        const extra = hosted ? ["--host", host, "--client", client] : [];
+        successful(
+          create(
+            out,
+            "--kit",
+            kit,
+            "--template",
+            template,
+            "--framework",
+            framework,
+            ...extra,
+          ),
+        );
+        const manifest = read(join(out, "agent.json"));
+        assert.equal(manifest.template, template);
+        assert.equal(manifest.framework, framework);
+        const { dependencies, scripts } = read(join(out, "package.json"));
+        assert.equal(scripts["dev:inspect"], "node start.mjs --inspect");
+        const expected = {};
+        for (const key of hosted ? ["kit", "host", "client"] : ["kit"]) {
+          expected[names[key]] =
+            "file:vendor/" + manifest.archives[key].filename;
+        }
+        for (const name of vue
+          ? ["vue", "esbuild"]
+          : ["react", "react-dom", "esbuild"]) {
+          expected[name] = devDependencies[name];
+        }
+        assert.deepEqual(dependencies, expected);
+        const entry = team
+          ? vue
+            ? "team-vue.js"
+            : "team-react.jsx"
+          : vue
+            ? "vue-app.js"
+            : "app.jsx";
+        const files = [
+          entry,
+          "server.mjs",
+          "transport.js",
+          team ? "team.css" : "style.css",
+        ];
+        if (team) files.push("team.js", "team-view.js");
+        if (hosted && vue) files.push("vue-conversation.js");
+        if (!hosted)
+          files.push(
+            vue ? "vue-editor.js" : "workspace.jsx",
+            "copilot.js",
+            "runtime.mjs",
+          );
+        const paths = [
+          "devtools/index.js",
+          "devtools/trace.js",
+          "devtools/style.css",
+          "observe.js",
+          "studio.mjs",
+          ...files.map((name) => join(folder, name)),
+        ];
+        if (!hosted) paths.push("sqlite-host.mjs");
+        const actual = readdirSync(join(out, "examples"), { recursive: true });
+        assert.deepEqual(actual.sort(), [...paths, "devtools", folder].sort());
+        for (const file of paths) {
+          assert.equal(
+            sha(join(out, "examples", file)),
+            sha(join(dir, "package/examples", file)),
+            file,
+          );
+        }
+        const guide = readFileSync(join(out, "README.md"), "utf8");
+        assert(guide.includes("(examples/" + folder + "/" + entry + ")"));
+        assert.match(guide, /npm run dev:inspect/);
+        checkLauncher(out, manifest, folder);
+      });
+    }
+  }
 });

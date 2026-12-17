@@ -1,0 +1,347 @@
+body {
+  margin: 0;
+  background: #f3f6fb;
+}
+.studio-team.auk[data-root] {
+  --auk-accent: #2459d5;
+  --auk-fg: #182b48;
+  --auk-muted: #536985;
+  --auk-border: #dbe3ef;
+  --auk-radius: 6px;
+  --auk-font: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+}
+.team-board {
+  display: grid;
+  height: 100vh;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 0 16px 14px;
+  background: #f3f6fb;
+}
+.team-load {
+  padding: 20px;
+}
+.team-bar,
+.team-lane > header,
+.team-input,
+.team-picks,
+.team-picks label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.team-bar {
+  background: white;
+  border-bottom: 1px solid var(--auk-border);
+  margin: 0 -16px;
+  padding: 11px 16px;
+}
+.team-bar h1 {
+  font-size: 15px;
+  margin: 0 6px 0 0;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  white-space: nowrap;
+}
+.team-bar h1:before {
+  content: "";
+  width: 21px;
+  height: 23px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    #366deb 0 26%,
+    transparent 26% 37%,
+    #078979 37% 63%,
+    transparent 63% 74%,
+    #835ed8 74%
+  );
+}
+.team-bar select {
+  width: min(34vw, 330px);
+  min-width: 0;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid #ced9e8;
+  border-radius: 5px;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  background: #f9fbfe;
+}
+.team-bar button {
+  white-space: nowrap;
+}
+.team-backend,
+.team-picks small {
+  margin-left: auto;
+}
+.team-board small {
+  font-size: 12px;
+  color: var(--auk-muted);
+}
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-height: 0;
+}
+.team-lane,
+.team-form {
+  border: 1px solid var(--auk-border);
+  border-radius: 9px;
+  background: white;
+  box-shadow: 0 2px 5px #15326406;
+  min-width: 0;
+}
+.team-lane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.team-board [data-member="plan"] {
+  --ink: #275bc9;
+  --wash: #e9f0ff;
+}
+.team-board [data-member="build"] {
+  --ink: #007765;
+  --wash: #dbf6ee;
+}
+.team-board [data-member="review"] {
+  --ink: #6b45b6;
+  --wash: #f0eaff;
+}
+.team-lane > header {
+  padding: 11px 13px;
+  border-bottom: 1px solid #e9eef6;
+  background: linear-gradient(
+    115deg,
+    #fff 55%,
+    color-mix(in srgb, var(--wash) 50%, white)
+  );
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.team-lane > header strong {
+  display: block;
+  font-weight: 650;
+  font-size: 14px;
+}
+.team-glyph {
+  display: grid;
+  place-items: center;
+  background: var(--wash);
+  color: var(--ink);
+  width: 33px;
+  height: 33px;
+  border-radius: 8px;
+  font: 600 21px/1 system-ui;
+}
+.team-status {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--auk-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.team-status:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: #acbccf;
+  border-radius: 50%;
+}
+[data-active="true"] .team-status {
+  color: var(--ink);
+}
+[data-active="true"] .team-status:before {
+  background: currentColor;
+  box-shadow: 0 0 0 4px var(--wash);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-active="true"] .team-glyph {
+    animation: team-tilt 1.8s ease-in-out infinite;
+  }
+  [data-member="build"] .team-glyph {
+    animation-delay: -0.6s;
+    animation-duration: 2.1s;
+  }
+  [data-member="review"] .team-glyph {
+    animation-delay: -1.35s;
+    animation-duration: 2.5s;
+  }
+  @keyframes team-tilt {
+    35% {
+      transform: translateY(-2px) rotate(-7deg);
+    }
+    70% {
+      transform: rotate(6deg);
+    }
+  }
+}
+.team-body {
+  min-height: 0;
+  flex: 1;
+  position: relative;
+}
+.team-thread {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 12px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+.team-thread .auk-conversation {
+  max-width: 100%;
+  min-width: 0;
+}
+.team-placeholder {
+  text-align: center;
+  position: absolute;
+  top: 34%;
+  left: 0;
+  right: 0;
+  color: var(--auk-muted);
+  font-size: 12px;
+}
+.team-placeholder span {
+  color: var(--ink);
+  opacity: 0.45;
+  font: 400 30px/1 system-ui;
+}
+.team-alert {
+  padding: 9px 12px;
+  border-top: 1px solid #f7d9b4;
+  background: #fff9ee;
+  color: #864412;
+  font-size: 12px;
+}
+.team-alert q {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  margin: 4px 0;
+}
+.team-alert button {
+  margin-left: 5px;
+}
+.team-form {
+  padding: 10px 14px 12px;
+}
+.team-form:focus-within {
+  border-color: #8baaf1;
+  box-shadow: 0 0 0 2px #3369e910;
+}
+.team-picks {
+  gap: 14px;
+  margin-bottom: 7px;
+  color: var(--auk-muted);
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.team-picks label {
+  gap: 6px;
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 550;
+  min-height: 24px;
+}
+.team-picks input {
+  margin: 0;
+  accent-color: var(--ink);
+  width: 14px;
+  height: 14px;
+}
+.team-input textarea {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  font: inherit;
+  line-height: 1.6;
+  border: 0;
+  padding: 5px 0;
+  color: inherit;
+  background: transparent;
+  outline-offset: 2px;
+}
+.team-input button[type="submit"] {
+  background: #2459d5;
+  border: 1px solid #2459d5;
+  color: white;
+  padding: 7px 16px;
+  align-self: flex-end;
+  white-space: nowrap;
+}
+.team-input button:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 900px) {
+  .team-grid {
+    display: flex;
+    overflow: auto;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .team-lane {
+    flex: none;
+    height: clamp(250px, 45dvh, 450px);
+  }
+  .team-lane > header {
+    padding: 7px 10px;
+  }
+  .team-thread {
+    overscroll-behavior: auto;
+  }
+  .team-bar {
+    padding: 8px 10px;
+    margin: 0 -8px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .team-bar h1 {
+    font-size: 13px;
+    gap: 6px;
+    margin-right: 2px;
+  }
+  .team-bar h1:before {
+    width: 16px;
+    height: 18px;
+  }
+  .team-bar select {
+    width: 0;
+    flex: 1;
+    min-width: 75px;
+  }
+  .team-board {
+    padding: 0 8px 8px;
+    gap: 8px;
+  }
+  .team-form {
+    padding: 7px 10px;
+  }
+  .team-picks {
+    gap: 4px 11px;
+    margin-bottom: 1px;
+  }
+  .team-picks small {
+    margin: 0;
+    flex-basis: 100%;
+    font-size: 11px;
+  }
+  .team-input button[type="submit"] {
+    padding: 7px 10px;
+  }
+}
+@media (max-width: 550px) {
+  .team-backend {
+    width: 100%;
+  }
+}

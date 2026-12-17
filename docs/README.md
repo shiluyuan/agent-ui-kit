@@ -1,8 +1,8 @@
 # Agent UI Kit 开发文档
 
-**从空目录搭建产品**　[独立生成 React 主对话、文档侧栏或多会话工作台](create-agent.md)。工作台可在 SQLite 保存多轮记录，支持 SSE 重连、单独停止、审批与追问。生成器随当前候选包提供，无需下载 Ark。
+**[用 React 或 Vue 3 创建独立项目](create-agent.md)**。选择主对话、侧栏、浮窗、Copilot 改写、多会话工作台或多 Agent 并行讨论。生成器随 UI Kit 提供，无需安装 Ark。用 `npm run dev:inspect` 打开[本地事件调试器](devtools.md)。
 
-本文档对应源码版 `0.15.0-rc.1`。下载了 [v0.13.2](releases/v0.13.2.md) 的用户请按归档内的说明运行单页示例。要体验双布局、选区引用和专业档，请用当前源码，或按 [Ark 的锁文件](https://github.com/shiluyuan/ark-ai/blob/main/package-lock.json) 核对实际引入的归档内容。
+本文档对应源码版 `0.16.0-rc.1`。下载了 [v0.13.2](releases/v0.13.2.md) 的用户请按归档内的说明运行单页示例。要体验双布局、选区引用和专业档，请用当前源码，或按 [Ark 的锁文件](https://github.com/shiluyuan/ark-ai/blob/main/package-lock.json) 核对实际引入的归档内容。
 
 ## 选一条接入路径
 

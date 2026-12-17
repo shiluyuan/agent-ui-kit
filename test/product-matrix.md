@@ -11,10 +11,10 @@ set -e
 export CHROMIUM_PATH=/usr/bin/chromium
 CANDIDATE=/absolute/path/to/candidate
 WORKER=/absolute/path/to/agent-kernel-0.6.4-linux-x86_64.tar.gz
-PREVIOUS_UI=/absolute/path/to/previous/shiluyuan-agent-ui-kit-0.14.0.tgz
+PREVIOUS_UI=/absolute/path/to/previous/shiluyuan-agent-ui-kit-0.15.0-rc.1.tgz
 (cd "$CANDIDATE" && sha256sum -c SHA256SUMS)
 node test/product-matrix.mjs \
-  "$CANDIDATE/shiluyuan-agent-ui-kit-0.15.0-rc.1.tgz" \
+  "$CANDIDATE/shiluyuan-agent-ui-kit-0.16.0-rc.1.tgz" \
   "$CANDIDATE/shiluyuan-agent-kernel-client-0.7.0-rc.1.tgz" \
   "$CANDIDATE/shiluyuan-agent-host-0.1.0-rc.1.tgz" \
   "$WORKER" "$PREVIOUS_UI"
@@ -30,3 +30,31 @@ node test/product-matrix.mjs \
 | [UI 升级与回滚](upgrade.mjs) | 两个独立应用按旧版、候选版、旧版顺序打开同一份 SQLite，核对审批、检查点和工具回执 |
 
 浏览器测试会单独接入临时审批进程，因此使用生成项目中的 `examples/workspace/server.mjs`。安装检查另行执行 `start.mjs --check`。这套验收无需模型凭据，不会发起计费模型请求。Kernel 二进制升级和回滚另用 Kernel 仓库的 `test/upgrade.mjs` 验证。
+
+## 独立模板与多成员回归
+
+同一批已验证归档还可以在空目录分别生成六种模板，检查每个项目只安装所选框架。普通启动与调试启动都经过本机浏览器。接入真实宿主的模块检查见[三个宿主](consumers.md)。
+
+```sh
+node test/template-matrix.mjs \
+  "$CANDIDATE/shiluyuan-agent-ui-kit-0.16.0-rc.1.tgz" \
+  "$CANDIDATE/shiluyuan-agent-kernel-client-0.7.0-rc.1.tgz" \
+  "$CANDIDATE/shiluyuan-agent-host-0.1.0-rc.1.tgz" "$WORKER"
+```
+
+检查并行讨论时，使用已解压的 worker 与相邻的 Kernel 源码。安装的 Host SDK 和客户端来自同一批归档。下列命令在 UI Kit 源码根目录运行，建议使用一次性干净检出。
+
+```sh
+export KERNEL_DIR=/absolute/path/to/agent-kernel-0.6.4-linux-x86_64
+export KERNEL_BIN="$KERNEL_DIR/bin/agent-kernel"
+export KERNEL_SOURCE="$(cd ../agent-kernel && pwd)"
+npm install --no-save --package-lock=false --ignore-scripts \
+  "$CANDIDATE/shiluyuan-agent-host-0.1.0-rc.1.tgz" \
+  "$CANDIDATE/shiluyuan-agent-kernel-client-0.7.0-rc.1.tgz"
+npm run build
+node test/team-decisions.mjs
+node test/team-roles.mjs
+node test/devtools-browser.mjs
+```
+
+`team-decisions` 在 React 与 Vue 中模拟相同审批编号、逆序追问、单个回执丢失、单独取消和页面重载。`team-roles` 用本机 Codex 协议测试进程校验服务端角色、重启后的原生会话续接，以及缺少角色提示权限时拒绝执行。三位成员被拒绝时预期会有三条中断提示。这些测试不消耗外部模型额度。

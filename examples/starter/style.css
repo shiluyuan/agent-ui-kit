@@ -253,3 +253,184 @@ body {
     font-size: 16px;
   }
 }
+
+.document-actions,
+.suggestion-tools,
+.selection-card,
+.floating-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.document-actions {
+  flex-wrap: wrap;
+}
+.studio .document-actions button {
+  padding-inline: 9px;
+}
+.document-actions button:nth-last-child(2):enabled {
+  background: #e6f6ef;
+  color: var(--studio-accent);
+  border-color: #b1dace;
+}
+.selection-card {
+  padding: 3px 4px 3px 9px;
+  margin-bottom: 9px;
+  background: #eef7f4;
+  border-radius: 5px;
+  color: var(--studio-accent);
+}
+.selection-card span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+.studio .selection-card button {
+  background: transparent;
+  border-color: transparent;
+  font-size: 12px;
+  padding-inline: 6px;
+}
+.suggestion {
+  margin: 0 auto 10px;
+  width: min(724px, 100% - 32px);
+  border: 1px solid #b7dcd3;
+  background: #f3fbf8;
+  border-radius: 9px;
+  padding: 12px;
+}
+.suggestion strong {
+  color: var(--studio-accent);
+}
+.suggestion p {
+  margin: 8px 0;
+  color: var(--auk-muted);
+  font-size: 13px;
+  padding-left: 9px;
+  border-left: 2px solid #bbd5d1;
+  white-space: pre-wrap;
+  max-height: 6.4em;
+  overflow: auto;
+}
+.suggestion textarea {
+  display: block;
+  min-height: 70px;
+  max-height: 48dvh;
+}
+.studio .suggestion small {
+  text-align: start;
+}
+.suggestion-tools {
+  justify-content: flex-end;
+  margin-top: 9px;
+}
+.workspace[data-template="floating"] {
+  overflow: clip;
+  position: relative;
+  --edge: clamp(12px, 2vw, 24px);
+}
+.workspace[data-template="floating"] .document {
+  max-width: 1080px;
+  margin-inline: auto;
+  padding-bottom: 66px;
+}
+.floating-panel,
+.floating-launch {
+  position: absolute;
+  bottom: var(--edge);
+  right: var(--edge);
+}
+[data-anchor="left"] :is(.floating-panel, .floating-launch) {
+  left: var(--edge);
+  right: auto;
+}
+.studio .floating-launch,
+.studio .floating-launch:hover,
+.studio .suggestion-tools button:last-child,
+.studio .suggestion-tools button:last-child:hover:not(:disabled) {
+  color: #fff;
+  background: var(--studio-accent);
+  border-color: transparent;
+}
+.studio .floating-launch {
+  min-height: 42px;
+  padding: 6px 17px;
+  border-radius: 99px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px #12473f25;
+}
+.floating-launch::before {
+  content: "✳" / "";
+  margin-right: 7px;
+}
+.floating-panel:not([hidden]) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(402px, 100% - 2 * var(--edge));
+  height: min(600px, 100% - 2 * var(--edge));
+  border: 1px solid #cadbdc;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow:
+    0 14px 56px #12334029,
+    0 2px 6px #12334012;
+}
+.floating-panel .welcome h1 {
+  font-size: 17px;
+}
+.floating-tools {
+  padding: 6px 12px;
+  background: #f6fbfa;
+  border-bottom: 1px solid var(--auk-border);
+}
+.floating-tools strong {
+  margin-right: auto;
+}
+.studio .floating-tools button {
+  padding-inline: 7px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--auk-muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .floating-panel:not([hidden]),
+  .suggestion {
+    animation: studio-enter 150ms ease-out;
+  }
+}
+@keyframes studio-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@media (min-width: 681px) {
+  .workspace .auk-agent-panel[data-mode="side"]:not([data-collapsed="true"]) {
+    max-inline-size: calc(100% - 260px);
+  }
+}
+@media (max-width: 680px) {
+  .workspace[data-template="floating"][data-open="false"] .document {
+    display: flex;
+  }
+  .workspace[data-template="floating"][data-open="true"] .document {
+    display: none;
+  }
+  .workspace .floating-panel:not([hidden]) {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+  }
+  .studio .floating-tools button:first-of-type {
+    display: none;
+  }
+  .studio .document textarea,
+  .studio .suggestion textarea {
+    font-size: 16px;
+  }
+}

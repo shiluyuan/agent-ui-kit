@@ -1,6 +1,6 @@
 # Agent UI Kit
 
-**从空目录搭建产品**　[独立生成 React 主对话、文档侧栏或多会话工作台](docs/create-agent.md)。工作台可在 SQLite 保存多轮记录，支持 SSE 重连、单独停止、审批与追问。生成器随当前候选包提供，无需下载 Ark。
+**[用 React 或 Vue 3 创建独立项目](docs/create-agent.md)**。选择主对话、侧栏、浮窗、Copilot 改写、多会话工作台或多 Agent 并行讨论。生成器随 UI Kit 提供，无需安装 Ark。用 `npm run dev:inspect` 打开[本地事件调试器](docs/devtools.md)。
 
 用 React 或 Vue 3 搭建 Agent 聊天和任务界面。打开同一份会话，用户可以看回答、批准工具调用、展开任务依赖、查看交付文件。服务端运行 Agent、保存事件并校验权限，UI Kit 负责把授权过的事件变成可交互的界面。
 
@@ -12,17 +12,21 @@
 | --- | --- | --- |
 | 类似 Ark 的多会话工作台 | [主对话与三栏工作台](docs/integration.md)，用 `AgentShell` 安排会话导航、聊天和任务检查区 | 宿主负责路由、群聊成员、后台任务与授权，按会话提供历史和实时事件 |
 | 嵌入编辑器、数据页的侧栏对话 | [可收起、调宽、切换主区域的 AgentPanel](docs/agent-panel.md)，先看下方双布局示例 | 复用当前页面的身份与选区授权，保持同一个输入框和订阅 |
+| 文档内改写或浮动助手 | [Copilot 和浮窗](docs/create-agent.md) | 仅发送选区与指令，确认版本和范围后再写回 |
+| 多个角色独立分析 | [并行讨论](docs/create-agent.md) | 分别授权成员、限制预算，按成员取消和重试 |
 | 已有设计系统或其他框架 | [仅使用状态层](docs/first-run.md#仅使用状态层)，从 `/core` 导入事件归约与选择器 | 服务端[转换运行时事件](docs/adapters.md)，前端负责自己的渲染器 |
 
 ## 先选版本
 
 | 来源 | UI Kit | 取得方式与适用范围 |
 | --- | --- | --- |
-| 当前源码 | `0.15.0-rc.1` | 从签出的提交打包，支持[四档过程](docs/presentation.md)、[多字段问答和逐项审阅](docs/decisions.md)及下方双布局示例 |
-| [Ark](https://github.com/shiluyuan/ark-ai) | `0.15.0-rc.1` | 复现 Ark 时在 Ark 根目录执行 `npm ci`，使用它的 `vendor/agent` 和锁文件。内容由该提交的归档决定 |
+| 当前源码 | `0.16.0-rc.1` | 从签出的提交打包，支持[四档过程](docs/presentation.md)、[多字段问答和逐项审阅](docs/decisions.md)及六种项目模板 |
+| [Ark](https://github.com/shiluyuan/ark-ai) | `0.16.0-rc.1` | 复现 Ark 时在 Ark 根目录执行 `npm ci`，使用它的 `vendor/agent` 和锁文件。内容由该提交的归档决定 |
 | [私有 GitHub Release v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2) | `0.13.2` | [下载与校验](docs/first-run.md#准备安装包)，可运行原版单页示例。[版本说明和回退](docs/releases/v0.13.2.md) |
 
 同一版本号下，示例、文档和实现可能随源码提交变化。需要完整复现时，同时记录提交、归档校验值与应用锁文件。不要用旧 Release 覆盖 Ark 锁定的归档。Kernel Linux worker 的版本和 Node 客户端版本各自核对，见[版本与启动方式](docs/starter.md)。
+
+[验证 12 种模板](docs/create-agent.md#验证全部模板) · [升级和回退](https://github.com/shiluyuan/agent-ui-kit/blob/main/test/product-matrix.md) · [Loom、MRI、Tower 原生模块验收](https://github.com/shiluyuan/agent-ui-kit/blob/main/test/consumers.md)
 
 ## 先看界面，再接真实 worker
 

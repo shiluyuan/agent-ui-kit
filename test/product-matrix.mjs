@@ -117,10 +117,16 @@ try {
       join(app, path),
     );
   }
-  checkInstall(
-    join(unpacked, "examples/workspace"),
-    join(app, "examples/workspace"),
-  );
+  const workspace = join(app, "examples/workspace");
+  assert.deepEqual(readdirSync(workspace).sort(), [
+    "app.jsx",
+    "server.mjs",
+    "style.css",
+    "transport.js",
+  ]);
+  // The generator selects one framework and layout. Compare every
+  // generated example (including the shared server and diagnostics) byte for byte.
+  checkInstall(join(app, "examples"), join(unpacked, "examples"));
   run(process.execPath, ["start.mjs", "--check"], app);
   // The browser fixture swaps only its temporary bridge for a decision test.
   // Pass server.mjs directly because start.mjs intentionally pins its own bundle.

@@ -13,6 +13,7 @@ import {
   type Actions,
   type Payload,
 } from "../core/index.js";
+import { answerRows } from "../core/answer-rows.js";
 import { requestCardKey } from "../core/actions.js";
 import { useEntryAction } from "./entry-action.js";
 import { useCardSettings } from "./card-settings.js";
@@ -139,10 +140,13 @@ export const InteractionCard: DefineComponent<Props> = defineComponent({
                   h("button", { type: "submit" }, labels.answer),
                 ],
               )
-            : h(
-                "p",
-                e.answers ? JSON.stringify(e.answers) : (e.reason ?? e.status),
-              ),
+            : e.answers
+              ? answerRows(e).map(({ id, prompt, answer }) =>
+                  h("div", { key: id, class: "auk-answer-row" }, [
+                    h("strong", prompt), " ", h("span", answer),
+                  ]),
+                )
+              : h("p", e.reason ?? e.status),
           pending && status === "unconfirmed"
             ? h("span", { role: "alert" }, labels.unconfirmed ?? "Delivery unconfirmed")
             : null,

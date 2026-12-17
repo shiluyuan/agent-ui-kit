@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { checkAnswers, type Entry, type Payload } from "../core/index.js";
+import { answerRows } from "../core/answer-rows.js";
 import { requestCardKey } from "../core/actions.js";
 import { useSettings } from "./theme.js";
 import {
@@ -210,11 +211,11 @@ function InteractionForm({ entry, ...c }: InteractionProps) {
           )}
         </>
       ) : (
-        <p>
-          {entry.answers
-            ? JSON.stringify(entry.answers)
-            : (entry.reason ?? entry.status)}
-        </p>
+        entry.answers ? answerRows(entry).map(({ id, prompt, answer }) => (
+          <div key={id} className="auk-answer-row">
+            <strong>{prompt}</strong>{" "}<span>{answer}</span>
+          </div>
+        )) : <p>{entry.reason ?? entry.status}</p>
       )}
       {entry.status === "pending" && (invalid || action.error) && (
         <span role="alert">{invalid || action.error}</span>

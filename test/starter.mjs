@@ -16,6 +16,7 @@ const server = spawn(process.execPath, [app], {
     PATH: process.env.PATH,
     KERNEL_DIR: resolve(dir),
     KERNEL_BIN: process.env.KERNEL_BIN,
+    AGENT_FRAMEWORK: process.env.AGENT_FRAMEWORK,
     PORT: "0",
     TMPDIR: process.env.TMPDIR,
   },

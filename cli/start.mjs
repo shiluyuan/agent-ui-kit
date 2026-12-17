@@ -7,9 +7,17 @@ import { join, resolve } from "node:path";
 
 const root = import.meta.dirname;
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
-const { template, versions, archives } = read(join(root, "agent.json"));
+const { template, framework, versions, archives } = read(
+  join(root, "agent.json"),
+);
 const { worker } = archives;
 const configured = process.argv[2] === "--configured";
+// The generated source only contains the selected framework and entry point.
+// Ignore inherited template overrides and keep inspection local and opt-in.
+process.env.AGENT_TEMPLATE = template;
+process.env.AGENT_FRAMEWORK = framework;
+if (process.argv[2] === "--inspect") process.env.AGENT_INSPECT = "1";
+else delete process.env.AGENT_INSPECT;
 if (!configured) {
   for (const key of ["KERNEL_CONFIG", "KERNEL_MODEL", "KERNEL_BACKEND"])
     delete process.env[key];
@@ -108,6 +116,6 @@ if (process.argv[2] === "--check")
     "host",
     archives.host?.version ?? "local",
   );
-else if (template === "workspace")
+else if (template === "workspace" || template === "multi-agent")
   await import("./examples/workspace/server.mjs");
 else await import("./examples/starter/server.mjs");

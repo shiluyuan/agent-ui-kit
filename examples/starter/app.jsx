@@ -8,45 +8,27 @@ import {
 } from "@shiluyuan/agent-ui-kit/react";
 import { applyEvents, restoreCheckpoint } from "@shiluyuan/agent-ui-kit/core";
 import "@shiluyuan/agent-ui-kit/styles.css";
-import { Workspace } from "./workspace.jsx";
+import {
+  Attachment,
+  Suggestion,
+  Workspace,
+  useWorkspace,
+} from "./workspace.jsx";
+import { buildPrompt, proposalText } from "./copilot.js";
+import { post, consumeReply } from "./transport.js";
 import "./style.css";
-
-async function post(path, data, signal) {
-  const response = await fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-    signal,
-  });
-  if (!response.ok)
-    throw Error(
-      response.status === 409 ? "正在执行另一条消息" : "请求未被接受",
-    );
-  return response;
-}
-
-// Keep a partial UTF-8 line across reads. A network chunk is not an event boundary.
-async function consume(response, push) {
-  const stream = response.body.pipeThrough(new TextDecoderStream());
-  let pending = "",
-    outcome;
-  for await (const text of stream) {
-    const lines = (pending + text).split("\n");
-    pending = lines.pop();
-    for (const line of lines) {
-      const record = JSON.parse(line);
-      if (record.event) push(record.event);
-      if (record.outcome) outcome = record.outcome;
-    }
-  }
-  if (!outcome || pending) throw Error("连接中断，请刷新后查看进度");
-  return outcome;
-}
 
 function App() {
   const [state, setState] = useState();
   const [engine, setEngine] = useState("");
   const draft = useComposerDraft();
+  const work = useWorkspace();
+  const selection = work.rewrite?.selection;
+  const input = selection
+    ? buildPrompt(selection, draft.value)
+    : draft.value.trim();
+  const blocked =
+    work.preview || work.stale || !draft.value.trim() || input.length > 4000;
   const [resetting, setResetting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -75,14 +57,13 @@ function App() {
   }, []);
   useEffect(() => {
     const box = transcript.current;
-    if (box && follow.current) box.scrollTop = box.scrollHeight;
-  }, [state]);
+    if (box && follow.current && work.visible) box.scrollTop = box.scrollHeight;
+  }, [state, work.visible, work.preview]);
 
   async function submit(event) {
     event.preventDefault();
-    const input = draft.value.trim();
     if (
-      !input ||
+      blocked ||
       busy ||
       resetting ||
       !state ||
@@ -98,19 +79,28 @@ function App() {
     controller.current = task;
     try {
       const response = await post("/run", { input }, task.signal);
-      const outcome = await consume(response, (event) => {
-        // HTTP 200 only opens the stream. Wait for the journaled user message.
-        if (event.type === "message.completed" && event.data.role === "user")
-          clearSentDraft();
-        setState((old) => applyEvents(old, [event]));
-      });
+      const { outcome, answer } = await consumeReply(
+        response,
+        input,
+        (event) => setState((old) => applyEvents(old, [event])),
+        clearSentDraft,
+      );
       if (outcome !== "succeeded") setNote("执行未完成，请检查主机配置和权限");
+      else if (selection && !task.signal.aborted) {
+        if (!answer?.trim()) setNote("没有可预览的建议，请重试");
+        else
+          work.setRewrite({
+            selection,
+            // The echo service returns the prompt. Never paste it into the document.
+            replacement: echo ? selection.original : proposalText(answer),
+          });
+      }
     } catch (error) {
       setNote(task.signal.aborted ? "已请求停止" : error.message);
     } finally {
       controller.current = undefined;
       await reconnect();
-      area.current?.focus();
+      if (document.activeElement === document.body) area.current?.focus();
     }
   }
   async function clear() {
@@ -127,8 +117,9 @@ function App() {
     try {
       restore(await (await post("/reset", {})).json());
       setNote("");
+      work.setRewrite(null);
       clearOldDraft();
-      area.current?.focus();
+      if (document.activeElement === document.body) area.current?.focus();
     } catch (error) {
       setNote(error.message);
     } finally {
@@ -161,6 +152,8 @@ function App() {
         </button>
       </header>
       <Workspace
+        work={work}
+        isComposing={draft.isComposing}
         input={area}
         busy={busy || resetting}
         draft={draft.value}
@@ -202,15 +195,21 @@ function App() {
               </div>
             )
           )}
+          <Suggestion work={work} busy={busy || resetting} echo={echo} />
         </main>
         <footer>
           <div role="status" aria-label="执行状态">
             {resetting ? "正在新建会话…" : note || (busy ? "正在执行…" : "")}
           </div>
           <form onSubmit={submit}>
+            <Attachment
+              work={work}
+              overLimit={input.length > 4000}
+              busy={busy || resetting}
+            />
             <textarea
               ref={area}
-              autoFocus
+              autoFocus={work.visible}
               rows={2}
               maxLength={4000}
               {...draft.textareaProps}
@@ -228,10 +227,7 @@ function App() {
                   停止
                 </button>
               ) : (
-                <button
-                  type="submit"
-                  disabled={!state || resetting || !draft.value.trim()}
-                >
+                <button type="submit" disabled={!state || resetting || blocked}>
                   发送 ↑
                 </button>
               )}

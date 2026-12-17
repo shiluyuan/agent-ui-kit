@@ -1,6 +1,6 @@
 # 从空目录启动第一个 Agent 网页
 
-**从空目录搭建产品**　[独立生成 React 主对话、文档侧栏或多会话工作台](create-agent.md)。工作台可在 SQLite 保存多轮记录，支持 SSE 重连、单独停止、审批与追问。生成器随当前候选包提供，无需下载 Ark。
+**[用 React 或 Vue 3 创建独立项目](create-agent.md)**。选择主对话、侧栏、浮窗、Copilot 改写、多会话工作台或多 Agent 并行讨论。生成器随 UI Kit 提供，无需安装 Ark。用 `npm run dev:inspect` 打开[本地事件调试器](devtools.md)。
 
 先在本机完成一次消息收发，再接入模型。这个示例有一个 React 网页、一个 Node 宿主和一个真实的 Agent Kernel worker。首次启动使用本地回显，无需账号密钥、Rust 工具链或模型费用。
 
@@ -8,7 +8,7 @@
 
 | 来源 | UI Kit | 浏览器入口 | Kernel |
 | --- | --- | --- | --- |
-| 当前源码或由此打出的归档 | 0.15.0-rc.1 | 主对话和文档侧栏，可在同一页切换 | 0.6.4 Linux worker，使用 `KERNEL_DIR/bindings/node` 下的客户端 |
+| 当前源码或由此打出的归档 | 0.16.0-rc.1 | 主对话和文档侧栏，可在同一页切换 | 0.6.4 Linux worker，使用 `KERNEL_DIR/bindings/node` 下的客户端 |
 | GitHub Release | 0.13.2 | 原版单页对话 | 0.6.4 Linux 包，随包客户端 0.6.4 |
 
 这里的 worker 是 Rust 可执行文件。starter 从 `KERNEL_DIR` 动态导入 Node 客户端，随 Linux 发行包运行时不需要再安装客户端 tgz。若指向 Kernel 源码，读到的是该提交的 `bindings/node`。当前 Kernel 源码和 Ark 使用的客户端是 `0.7.0-rc.1`。还原 Ark 产品应在 Ark 仓库运行 `npm ci`，其锁文件、部署的 worker 与 starter 的解压目录分别管理。
@@ -32,7 +32,7 @@ node "$KERNEL_DIR/examples/quickstart.mjs"
 
 ### 路线 A · 主对话和文档侧栏
 
-已有仓库时进入 UI Kit 源码根目录，从 `npm ci` 开始执行。已在[首次接入](first-run.md#从当前源码构建-0140)创建 React 应用时，可直接使用其中的安装包启动命令。
+已有仓库时进入 UI Kit 源码根目录，从 `npm ci` 开始执行。已在[首次接入](first-run.md#从当前源码构建-0160-rc1)创建 React 应用时，可直接使用其中的安装包启动命令。
 
 ```sh
 gh repo clone shiluyuan/agent-ui-kit
@@ -80,13 +80,15 @@ npm start
 
 ## 2. 改成自己的产品
 
-先停止服务器。源码路线请先按[本地打包和 React 安装](first-run.md)创建单独应用，保留上面的 `KERNEL_DIR` 环境变量。以下命令在**安装了 UI Kit 的独立 React 应用根目录**执行。先检查 `examples/starter`、`examples/sqlite-host.mjs` 和 `scripts.start` 是否已有业务代码，已有项目请另选目标位置和命令名。完整复制目录并保留 SQLite 适配器的相对位置。
+先停止服务器。源码路线请先按[本地打包和 React 安装](first-run.md)创建单独应用，保留上面的 `KERNEL_DIR` 环境变量。以下命令在**安装了 UI Kit 的独立 React 应用根目录**执行。先检查 `examples/` 和 `scripts.start` 是否已有业务代码，已有项目请另选目标位置和命令名。完整复制目录并保留 SQLite 适配器的相对位置。
 
 ```sh
 npm install --save-dev esbuild@0.25.12
 mkdir -p examples
 cp -R node_modules/@shiluyuan/agent-ui-kit/examples/starter examples/
-cp node_modules/@shiluyuan/agent-ui-kit/examples/sqlite-host.mjs examples/
+KIT_EXAMPLES=node_modules/@shiluyuan/agent-ui-kit/examples
+cp "$KIT_EXAMPLES/sqlite-host.mjs" "$KIT_EXAMPLES/studio.mjs" "$KIT_EXAMPLES/observe.js" examples/
+cp -R "$KIT_EXAMPLES/devtools" examples/
 npm pkg set 'scripts.start=node examples/starter/server.mjs'
 npm start
 ```
@@ -105,7 +107,7 @@ npm start
 
 ## 3. 换成真实模型
 
-使用账号前先确认模型、用量与工作区授权。按照 [Kernel 真实引擎配置](https://github.com/shiluyuan/agent-kernel/blob/v0.6.4/docs/first-run.md#配置真实引擎) 安装所需引擎并创建私有的 kernel.json。策略名为 `default`、工作区名为 `project`，需要 `stream` 和 `native-resume` 两项能力。将引擎所需的环境变量按配置逐项传给服务进程。密钥不要进入前端、Git 或命令历史。
+使用账号前先确认模型、用量与工作区授权。按照 [Kernel 真实引擎配置](https://github.com/shiluyuan/agent-kernel/blob/v0.6.4/docs/first-run.md#配置真实引擎) 安装所需引擎并创建私有的 kernel.json。策略名为 `default`、工作区名为 `project`，需要 `stream` 和 `native-resume` 两项能力。多 Agent 模板还需允许 `system-prompt`，供服务端为三位成员指定角色。将引擎所需的环境变量按配置逐项传给服务进程。密钥不要进入前端、Git 或命令历史。
 
 在独立示例应用目录执行以下命令。把路径和模型名替换成当前部署的实际值。若在 UI Kit 源码根目录启动，请将最后一行换成 `npm run starter`。
 

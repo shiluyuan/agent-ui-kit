@@ -1,36 +1,13 @@
 // Single-user loopback demo, Node 24. See docs/starter.md before adapting it.
 import { createServer } from "node:http";
-import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
+import { studio } from "../studio.mjs";
 import { createRuntime } from "./runtime.mjs";
 
-const page = `<!doctype html><html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Agent Studio · 本地会话</title><link rel="stylesheet" href="/app.css">
-</head><body><div id="root"></div><script defer src="/app.js"></script></body></html>`;
 const host = "127.0.0.1";
 const port = Number(process.env.PORT ?? 4180);
 if (!Number.isInteger(port) || port < 0 || port > 65535)
   throw Error("Invalid PORT");
-const assets = new Map([["/", ["text/html", page]]]);
-assets.set("/?mode=side", assets.get("/"));
-const bundle = await build({
-  entryPoints: [fileURLToPath(new URL("app.jsx", import.meta.url))],
-  bundle: true,
-  jsx: "automatic",
-  minify: true,
-  write: false,
-  outfile: "app.js",
-  platform: "browser",
-  target: "es2022",
-});
-for (const output of bundle.outputFiles) {
-  const css = output.path.endsWith(".css");
-  assets.set(css ? "/app.css" : "/app.js", [
-    css ? "text/css" : "text/javascript",
-    output.contents,
-  ]);
-}
+const { assets } = await studio(import.meta.dirname, "chat");
 
 const runtime = await createRuntime();
 const server = createServer(async (req, res) => {

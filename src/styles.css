@@ -183,6 +183,18 @@
   border-radius: var(--auk-card-radius);
   padding: var(--auk-card-padding);
 }
+.auk .auk-answer-row {
+  margin-top: var(--auk-space);
+  overflow-wrap: anywhere;
+}
+.auk .auk-answer-row strong {
+  color: var(--auk-muted);
+  font-weight: 500;
+  margin-inline-end: var(--auk-space);
+}
+.auk .auk-answer-row span {
+  white-space: pre-wrap;
+}
 .auk .auk-composer {
   margin-block: var(--auk-row-gap);
 }

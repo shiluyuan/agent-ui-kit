@@ -20,6 +20,8 @@ async function start(kernel = KERNEL_DIR) {
   server = spawn(process.execPath, [app], {
     env: {
       PATH,
+      AGENT_FRAMEWORK: process.env.AGENT_FRAMEWORK ?? "react",
+      AGENT_TEMPLATE: process.env.AGENT_TEMPLATE ?? "workspace",
       KERNEL_DIR: kernel,
       KERNEL_BIN:
         KERNEL_BIN ||
@@ -70,10 +72,25 @@ try {
   const url = await start();
   await page.goto(url);
   await page.getByRole("heading", { name: "开始一段新对话" }).waitFor();
+  if (process.env.AGENT_FRAMEWORK === "vue") {
+    // Fail instead of accidentally exercising the server's React default.
+    await page.locator("#root[data-v-app] > .studio").waitFor();
+  }
+  await input.fill("输入法");
+  await input.dispatchEvent("compositionstart");
+  await input.press("Enter");
+  await input.dispatchEvent("compositionend");
+  await input.fill("换行");
+  await input.press("Shift+Enter");
+  assert.equal(await input.inputValue(), "换行\n");
+  await page
+    .getByRole("combobox", { name: "过程展示" })
+    .selectOption("professional");
   await input.fill("项目进展");
   await input.press("Enter");
   await answer("项目进展").waitFor();
   await button("项目进展").waitFor();
+  assert.equal(await page.locator("article.auk-user").count(), 1);
 
   // Pause one real start request while editing its successor and switching sessions.
   const held = page.waitForRequest(url + "/run");
@@ -96,6 +113,10 @@ try {
   await input.fill("另一条会话");
   await button("移至侧栏").click();
   assert.equal(await input.inputValue(), "另一条会话");
+  assert.equal(
+    await page.getByRole("combobox", { name: "过程展示" }).inputValue(),
+    "professional",
+  );
   await input.press("Enter");
   await answer("另一条会话").waitFor();
   await input.fill("草稿 B");
@@ -140,6 +161,12 @@ try {
   await page.getByRole("alert").filter({ hasText: "未确认送达" }).waitFor();
   await answer("回执丢失").waitFor();
   assert.equal(await input.inputValue(), "回执丢失");
+  await button("项目进展").click();
+  await answer("第二轮").waitFor();
+  assert.equal(await input.inputValue(), "");
+  await button("另一条会话").click();
+  await answer("回执丢失").waitFor();
+  assert.equal(await input.inputValue(), "回执丢失");
   const retried = page.waitForResponse((r) => r.url() === url + "/run");
   await button("发送 ↑").click();
   assert.equal((await (await retried).json()).created, false);
@@ -147,6 +174,28 @@ try {
     () => !document.querySelector(".composer textarea").value,
   );
   assert.equal(await answer("回执丢失").count(), 1);
+  const crossOrigin = await page.request.post(url + "/run", {
+    headers: { Origin: "https://example.invalid" },
+    data: {},
+  });
+  assert.equal(crossOrigin.status(), 403);
+  // The local demo has a single owner. Simulate an embedding host denying
+  // history access and ensure neither cached messages nor sending are enabled.
+  for (const [status, message] of [
+    [401, "请重新登录"],
+    [403, "没有此会话的访问权限"],
+  ]) {
+    await page.route("**/history?**", (route) => route.fulfill({ status }), {
+      times: 1,
+    });
+    await page.reload();
+    await page.getByRole("status").filter({ hasText: message }).waitFor();
+    await input.fill("权限未恢复");
+    assert(await button("发送 ↑").isDisabled());
+    assert.equal(await page.locator("article.auk-message").count(), 0);
+  }
+  await page.reload();
+  await answer("回执丢失").waitFor();
   await page.goto("about:blank");
   await stop();
   await page.goto((await start()) + "/?mode=side");
@@ -180,7 +229,7 @@ try {
   assert.equal(await button("允许一次").count(), 0);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS workspace desktop/mobile, live SSE, parallel sessions, draft isolation, sidebar, SQLite restart, idempotent retry, approval, answers and stop",
+    `PASS ${process.env.AGENT_FRAMEWORK ?? "react"} workspace desktop/mobile, live SSE, parallel sessions, IME, draft isolation, sidebar, SQLite restart, idempotent retry, access control, approval, answers and stop`,
   );
 } finally {
   await browser?.close();
