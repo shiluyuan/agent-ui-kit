@@ -20,8 +20,8 @@
 
 | 来源 | UI Kit | 取得方式与适用范围 |
 | --- | --- | --- |
-| 当前源码 | `0.16.0-rc.1` | 从签出的提交打包，支持[四档过程](docs/presentation.md)、[多字段问答和逐项审阅](docs/decisions.md)及六种项目模板 |
-| [Ark](https://github.com/shiluyuan/ark-ai) | `0.16.0-rc.1` | 复现 Ark 时在 Ark 根目录执行 `npm ci`，使用它的 `vendor/agent` 和锁文件。内容由该提交的归档决定 |
+| 当前源码 | `0.17.0-rc.1` | 从签出的提交打包，支持[四档过程](docs/presentation.md)、[多字段问答和逐项审阅](docs/decisions.md)及六种项目模板 |
+| [Ark](https://github.com/shiluyuan/ark-ai) | `0.17.0-rc.1` | 复现 Ark 时在 Ark 根目录执行 `npm ci`，使用它的 `vendor/agent` 和锁文件。内容由该提交的归档决定 |
 | [私有 GitHub Release v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2) | `0.13.2` | [下载与校验](docs/first-run.md#准备安装包)，可运行原版单页示例。[版本说明和回退](docs/releases/v0.13.2.md) |
 
 同一版本号下，示例、文档和实现可能随源码提交变化。需要完整复现时，同时记录提交、归档校验值与应用锁文件。不要用旧 Release 覆盖 Ark 锁定的归档。Kernel Linux worker 的版本和 Node 客户端版本各自核对，见[版本与启动方式](docs/starter.md)。
@@ -80,7 +80,7 @@ export function Chat({ sessionId, source }: { sessionId: string; source: EventSo
 | --- | --- |
 | 聊天、侧栏与工作台 | [外观与插槽](docs/appearance.md) · [字体、颜色与密度](docs/theming.md) · [助手侧栏](docs/agent-panel.md) |
 | 流式回复与历史恢复 | [事件目录](docs/events.md) · [展示预设](docs/presentation.md) · [回复缓冲](docs/live-buffer.md) · [历史分页](docs/history-pages.md) |
-| 工具与产物 | [工具卡片](docs/tool-cards.md) · [模型卡片与版本对比](docs/model-cards.md) · [用户扩展与单轮选择](docs/extensions.md) |
+| 工具与产物 | [工具卡片](docs/tool-cards.md) · [模型卡片与版本对比](docs/model-cards.md) · [用户扩展与单轮选择](docs/extensions.md) · [Bot 能力中心](docs/capability-center.md) |
 | 并行工作与审批 | [任务来源、步骤与依赖图](docs/work-details.md) · [工作流进度](docs/workflow.md) · [伙伴状态](docs/agent-presence.md) · [待办](docs/account-inbox.md) · [跟进队列](docs/followup-queue.md) |
 | 运行时与产品接入 | [Agent Kernel](https://github.com/shiluyuan/agent-kernel) · [适配器](docs/adapters.md) · [Loom、Tower、MRI 和 Blender 示例](docs/product-flows.md) |
 

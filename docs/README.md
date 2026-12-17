@@ -2,7 +2,7 @@
 
 **[用 React 或 Vue 3 创建独立项目](create-agent.md)**。选择主对话、侧栏、浮窗、Copilot 改写、多会话工作台或多 Agent 并行讨论。生成器随 UI Kit 提供，无需安装 Ark。用 `npm run dev:inspect` 打开[本地事件调试器](devtools.md)。
 
-本文档对应源码版 `0.16.0-rc.1`。下载了 [v0.13.2](releases/v0.13.2.md) 的用户请按归档内的说明运行单页示例。要体验双布局、选区引用和专业档，请用当前源码，或按 [Ark 的锁文件](https://github.com/shiluyuan/ark-ai/blob/main/package-lock.json) 核对实际引入的归档内容。
+本文档对应源码版 `0.17.0-rc.1`。下载了 [v0.13.2](releases/v0.13.2.md) 的用户请按归档内的说明运行单页示例。要体验双布局、选区引用和专业档，请用当前源码，或按 [Ark 的锁文件](https://github.com/shiluyuan/ark-ai/blob/main/package-lock.json) 核对实际引入的归档内容。
 
 ## 选一条接入路径
 
@@ -24,7 +24,7 @@
 | 处理流式绘制、迟到消息和长会话 | [回复缓冲](live-buffer.md) · [历史分页与阅读位置](history-pages.md) · [旧 ACP 记录恢复](acp-recovery.md) |
 | 显示协作状态和任务依据 | [伙伴状态](agent-presence.md) · [工作流计划](workflow.md) · [来源、步骤与依赖图](work-details.md) |
 | 分派待办、接收审批和跟进 | [账户待办](account-inbox.md) · [跟进队列](followup-queue.md) · [操作回调](integration.md) |
-| 为工具、模型和产物接入业务视图 | [交互工具卡](tool-cards.md) · [模型卡与版本对比](model-cards.md) · [扩展注册和选择](extensions.md) |
+| 为工具、模型和产物接入业务视图 | [交互工具卡](tool-cards.md) · [模型卡与版本对比](model-cards.md) · [扩展注册和选择](extensions.md) · [Bot 能力中心与激活](capability-center.md) |
 
 ## 接口与样例
 

@@ -9,8 +9,8 @@
 | 入口 | 功能 | 何时使用 |
 | --- | --- | --- |
 | `/core` | 校验、重放、历史窗口、订阅、视图选择器和操作类型 | 自有设计系统、Node 服务或框架无关测试 |
-| `/react` 或默认入口 | `AgentUI`、`AgentShell`、`AgentPanel`、`Conversation`、`Composer`、`useConversation`、`WorkDetails` | 使用 React 18.3 或 19，同时安装同版本 React DOM |
-| `/vue` | `AgentUI`、`AgentShell`、`AgentPanel`、`useConversation`、`useTimeline`、`Message`、`WorkDetails` 和事件卡 | 使用 Vue 3.3+，在模板中决定如何排列消息和工具 |
+| `/react` 或默认入口 | `AgentUI`、`AgentShell`、`AgentPanel`、[`CapabilityCenter`](capability-center.md)、`Conversation`、`Composer`、`useConversation`、`WorkDetails` | 使用 React 18.3 或 19，同时安装同版本 React DOM |
+| `/vue` | `AgentUI`、`AgentShell`、`AgentPanel`、[`CapabilityCenter`](capability-center.md)、`useConversation`、`useTimeline`、`Message`、`WorkDetails` 和事件卡 | 使用 Vue 3.3+，在模板中决定如何排列消息和工具 |
 | `/vue/markdown` | 可选的 `Markdown` 组件 | 在 Vue 的消息插槽中显示 Markdown |
 | `/styles.css` | 完整组件样式，已含任务详情和受控问答 | 在应用入口或布局中引入一次 |
 | `/work-details.css` | 仅任务来源、步骤和依赖图的样式 | 页面只嵌入 `WorkDetails` 时使用 |

@@ -13,6 +13,8 @@
 
 前四种使用 `examples/starter/`，一次执行一个任务。刷新可恢复消息，服务重启后内存会话清空。文档只在当前页面中编辑，刷新前请另存。后两种使用 `examples/workspace/`，依赖 Host SDK 和单独安装的 Node 客户端，使用 SQLite 持久化已受理的消息。
 
+创建后可按需接入 [Bot 能力中心](capability-center.md)，让用户检查每个成员在当前会话或任务中可用的模型、工具与依赖。
+
 ## 第一次创建
 
 以下示例用 Vue 3 搭建文档侧栏。准备 Linux x86_64、Node.js 24.9+、npm、tar 和 Bash，在 UI Kit 源码根目录运行。使用具有仓库读取权限的 GitHub CLI 下载已发布的 Linux worker。已有本地发行包及校验文件时，直接指定 `WORKER`。
@@ -54,8 +56,8 @@ set -e
 PACKS="$(mktemp -d)"
 npm pack --ignore-scripts --pack-destination "$PACKS" . ../agent-kernel/bindings/host ../agent-kernel/bindings/node
 (cd "$PACKS" && sha256sum *.tgz > SHA256SUMS)
-KIT="$PACKS/shiluyuan-agent-ui-kit-0.16.0-rc.1.tgz"
-HOST="$PACKS/shiluyuan-agent-host-0.1.0-rc.1.tgz"
+KIT="$PACKS/shiluyuan-agent-ui-kit-0.17.0-rc.1.tgz"
+HOST="$PACKS/shiluyuan-agent-host-0.2.0-rc.1.tgz"
 CLIENT="$PACKS/shiluyuan-agent-kernel-client-0.7.0-rc.1.tgz"
 node cli/create-agent.mjs ../agent-workspace --template workspace --framework react \
   --kit "$KIT" --host "$HOST" --client "$CLIENT" \
@@ -118,8 +120,8 @@ node cli/create-agent.mjs ../agent-team --template multi-agent --framework vue \
 
 | 组件 | 已验证的组合 |
 | --- | --- |
-| UI Kit 与 CLI | `0.16.0-rc.1` |
-| 工作台及并行讨论的 Host SDK | `0.1.0-rc.1` |
+| UI Kit 与 CLI | `0.17.0-rc.1` |
+| 工作台及并行讨论的 Host SDK | `0.2.0-rc.1` |
 | 工作台及并行讨论单独安装的 Node 客户端 | `0.7.0-rc.1` |
 | Linux worker | `0.6.4` |
 | 前四种模板从 Kernel 目录加载的客户端 | `0.6.4` 或 `0.7.0-rc.1` |
