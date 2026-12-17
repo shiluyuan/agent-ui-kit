@@ -1,5 +1,6 @@
 "use client";
 import type { Entry } from "../core/index.js";
+import { processClock } from "../core/presentation.js";
 import { useAction } from "./actions.js";
 import type { ConversationProps } from "./conversation.js";
 import type { Controls } from "./interactive.js";
@@ -15,13 +16,24 @@ export function StatusLabel({ status, fallback }: { status: string; fallback?: s
   return <small data-status={status}>{text ?? status}</small>;
 }
 
+export function ProcessTime({ entry }: { entry: Entry }) {
+  const clock = processClock(entry);
+  return clock ? (
+    <time className="auk-process-time" dateTime={entry.createdAt} title={entry.createdAt}>
+      {clock}
+    </time>
+  ) : null;
+}
+
 export function ToolCall({
   entry,
   detailed,
+  showTime,
   renderOutput,
 }: {
   entry: Extract<Entry, { kind: "tool" }>;
   detailed?: boolean;
+  showTime?: boolean;
   renderOutput?: ConversationProps["renderToolOutput"];
 }) {
   const { labels } = useSettings();
@@ -30,6 +42,7 @@ export function ToolCall({
       <summary>
         {entry.name}{" "}
         <StatusLabel status={entry.status} fallback={entry.status === "unknown" ? labels.unknown : undefined} />
+        {showTime && <ProcessTime entry={entry} />}
       </summary>
       {entry.progress && (
         <p>

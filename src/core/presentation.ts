@@ -20,9 +20,36 @@ export interface Display {
   commentary?: "shown" | "hidden";
   extensions?: "all" | "hidden" | readonly string[];
   processGroups?: "separate" | "collapsed";
+  /** Add public process timestamps without changing event collection. */
+  processTime?: "hidden" | "shown";
 }
 
-export type PresentationPreset = "compact" | "standard" | "detailed";
+export type PresentationPreset =
+  | "compact"
+  | "standard"
+  | "detailed"
+  | "professional";
+
+/** Shared defaults for hosts that render their own message and process cards. */
+export function processVisibility(preset: PresentationPreset = "standard") {
+  const level: PresentationPreset =
+    preset === "compact" || preset === "detailed" || preset === "professional"
+      ? preset
+      : "standard";
+  return {
+    level,
+    showProcess: level !== "compact",
+    expanded: level === "detailed" || level === "professional",
+    diagnostics: level === "professional",
+  } as const;
+}
+
+/** The first recorded event time, not an estimate of execution duration. */
+export function processClock(entry: Pick<Entry, "createdAt">): string | undefined {
+  const ms = Date.parse(entry.createdAt);
+  return Number.isFinite(ms) ? new Date(ms).toISOString().slice(11) : undefined;
+}
+
 export interface PresentationOptions {
   preset?: PresentationPreset;
   display?: Partial<Display>;
@@ -45,6 +72,19 @@ const standard: Display = {
   extensions: "all",
   processGroups: "separate",
 };
+const detailed: Display = {
+  ...standard,
+  tools: "detailed",
+  reasoning: "expanded",
+  activities: "detailed",
+  tasks: "detailed",
+  subagents: "detailed",
+  artifacts: "card",
+  usage: "detailed",
+  diffs: "detailed",
+  terminal: "detailed",
+  inputReceipts: "summary",
+};
 const presets: Record<PresentationPreset, Display> = {
   standard,
   compact: {
@@ -56,19 +96,8 @@ const presets: Record<PresentationPreset, Display> = {
     artifacts: "link",
     commentary: "hidden",
   },
-  detailed: {
-    ...standard,
-    tools: "detailed",
-    reasoning: "expanded",
-    activities: "detailed",
-    tasks: "detailed",
-    subagents: "detailed",
-    artifacts: "card",
-    usage: "detailed",
-    diffs: "detailed",
-    terminal: "detailed",
-    inputReceipts: "summary",
-  },
+  detailed,
+  professional: { ...detailed, processTime: "shown" },
 };
 export function resolveDisplay(
   options: PresentationOptions = {},
@@ -99,7 +128,7 @@ function visible(e: Entry, mode: Display, customExtensions: boolean): boolean {
     case "tool":
       return mode.tools !== "hidden";
     case "reasoning":
-      return mode.reasoning !== "hidden";
+      return e.visibility === "public-summary" && mode.reasoning !== "hidden";
     case "interaction":
       return mode.interactions !== "host";
     case "approval":

@@ -13,14 +13,15 @@ const source = httpEventSource({
   page: (c) => "/page?after=" + (c ?? 0),
   stream: (c) => "/stream?after=" + (c ?? 0),
 });
-const detailed = () => localStorage.getItem("preset") === "detailed";
+const available = ["compact", "standard", "detailed", "professional"];
+const detailed = () => localStorage.getItem("preset") ?? "compact";
 function save(d) {
-  localStorage.setItem("preset", d ? "detailed" : "compact");
+  localStorage.setItem("preset", d);
   return d;
 }
 const presentation = (d) => ({
-  preset: d ? "detailed" : "compact",
-  display: { processGroups: "collapsed", extensions: ["sample.view"] },
+  preset: d,
+  display: { processGroups: d === "detailed" ? "collapsed" : "separate", extensions: ["sample.view"] },
 });
 async function answer(req) {
   const response = await fetch("/answer", {
@@ -47,7 +48,10 @@ function ReactHost() {
   const live = R.useConversation({ sessionId, source });
   return (
     <R.AgentUI {...presentation(detail)} appearance={looks[look]}>
-      <button onClick={() => set(save(!detail))}>Switch preset</button>
+      <button onClick={() => set(save(detail === "compact" ? "detailed" : "compact"))}>Switch preset</button>
+      <select aria-label="Process" value={detail} onChange={(e) => set(save(e.target.value))}>
+        {available.map(id => <option key={id}>{id}</option>)}
+      </select>
       <select aria-label="Appearance" value={look} onChange={(e) => setLook(e.target.value)}>
         {Object.keys(looks).map((id) => <option key={id}>{id}</option>)}
       </select>
@@ -92,7 +96,9 @@ if (location.search === "?vue") {
       const detail = ref(detailed()), look = ref("search"), draft = ref("");
       const live = V.useConversation({ sessionId, source });
       return () => h(V.AgentUI, { ...presentation(detail.value), appearance: looks[look.value] }, () => [
-        h("button", { onClick: () => (detail.value = save(!detail.value)) }, "Switch preset"),
+        h("button", { onClick: () => (detail.value = save(detail.value === "compact" ? "detailed" : "compact")) }, "Switch preset"),
+        h("select", { "aria-label": "Process", value: detail.value,
+          onChange: (e) => (detail.value = save(e.target.value)) }, available.map(id => h("option", id))),
         h("select", { "aria-label": "Appearance", value: look.value,
           onChange: (e) => (look.value = e.target.value) }, Object.keys(looks).map((id) => h("option", id))),
         h(V.AgentShell, { empty: isEmpty(live.value.state) }, {

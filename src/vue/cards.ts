@@ -1,5 +1,6 @@
 import { defineComponent, h, type DefineComponent, type PropType } from "vue";
 import type { Actions, Entry } from "../core/index.js";
+import { processClock } from "../core/presentation.js";
 import { useCardSettings, type CardDisplay } from "./card-settings.js";
 import { useEntryAction } from "./entry-action.js";
 
@@ -8,6 +9,17 @@ type Tool = Extract<Entry, { kind: "tool" }>;
 type Artifact = Extract<Entry, { kind: "artifact" }>;
 const pretty = (value: unknown) =>
   typeof value === "string" ? value : JSON.stringify(value, null, 2);
+
+function clockNode(entry: Entry) {
+  const clock = processClock(entry);
+  return clock
+    ? h("time", {
+        class: "auk-process-time",
+        datetime: entry.createdAt,
+        title: entry.createdAt,
+      }, clock)
+    : null;
+}
 
 export const ReasoningCard: DefineComponent<{
   entry: Reasoning;
@@ -22,7 +34,7 @@ export const ReasoningCard: DefineComponent<{
     const settings = useCardSettings();
     return () => {
       const mode = props.mode ?? settings.value.display.reasoning;
-      if (mode === "hidden") return null;
+      if (mode === "hidden" || props.entry.visibility !== "public-summary") return null;
       const { entry } = props;
       return h(
         "details",
@@ -33,10 +45,10 @@ export const ReasoningCard: DefineComponent<{
           open: mode === "expanded",
         },
         [
-          h(
-            "summary",
+          h("summary", [
             slots.summary?.({ entry }) ?? settings.value.labels.summary,
-          ),
+            settings.value.display.processTime === "shown" ? clockNode(entry) : null,
+          ]),
           h("p", entry.text),
         ],
       );
@@ -70,8 +82,7 @@ export const ToolCallCard: DefineComponent<{
           open: mode === "detailed",
         },
         [
-          h(
-            "summary",
+          h("summary", [
             slots.summary?.({ entry }) ?? [
               entry.name + " ",
               h(
@@ -82,7 +93,8 @@ export const ToolCallCard: DefineComponent<{
                   : entry.status,
               ),
             ],
-          ),
+            settings.value.display.processTime === "shown" ? clockNode(entry) : null,
+          ]),
           progress &&
             h("p", [
               progress.message,

@@ -80,10 +80,15 @@ export function createAgUiAdapter(options: Options = {}) {
         status: t === "SUBAGENT_ERROR" ? "failed" : "succeeded",
       });
     const reasoning = t.startsWith("REASONING_MESSAGE_");
-    if (reasoning && !options.publicSummaries) return [];
+    if (
+      reasoning &&
+      (options.publicSummaries !== true ||
+        (e.visibility !== undefined && e.visibility !== "public-summary"))
+    )
+      return [];
     if (t.startsWith("TEXT_MESSAGE_") || reasoning) {
       const group = reasoning ? "reasoning" : "message",
-        id = key(e.messageId);
+        id = group + ":" + key(e.messageId);
       const previous = messages.get(id),
         value = previous ?? {
           text: "",

@@ -71,6 +71,13 @@ export function projectKernelEvent(fact: KernelFact): DraftEvent[] {
     ];
   if (fact.type === "capabilities.updated" && fact.runId)
     return [validatedDraft(fact.runId, "run.capabilities", fact.data)];
+  // A private or unmarked reasoning frame is not part of the UI stream.
+  // Discard it without interrupting later public answers from the same run.
+  if (
+    (fact.type === "reasoning.delta" || fact.type === "reasoning.completed") &&
+    fact.data.visibility !== "public-summary"
+  )
+    return [];
   if (direct.has(fact.type as EventType))
     return [validatedDraft(fact.runId, fact.type, fact.data)];
   if (

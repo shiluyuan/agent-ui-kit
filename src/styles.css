@@ -192,6 +192,14 @@
   gap: var(--auk-row-gap);
   align-items: center;
 }
+.auk .auk-process-time {
+  display: inline-block;
+  color: var(--auk-muted);
+  font: var(--auk-text-caption) / var(--auk-leading) var(--auk-mono);
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: var(--auk-row-gap);
+  white-space: nowrap;
+}
 .auk .auk-process summary,
 .auk .auk-card summary {
   padding: var(--auk-space);

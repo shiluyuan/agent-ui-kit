@@ -7,6 +7,7 @@
 | compact | Bot 聊天和小屏入口 | 正文、任务摘要、产物链接、待办；收起过程噪声，隐藏带 commentary 标记的过程消息 |
 | standard | 通用对话 | 延续已有默认值，工具和公开摘要可展开，产物用卡片展示 |
 | detailed | 开发工作台、运行检查 | 展开工具、公开摘要、计划和用量，展示命令输出、差异、输入回执和子执行 |
+| professional | 重放、定位异常 | 保留详细视图内容，给工具与公开摘要添加精确到毫秒的 UTC 时间标记 |
 
 React 的 AgentUI 和 Conversation，以及 Vue 的 AgentUI 与 useTimeline，使用相同的 preset 和 display。未指定 preset 时继承父配置。显式 preset 从该预设开始，再应用当前层的 display 覆盖。density 只控制视觉间距。命名空间可通过 extensions 白名单挑选。只接收已公开的推理摘要。
 
@@ -15,6 +16,35 @@ React 的 AgentUI 和 Conversation，以及 Vue 的 AgentUI 与 useTimeline，�
   <Conversation state={state} />
 </AgentUI>
 ```
+
+专业档显示每个条目首次出现的事件时间，和摘要最终完成时间可能不同。将 `display.processTime` 设为 `hidden` 可关闭时间标签，或在其他档位设为 `shown` 单独启用。切换档位不改变原始记录、订阅或执行权限。
+
+### 自定义对话界面
+
+只需判断折叠方式和诊断信息时，可以复用 `processVisibility`。它从主包及 `/react`、`/vue`、`/core` 均可导入。无框架的宿主使用 `/core`，避免引入 React 或 Vue。未指定档位或传入未知值时，该函数采用标准档。
+
+```ts
+import { processVisibility } from "@shiluyuan/agent-ui-kit/core";
+
+const { level, showProcess, expanded, diagnostics } = processVisibility("professional");
+```
+
+| 档位 | showProcess | expanded | diagnostics |
+| --- | --- | --- | --- |
+| compact | false | false | false |
+| standard | true | false | false |
+| detailed | true | true | false |
+| professional | true | true | true |
+
+自绘卡片时将权限确认、用户提问和失败提醒保留为单独的入口。应用可根据运行中或已完成状态调整初始折叠，并允许用户手动展开。详细和专业档只能显示服务端已授权的数据。
+
+### 公开摘要与历史记录
+
+Kernel 只投影 `visibility: "public-summary"` 的 `reasoning.delta` 和 `reasoning.completed`。缺少标记或标为私有的帧会跳过，后续正文照常处理。AG-UI 接入必须由宿主显式设置 `publicSummaries: true` 并确认来源是公开摘要。若某条上游消息明确指定了其他可见性，适配器仍会忽略它。摘要与正文即使使用相同消息编号，增量也会分别归集。
+
+已有的 v1 事件与检查点包含公开标记，可以直接重放。宿主曾经缓存的归约对象若缺少标记，应从原始事件或检查点重建。界面会隐藏无标记的摘要，生成检查点时也不会为它补造标记。没有公开摘要的引擎仍可以展示真实调用记录和可见进度。
+
+### 过程分组
 
 需要把连续的工具与公开摘要折成一行，可设置 display={{ processGroups: "collapsed", tools: "summary", reasoning: "collapsed" }}。分组按运行归属区分，不会合并权限请求、提问、交付物或最终回复。React 提供默认折叠控件。Vue 可通过 useTimeline 的 rows 和 scoped cards 实现宿主布局。
 

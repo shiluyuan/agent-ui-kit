@@ -54,6 +54,7 @@
 | --- | --- | --- |
 | `tools` | hidden / summary / detailed | summary |
 | `reasoning` | hidden / collapsed / expanded | collapsed |
+| `processTime` | hidden / shown | 专业档显示，其他档隐藏 |
 | `interactions, approvals` | inline / host | inline |
 | `activities, tasks, subagents` | hidden / summary / detailed | summary |
 | `artifacts` | hidden / link / card | card |

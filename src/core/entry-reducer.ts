@@ -124,9 +124,14 @@ export function applyEntry(
       const role = "role" in e.data ? e.data.role : "assistant";
       if (prev && (prev.role !== role || prev.status === "complete"))
         throw new ProtocolError("Closed or inconsistent message");
+      // Never concatenate an unmarked, pre-reducer entry into a public delta.
+      if (prev?.kind === "reasoning" && prev.visibility !== "public-summary")
+        throw new ResyncRequired("Missing public summary marker");
       const complete = e.type.endsWith(".completed");
       save({
-        kind: family === "message" ? "message" : "reasoning",
+        ...(e.type === "reasoning.delta" || e.type === "reasoning.completed"
+          ? { kind: "reasoning" as const, visibility: e.data.visibility }
+          : { kind: "message" as const }),
         role,
         text:
           complete || e.type === "message.snapshot"

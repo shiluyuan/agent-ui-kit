@@ -130,6 +130,21 @@ try {
     await page
       .getByText("Public tool output " + framework, { exact: true })
       .waitFor();
+    const selector = page.getByLabel("Process", { exact: true });
+    await selector.selectOption("standard");
+    const note = page.getByText("Public process note", { exact: true });
+    assert.equal(await note.count(), 1);
+    assert.equal(await note.isVisible(), false);
+    assert.equal(await page.locator(".auk-process-time").count(), 0);
+    await selector.selectOption("professional");
+    await note.waitFor();
+    assert.equal(await page.locator("time.auk-process-time").count(), 3);
+    await page.setViewportSize({ width: 320, height: 700 });
+    assert.equal(await page.locator("time.auk-process-time").evaluateAll(nodes =>
+      nodes.every(n => n.getBoundingClientRect().right <= innerWidth + 1)), true);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await selector.selectOption("detailed");
+    assert.equal(await page.locator(".auk-process-time").count(), 0);
     assert.equal(subscriptions, 1);
     await page.reload();
     await page.getByText("Allow export", { exact: true }).waitFor();
@@ -150,7 +165,7 @@ try {
     await page.close();
   }
   console.log(
-    "PASS React and Vue live compact/detailed switching, grouped tools, child approvals, replay, one stream per mount and idempotent multi-field answers after a failed submission",
+    "PASS React and Vue live four-preset switching, grouped tools, child approvals, replay, one stream per mount and idempotent multi-field answers after a failed submission",
   );
 } finally {
   await browser?.close();

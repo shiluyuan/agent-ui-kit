@@ -42,11 +42,14 @@ function entityRows(e: Entry, rows: Row[]) {
             parts: e.parts,
           },
         );
-      else
+      else {
+        if (e.visibility !== "public-summary")
+          throw new ResyncRequired("Missing public summary marker");
         add(
           e.status === "complete" ? "reasoning.completed" : "reasoning.delta",
-          { messageId: e.id, text: e.text, visibility: "public-summary" },
+          { messageId: e.id, text: e.text, visibility: e.visibility },
         );
+      }
       return;
     }
     case "tool": {

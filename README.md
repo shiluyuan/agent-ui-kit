@@ -4,7 +4,7 @@
 
 [下载 v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2) · [从零搭建应用](docs/starter.md) · [安装到现有项目](docs/first-run.md) · [模块与公开接口](docs/modules.md) · [0.13.2 版本说明与回退](docs/releases/v0.13.2.md) · [MIT 许可证](LICENSE)
 
-源码版 0.14.0 新增[多字段问答、协作分工、逐项审阅和 A2UI 表单适配](docs/decisions.md)。要试用这些功能，在项目根目录执行 `npm ci && npm run build && npm pack --ignore-scripts`。下方下载示例指向上一正式版。
+源码版 0.14.0 支持[极简、标准、详细和专业四档过程展示](docs/presentation.md)，新增[多字段问答、协作分工、逐项审阅和 A2UI 表单适配](docs/decisions.md)。要试用这些功能，在项目根目录执行 `npm ci && npm run build && npm pack --ignore-scripts`。下方下载示例指向上一正式版。
 
 ## 下载并运行
 

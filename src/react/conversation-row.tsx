@@ -2,7 +2,13 @@
 import { ActivityCard } from "./activity.js";
 import { ToolOutputCard } from "./tool-cards.js";
 import type { Entry } from "../core/index.js";
-import { Resource, StatusLabel, TaskLink, ToolCall } from "./conversation-cards.js";
+import {
+  ProcessTime,
+  Resource,
+  StatusLabel,
+  TaskLink,
+  ToolCall,
+} from "./conversation-cards.js";
 import type { ConversationProps } from "./conversation.js";
 import { Approval, Interaction } from "./interactive.js";
 import { Message } from "./message.js";
@@ -26,6 +32,7 @@ export function ConversationRow({
       actions: p.actions,
     };
   const cards = p.toolCards;
+  if (e.kind === "reasoning" && e.visibility !== "public-summary") return null;
   const custom = p.renderEntry?.(e);
   if (custom !== undefined) return <>{custom}</>;
   switch (e.kind) {
@@ -40,7 +47,10 @@ export function ConversationRow({
           className="auk-process"
           open={mode.reasoning === "expanded" || undefined}
         >
-          <summary>{labels.summary}</summary>
+          <summary>
+            {labels.summary}
+            {mode.processTime === "shown" && <ProcessTime entry={e} />}
+          </summary>
           <p>{e.text}</p>
         </details>
       );
@@ -49,6 +59,7 @@ export function ConversationRow({
         <ToolCall
           entry={e}
           detailed={mode.tools === "detailed"}
+          showTime={mode.processTime === "shown"}
           renderOutput={
             p.renderToolOutput ?? (cards
               ? (entry) => <ToolOutputCard {...cards} sessionId={p.state.sessionId} entry={entry} />

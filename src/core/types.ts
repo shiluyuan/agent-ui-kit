@@ -25,7 +25,10 @@ export interface Run {
   capabilities?: D["run.capabilities"];
   options?: D["run.options"];
 }
-export type Content = ({ kind: "message" } | { kind: "reasoning" }) & {
+export type Content = (
+  | { kind: "message" }
+  | { kind: "reasoning"; visibility?: "public-summary" }
+) & {
   text: string;
   status: "streaming" | "complete" | "interrupted";
   role: "user" | "assistant" | "system";
