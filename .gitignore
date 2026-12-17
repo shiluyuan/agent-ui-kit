@@ -3,3 +3,9 @@ dist/
 *.tgz
 src/core/generated/
 /visual-output/
+
+# Local workspace and private session history
+.agent-data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

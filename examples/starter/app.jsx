@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { AgentUI, Conversation, zhCN } from "@shiluyuan/agent-ui-kit/react";
+import {
+  AgentUI,
+  Conversation,
+  useComposerDraft,
+  zhCN,
+} from "@shiluyuan/agent-ui-kit/react";
 import { applyEvents, restoreCheckpoint } from "@shiluyuan/agent-ui-kit/core";
 import "@shiluyuan/agent-ui-kit/styles.css";
 import { Workspace } from "./workspace.jsx";
@@ -41,7 +46,8 @@ async function consume(response, push) {
 function App() {
   const [state, setState] = useState();
   const [engine, setEngine] = useState("");
-  const [draft, setDraft] = useState("");
+  const draft = useComposerDraft();
+  const [resetting, setResetting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const area = useRef(),
@@ -74,8 +80,17 @@ function App() {
 
   async function submit(event) {
     event.preventDefault();
-    const input = draft.trim();
-    if (!input || busy || !state || controller.current) return;
+    const input = draft.value.trim();
+    if (
+      !input ||
+      busy ||
+      resetting ||
+      !state ||
+      controller.current ||
+      draft.isComposing()
+    )
+      return;
+    const clearSentDraft = draft.captureClear();
     follow.current = true;
     setBusy(true);
     setNote("");
@@ -83,10 +98,12 @@ function App() {
     controller.current = task;
     try {
       const response = await post("/run", { input }, task.signal);
-      setDraft("");
-      const outcome = await consume(response, (event) =>
-        setState((old) => applyEvents(old, [event])),
-      );
+      const outcome = await consume(response, (event) => {
+        // HTTP 200 only opens the stream. Wait for the journaled user message.
+        if (event.type === "message.completed" && event.data.role === "user")
+          clearSentDraft();
+        setState((old) => applyEvents(old, [event]));
+      });
       if (outcome !== "succeeded") setNote("执行未完成，请检查主机配置和权限");
     } catch (error) {
       setNote(task.signal.aborted ? "已请求停止" : error.message);
@@ -99,17 +116,23 @@ function App() {
   async function clear() {
     if (
       busy ||
+      resetting ||
+      draft.isComposing() ||
       !state?.entries.size ||
       !window.confirm("清除本地会话并重新开始？")
     )
       return;
+    const clearOldDraft = draft.captureClear();
+    setResetting(true);
     try {
       restore(await (await post("/reset", {})).json());
       setNote("");
-      setDraft("");
+      clearOldDraft();
       area.current?.focus();
     } catch (error) {
       setNote(error.message);
+    } finally {
+      setResetting(false);
     }
   }
   const echo = engine === "echo";
@@ -132,12 +155,17 @@ function App() {
         <button
           className="reset"
           onClick={clear}
-          disabled={busy || !state?.entries.size}
+          disabled={busy || resetting || !state?.entries.size}
         >
           ＋ 新会话
         </button>
       </header>
-      <Workspace input={area} busy={busy} draft={draft} setDraft={setDraft}>
+      <Workspace
+        input={area}
+        busy={busy || resetting}
+        draft={draft.value}
+        setDraft={draft.update}
+      >
         <main
           ref={transcript}
           onScroll={(e) => {
@@ -158,7 +186,7 @@ function App() {
                   <button
                     key={text}
                     onClick={() => {
-                      setDraft(text);
+                      draft.update(text);
                       area.current.focus();
                     }}
                   >
@@ -177,7 +205,7 @@ function App() {
         </main>
         <footer>
           <div role="status" aria-label="执行状态">
-            {note || (busy ? "正在执行…" : "")}
+            {resetting ? "正在新建会话…" : note || (busy ? "正在执行…" : "")}
           </div>
           <form onSubmit={submit}>
             <textarea
@@ -185,18 +213,9 @@ function App() {
               autoFocus
               rows={2}
               maxLength={4000}
-              value={draft}
+              {...draft.textareaProps}
               aria-label="消息"
               placeholder={echo ? "输入要回显的内容" : "输入消息"}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (
-                  e.key === "Enter" &&
-                  !e.shiftKey &&
-                  !e.nativeEvent.isComposing
-                )
-                  submit(e);
-              }}
             />
             <div className="buttons">
               <span>Enter 发送 · Shift + Enter 换行</span>
@@ -209,7 +228,10 @@ function App() {
                   停止
                 </button>
               ) : (
-                <button type="submit" disabled={!state || !draft.trim()}>
+                <button
+                  type="submit"
+                  disabled={!state || resetting || !draft.value.trim()}
+                >
                   发送 ↑
                 </button>
               )}

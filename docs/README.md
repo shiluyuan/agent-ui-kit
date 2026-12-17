@@ -1,6 +1,8 @@
 # Agent UI Kit 开发文档
 
-本文档对应源码版 `0.14.0`。下载了 [v0.13.2](releases/v0.13.2.md) 的用户请按归档内的说明运行单页示例。要体验双布局、选区引用和专业档，请用当前源码，或按 [Ark 的锁文件](https://github.com/shiluyuan/ark-ai/blob/main/package-lock.json) 核对实际引入的归档内容。
+**从空目录搭建产品**　[独立生成 React 主对话、文档侧栏或多会话工作台](create-agent.md)。工作台可在 SQLite 保存多轮记录，支持 SSE 重连、单独停止、审批与追问。生成器随当前候选包提供，无需下载 Ark。
+
+本文档对应源码版 `0.15.0-rc.1`。下载了 [v0.13.2](releases/v0.13.2.md) 的用户请按归档内的说明运行单页示例。要体验双布局、选区引用和专业档，请用当前源码，或按 [Ark 的锁文件](https://github.com/shiluyuan/ark-ai/blob/main/package-lock.json) 核对实际引入的归档内容。
 
 ## 选一条接入路径
 

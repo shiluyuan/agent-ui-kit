@@ -9,6 +9,7 @@ import {
 export * from "./theme.js";
 export * from "./actions.js";
 export * from "./interactive.js";
+export { useComposerDraft } from "./composer-draft.js";
 export * from "./conversation.js";
 export function useConversation({
   sessionId,

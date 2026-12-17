@@ -153,6 +153,12 @@ const view = useTimeline(() => props.state, () => ({ preset: preset.value, displ
 - 当前源码的 `examples/starter/workspace.jsx` 使用受控输入框，追加引用后将焦点移回草稿末尾。`Composer.initialText` 只在新会话或新目标轮次初始化时读取。想给当前草稿追加引文时，复用 starter 的受控输入方式，不要靠修改组件 key 重置输入。
 - 用 `onDraftChange` 保存草稿时按账号、会话和目标轮次隔离。断线时展示连接提示，撤权或退出账号时清空对应状态。
 
+### React 自定义输入框
+
+从 `@shiluyuan/agent-ui-kit/react` 引入 `useComposerDraft`。在每个会话或目标轮次单独调用，主区域与侧栏共用同一实例。将 `{...draft.textareaProps}` 传给表单里的 `textarea`，用 `draft.update(text)` 写入选区或推荐问题。内置 `Composer` 也使用此逻辑。
+
+发送前调用 `const clearSentDraft = draft.captureClear()`。服务端明确受理后调用 `clearSentDraft()`。示例以服务端记入会话的用户消息为准。发出请求后发生过编辑，即使重新输入相同内容，回执也不会清空草稿。输入法组词期间同样保留当前输入。表单提交时检查 `draft.isComposing()` 和发送状态，避免按回车确认候选词时重复发送。请求未受理时保留草稿，回执不确定时先核对会话记录。
+
 ## 宿主控制
 
 | 参数 | 行为 |

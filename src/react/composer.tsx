@@ -1,5 +1,6 @@
 "use client";
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { useComposerDraft } from "./composer-draft.js";
 import { useAction, type AttachmentRef } from "./actions.js";
 import type { Controls } from "./interactive.js";
 import { useSettings } from "./theme.js";
@@ -33,28 +34,30 @@ function ComposerForm(c: ComposerProps) {
   const { labels } = useSettings(),
     send = useAction(),
     pick = useAction(),
-    [attachments, setAttachments] = useState<readonly AttachmentRef[]>([]),
-    [value, set] = useState(c.initialText ?? "");
-  const revision = useRef(0);
-  const composing = useRef(false);
-  function update(text: string) {
-    revision.current++;
-    set(text);
+    [attachments, setAttachments] = useState<readonly AttachmentRef[]>([]);
+  const draft = useComposerDraft(c.initialText, (text) => {
     c.onDraftChange?.({
       sessionId: c.sessionId,
       ...(c.steerTarget ? { steerTarget: { ...c.steerTarget } } : {}),
       text,
     });
-  }
+  });
   const target = c.steerTarget;
   const enabled = target
     ? Boolean(c.actions?.steer && c.capabilities?.steer)
     : Boolean(c.actions?.send && c.capabilities?.send);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const text = value.trim();
-    if ((!text && !attachments.length) || !enabled || composing.current || send.busy || pick.busy) return;
-    const current = revision.current;
+    const text = draft.value.trim();
+    if (
+      (!text && !attachments.length) ||
+      !enabled ||
+      draft.isComposing() ||
+      send.busy ||
+      pick.busy
+    )
+      return;
+    const clearSentDraft = draft.captureClear();
     const sent = await send.perform(
       JSON.stringify([
         c.sessionId,
@@ -75,7 +78,7 @@ function ComposerForm(c: ComposerProps) {
       false,
     );
     if (sent) {
-      if (current === revision.current && !composing.current) update("");
+      clearSentDraft();
       setAttachments((a) => a.filter((item) => !attachments.includes(item)));
     }
   }
@@ -105,17 +108,8 @@ function ComposerForm(c: ComposerProps) {
       <textarea
         aria-label={labels.input}
         placeholder={c.placeholder ?? labels.input}
-        value={value}
         disabled={!enabled}
-        onChange={(e) => update(e.target.value)}
-        onCompositionStart={() => { composing.current = true; }}
-        onCompositionEnd={() => { composing.current = false; }}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter" || e.shiftKey || composing.current ||
-              e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
-          e.preventDefault();
-          if (!e.repeat) e.currentTarget.form?.requestSubmit();
-        }}
+        {...draft.textareaProps}
       />
       <div className="auk-options">
         {!target &&
@@ -164,7 +158,9 @@ function ComposerForm(c: ComposerProps) {
           <button
             className="auk-primary"
             disabled={
-              send.busy || pick.busy || (!value.trim() && !attachments.length)
+              send.busy ||
+              pick.busy ||
+              (!draft.value.trim() && !attachments.length)
             }
           >
             {target ? labels.steer : labels.send}

@@ -81,12 +81,13 @@ try {
     await page.getByRole("button", { name: /新会话/ }).click();
     await page.getByRole("heading").waitFor();
     await checkPanel(page, url, viewport.width);
+    await checkDraft(page, url);
     assert.deepEqual(errors, []);
     await page.close();
     console.log(
       "PASS starter",
       viewport.width,
-      "echo, Markdown, second turn, reload, reset, origin, sidebar, selection, draft and width",
+      "echo, Markdown, second turn, reload, reset, origin, sidebar, selection, width, slow send/reset, rejection and IME",
     );
   }
 } finally {
@@ -155,4 +156,135 @@ async function checkPanel(page, url, width) {
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: /新会话/ }).click();
   await page.getByRole("heading").waitFor();
+}
+
+// Hold the request before the real host sees it. No sleeps or assumptions
+// about the worker's latency: edit the field before releasing the receipt.
+async function pending(page, path, start, edit) {
+  const gate = Promise.withResolvers();
+  await page.route(
+    path,
+    async (route) => {
+      await gate.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  try {
+    const [request] = await Promise.all([page.waitForRequest(path), start()]);
+    await edit(request.postDataJSON());
+  } finally {
+    gate.resolve();
+  }
+}
+
+async function checkDraft(page, url) {
+  const input = page.getByRole("textbox", { name: "消息" });
+  const send = page.getByRole("button", { name: "发送 ↑" });
+  const reset = page.getByRole("button", { name: /新会话/ });
+  const run = url + "/run";
+  const submit = () => input.press("Enter");
+  for (const layout of ["主对话", "侧栏"]) {
+    await page
+      .getByRole("button", {
+        name: layout === "主对话" ? "切换到主对话" : "移至侧栏",
+      })
+      .click();
+    const first = layout + " 第一条";
+    const next = layout + " 等待时写的下一条";
+    await input.fill(first);
+    await pending(page, run, submit, async (body) => {
+      assert.deepEqual(body, { input: first });
+      await input.fill(next);
+    });
+    await send.waitFor();
+    assert.equal(await input.inputValue(), next);
+    await page
+      .locator("article.auk-assistant")
+      .filter({ hasText: first })
+      .waitFor();
+  }
+
+  // Re-typing identical text is a new edit even though the strings match.
+  await input.fill("相同内容");
+  await pending(page, run, submit, async () => {
+    await input.fill("");
+    await input.fill("相同内容");
+  });
+  await send.waitFor();
+  assert.equal(await input.inputValue(), "相同内容");
+
+  // Rejecting a request must not delete even an unedited draft.
+  await page.route(run, (route) => route.fulfill({ status: 409, json: {} }), {
+    times: 1,
+  });
+  await input.fill("被拒绝的内容");
+  await submit();
+  await page.getByText("正在执行另一条消息").waitFor();
+  await send.waitFor();
+  assert.equal(await input.inputValue(), "被拒绝的内容");
+
+  // The connection can open successfully before the server accepts input.
+  await page.route(
+    run,
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/x-ndjson",
+        body: '{"outcome":"failed"}\n',
+      }),
+    { times: 1 },
+  );
+  await submit();
+  await page.getByText(/执行未完成/).waitFor();
+  await send.waitFor();
+  assert.equal(await input.inputValue(), "被拒绝的内容");
+
+  // Composition started after sending. The first IME candidate has not yet
+  // fired a change event when the receipt arrives.
+  await input.fill("选词中");
+  await pending(page, run, submit, () =>
+    input.dispatchEvent("compositionstart"),
+  );
+  await send.waitFor();
+  assert.equal(await input.inputValue(), "选词中");
+  await input.evaluate((field) => {
+    const enter = (init) =>
+      field.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Enter",
+          bubbles: true,
+          ...init,
+        }),
+      );
+    enter({});
+    field.form.requestSubmit();
+    field.dispatchEvent(
+      new CompositionEvent("compositionend", { bubbles: true }),
+    );
+    enter({ keyCode: 229 });
+    enter({ repeat: true });
+  });
+  assert(await send.isVisible());
+  await input.fill("正常发送");
+  await submit();
+  await send.waitFor();
+  assert.equal(await input.inputValue(), "");
+
+  // Block conflicting submissions while a reset is in flight. The user may
+  // already be writing the first message for the new session.
+  page.once("dialog", (dialog) => dialog.accept());
+  await input.fill("即将清空");
+  await pending(
+    page,
+    url + "/reset",
+    () => reset.click(),
+    async () => {
+      await input.fill("新会话第一条");
+      assert(await send.isDisabled());
+      assert(await reset.isDisabled());
+    },
+  );
+  await page.getByRole("heading").waitFor();
+  assert.equal(await input.inputValue(), "新会话第一条");
 }

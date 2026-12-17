@@ -1,6 +1,6 @@
 # 在一个空项目里接入
 
-想直接在浏览器发一条消息并收到 Agent 回答，请先看[完整应用示例](starter.md)。本文以当前源码版 0.14.0 为主，先在独立应用回放事件，再接入 Kernel 和业务 API。保留 0.13.2 正式版的安装路径。
+想直接在浏览器发一条消息并收到 Agent 回答，请先看[完整应用示例](starter.md)。本文以当前源码版 0.15.0-rc.1 为主，先在独立应用回放事件，再接入 Kernel 和业务 API。保留 0.13.2 正式版的安装路径。
 
 示例使用 Node.js 24、npm 和 Bash。库本身要求 Node.js 20.19+，支持 React 18.3 / 19、Vue 3.3 至 3.x。包内的 `replay.mjs` 会加载 `node:sqlite`，请用 Node.js 24 运行，即使只回放样例。
 
@@ -8,7 +8,7 @@
 
 选择下面一种来源，在同一个 Bash 终端继续。将归档放在项目内的 `vendor/` 并提交匹配的锁文件，其他机器才能用 `npm ci` 重现。示例创建独立应用，已有项目可以跳过 `npm init -y`，在源码路径中把设置 `APP` 的那一行换成自己的项目绝对路径。
 
-### 从当前源码构建 0.14.0
+### 从当前源码构建 0.15.0-rc.1
 
 在 UI Kit 源码根目录执行。这里先构建再用 `--ignore-scripts` 跳过重复构建。若没有先执行 `npm run build`，请直接使用 `npm pack`，由 `prepack` 负责构建。
 
@@ -19,7 +19,7 @@ mkdir -p "$APP/vendor"
 npm ci
 npm run build
 VERSION="$(node -p 'require("./package.json").version')"
-test "$VERSION" = 0.14.0
+test "$VERSION" = 0.15.0-rc.1
 if [ -d .git ] || [ -f .git ]; then git rev-parse HEAD; fi
 npm pack --ignore-scripts --pack-destination "$APP/vendor"
 cd "$APP"

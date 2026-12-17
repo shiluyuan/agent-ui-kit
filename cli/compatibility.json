@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "kit": "0.15.0-rc.1",
+  "host": "0.1.0-rc.1",
+  "client": "0.7.0-rc.1",
+  "worker": "0.6.4",
+  "bundledClients": ["0.6.4", "0.7.0-rc.1"]
+}
