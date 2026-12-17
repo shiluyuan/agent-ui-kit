@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { AgentUI, Conversation, zhCN } from "@shiluyuan/agent-ui-kit/react";
 import { applyEvents, restoreCheckpoint } from "@shiluyuan/agent-ui-kit/core";
 import "@shiluyuan/agent-ui-kit/styles.css";
+import { Workspace } from "./workspace.jsx";
 import "./style.css";
 
 async function post(path, data, signal) {
@@ -116,7 +117,13 @@ function App() {
     ? ["你好，Agent", "试试 **Markdown**", "你好，世界 🌱"]
     : ["用三句话介绍自己", "拟一份新产品测试清单", "设计一个每周学习计划"];
   return (
-    <div className="studio">
+    <AgentUI
+      className="studio"
+      theme="light"
+      density="compact"
+      preset="compact"
+      labels={{ ...zhCN, assistant: echo ? "本地回显" : engine }}
+    >
       <header className="bar">
         <span className="brand">
           <i aria-hidden="true">✳</i> Agent Studio
@@ -130,90 +137,88 @@ function App() {
           ＋ 新会话
         </button>
       </header>
-      <main
-        ref={transcript}
-        onScroll={(e) => {
-          const { scrollTop, clientHeight, scrollHeight } = e.currentTarget;
-          follow.current = scrollHeight - scrollTop - clientHeight < 64;
-        }}
-      >
-        {state && !state.entries.size ? (
-          <div className="welcome">
-            <div className="kicker">AGENT KERNEL &nbsp; / &nbsp; UI KIT</div>
-            <h1>{echo ? "发一条消息，试试本地回显" : "今天想做什么？"}</h1>
-            <p>
-              {echo
-                ? "Kernel 会原样返回你的输入。这个模式不会调用模型。"
-                : "回复由主机配置的引擎生成。当前示例只开放对话。"}
-            </p>
-            <div className="ideas">
-              {examples.map((text) => (
-                <button
-                  key={text}
-                  onClick={() => {
-                    setDraft(text);
-                    area.current.focus();
-                  }}
-                >
-                  {text.replaceAll("**", "")}
-                </button>
-              ))}
+      <Workspace input={area} busy={busy} draft={draft} setDraft={setDraft}>
+        <main
+          ref={transcript}
+          onScroll={(e) => {
+            const { scrollTop, clientHeight, scrollHeight } = e.currentTarget;
+            follow.current = scrollHeight - scrollTop - clientHeight < 64;
+          }}
+        >
+          {state && !state.entries.size ? (
+            <div className="welcome">
+              <h1>{echo ? "发一条消息，试试本地回显" : "今天想做什么？"}</h1>
+              <p>
+                {echo
+                  ? "Kernel 会原样返回你的输入。这个模式不会调用模型。"
+                  : "回复由主机配置的引擎生成。当前示例只开放对话。"}
+              </p>
+              <div className="ideas">
+                {examples.map((text) => (
+                  <button
+                    key={text}
+                    onClick={() => {
+                      setDraft(text);
+                      area.current.focus();
+                    }}
+                  >
+                    {text.replaceAll("**", "")}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        ) : (
-          state && (
-            <div className="history">
-              <AgentUI
-                preset="compact"
-                labels={{ ...zhCN, assistant: echo ? "本地回显" : engine }}
-              >
+          ) : (
+            state && (
+              <div className="history">
                 <Conversation state={state} pageSize={60} />
-              </AgentUI>
-            </div>
-          )
-        )}
-      </main>
-      <footer>
-        <div role="status">{note || (busy ? "正在执行…" : "")}</div>
-        <form onSubmit={submit}>
-          <textarea
-            ref={area}
-            autoFocus
-            rows={2}
-            maxLength={4000}
-            value={draft}
-            aria-label="消息"
-            placeholder={echo ? "输入要回显的内容" : "输入消息"}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (
-                e.key === "Enter" &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing
-              )
-                submit(e);
-            }}
-          />
-          <div className="buttons">
-            <span>Enter 发送 · Shift + Enter 换行</span>
-            {busy ? (
-              <button
-                type="button"
-                disabled={!controller.current}
-                onClick={() => controller.current?.abort()}
-              >
-                停止
-              </button>
-            ) : (
-              <button type="submit" disabled={!state || !draft.trim()}>
-                发送 ↑
-              </button>
-            )}
+              </div>
+            )
+          )}
+        </main>
+        <footer>
+          <div role="status" aria-label="执行状态">
+            {note || (busy ? "正在执行…" : "")}
           </div>
-        </form>
-        <small>单人本地示例 · 服务退出后清除会话</small>
-      </footer>
-    </div>
+          <form onSubmit={submit}>
+            <textarea
+              ref={area}
+              autoFocus
+              rows={2}
+              maxLength={4000}
+              value={draft}
+              aria-label="消息"
+              placeholder={echo ? "输入要回显的内容" : "输入消息"}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                )
+                  submit(e);
+              }}
+            />
+            <div className="buttons">
+              <span>Enter 发送 · Shift + Enter 换行</span>
+              {busy ? (
+                <button
+                  type="button"
+                  disabled={!controller.current}
+                  onClick={() => controller.current?.abort()}
+                >
+                  停止
+                </button>
+              ) : (
+                <button type="submit" disabled={!state || !draft.trim()}>
+                  发送 ↑
+                </button>
+              )}
+            </div>
+          </form>
+          <small>单人本地示例 · 服务退出后清除会话</small>
+        </footer>
+      </Workspace>
+    </AgentUI>
   );
 }
 createRoot(document.getElementById("root")).render(<App />);

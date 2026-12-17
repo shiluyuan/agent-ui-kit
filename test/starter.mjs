@@ -15,6 +15,7 @@ const server = spawn(process.execPath, [app], {
   env: {
     PATH: process.env.PATH,
     KERNEL_DIR: resolve(dir),
+    KERNEL_BIN: process.env.KERNEL_BIN,
     PORT: "0",
     TMPDIR: process.env.TMPDIR,
   },
@@ -79,16 +80,79 @@ try {
     page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: /新会话/ }).click();
     await page.getByRole("heading").waitFor();
+    await checkPanel(page, url, viewport.width);
     assert.deepEqual(errors, []);
     await page.close();
     console.log(
       "PASS starter",
       viewport.width,
-      "echo, Markdown, second turn, reload, reset, origin checks",
+      "echo, Markdown, second turn, reload, reset, origin, sidebar, selection, draft and width",
     );
   }
 } finally {
   await browser?.close();
   server.kill("SIGTERM");
   await exit;
+}
+
+async function checkPanel(page, url, width) {
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const message = page.getByRole("textbox", { name: "消息" });
+  const document = page.getByRole("textbox", { name: "文档正文" });
+  const narrow = width <= 680;
+  let sent = 0;
+  page.on("request", (request) => {
+    if (request.url() === url + "/run") sent++;
+  });
+  await message.fill("请提炼重点");
+  await button("移至侧栏").click();
+  assert.equal(page.url(), url + "/?mode=side");
+  assert.equal(await message.inputValue(), "请提炼重点");
+  if (narrow) {
+    assert.equal(await document.isVisible(), false);
+    await button("收起对话").click();
+  } else {
+    const divider = page.getByRole("separator", { name: "侧栏宽度" });
+    const initial = Number(await divider.getAttribute("aria-valuenow"));
+    await divider.press("ArrowLeft");
+    assert.equal(
+      Number(await divider.getAttribute("aria-valuenow")),
+      initial + 16,
+    );
+  }
+  await document.fill("草稿".repeat(2000));
+  await document.evaluate((field) => field.select());
+  await page.getByText(/超过消息长度上限/).waitFor();
+  assert(await button("引用选区").isDisabled());
+  assert.equal(
+    await page.locator('textarea[aria-label="消息"]').inputValue(),
+    "请提炼重点",
+  );
+  await document.fill("私有上下文，不应发送。\n第一项\n第二项");
+  await document.press("Control+Home");
+  await document.press("ArrowDown");
+  await document.press("Control+Shift+End");
+  await button("引用选区").click();
+  const draft = "请提炼重点\n\n> 第一项\n> 第二项\n\n";
+  assert.equal(await message.inputValue(), draft);
+  await button("收起对话").click();
+  await button("展开对话").click();
+  await button("切换到主对话").click();
+  assert.equal(await message.inputValue(), draft);
+  assert.equal(sent, 0);
+  await message.press("Enter");
+  await button("移至侧栏").click();
+  const answer = page.locator("article.auk-assistant");
+  await answer.filter({ hasText: "第二项" }).waitFor();
+  assert.equal(sent, 1);
+  assert(!(await answer.innerText()).includes("私有上下文"));
+  assert.equal(await page.locator("article.auk-user").count(), 1);
+  await page.reload();
+  await button("切换到主对话").waitFor();
+  await answer.filter({ hasText: "第二项" }).waitFor();
+  assert.equal(sent, 1);
+  assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: /新会话/ }).click();
+  await page.getByRole("heading").waitFor();
 }

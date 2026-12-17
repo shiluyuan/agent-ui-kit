@@ -9,12 +9,14 @@
 | 入口 | 功能 | 何时使用 |
 | --- | --- | --- |
 | `/core` | 校验、重放、历史窗口、订阅、视图选择器和操作类型 | 自有设计系统、Node 服务或框架无关测试 |
-| `/react` 或默认入口 | `AgentUI`、`Conversation`、`Composer`、`useConversation`、`WorkDetails` | 使用 React 18.3 或 19，同时安装同版本 React DOM |
-| `/vue` | `AgentUI`、`useConversation`、`useTimeline`、`Message`、`WorkDetails` 和事件卡 | 使用 Vue 3.3+，在模板中决定如何排列消息和工具 |
+| `/react` 或默认入口 | `AgentUI`、`AgentShell`、`AgentPanel`、`Conversation`、`Composer`、`useConversation`、`WorkDetails` | 使用 React 18.3 或 19，同时安装同版本 React DOM |
+| `/vue` | `AgentUI`、`AgentShell`、`AgentPanel`、`useConversation`、`useTimeline`、`Message`、`WorkDetails` 和事件卡 | 使用 Vue 3.3+，在模板中决定如何排列消息和工具 |
 | `/vue/markdown` | 可选的 `Markdown` 组件 | 在 Vue 的消息插槽中显示 Markdown |
-| `/styles.css` | 完整组件样式，已含任务详情 | 在应用入口或布局中引入一次 |
+| `/styles.css` | 完整组件样式，已含任务详情和受控问答 | 在应用入口或布局中引入一次 |
 | `/work-details.css` | 仅任务来源、步骤和依赖图的样式 | 页面只嵌入 `WorkDetails` 时使用 |
-| `/adapters/kernel` | `projectKernelEvent` 将一次执行的事件映射为零条或多条草稿 | 接收 Kernel 0.6.4 的 `commitEvent` |
+| `/decisions.css` | 仅受控问答、分工和逐项审阅样式 | 只嵌入[交互组件](decisions.md)的页面 |
+| `/adapters/a2ui` | `createFormSurface` | 处理受支持的 A2UI 表单子集 |
+| `/adapters/kernel` | `projectKernelEvent` 将一次执行的事件映射为零条或多条草稿 | 在 Node 客户端 `commitEvent` 回调中转换已授权事实 |
 | `/adapters/workflow` | `projectWorkflowSnapshot` 把已提交的工作流快照映射到活动事件 | 展示跨执行的计划和进展 |
 | `/adapters/ag-ui` | `createAgUiAdapter` | 接收兼容的 AG-UI 事件 |
 | `/schema` | JSON Schema | 在应用与宿主之间核对事件格式 |

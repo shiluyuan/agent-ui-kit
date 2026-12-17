@@ -1,78 +1,157 @@
 # 将对话切换到侧栏或主区域
 
-`AgentPanel` 在同一个位置保留时间线和输入框。切换到 `side` 时，它靠容器的行末排列，给编辑器等宿主内容留出空间。切换到 `main` 时，宿主可以隐藏编辑器，让对话占满容器。`AgentShell` 的 `sidebar` 插槽继续用于会话导航，需要时可以把整个 `AgentShell` 放进面板。
+要先看可操作的页面，按[应用示例](starter.md)从当前源码启动，打开 [文档与右侧助手](http://127.0.0.1:4180/?mode=side)。源码中的 `examples/starter/workspace.jsx` 展示了引用选区、保留编辑状态和切换布局。本文示例面向已有 React 或 Vue 页面，使用宿主传入的会话状态和 Kit 的 `Composer`。
+
+| 想做的界面 | 选择 |
+| --- | --- |
+| 在业务页右边常驻聊天，可折叠或调宽 | 使用下文的 `AgentPanel`，保留 `mode="side"`。不传布局切换回调时，标题栏隐藏切换按钮 |
+| 浮在编辑器上方，不挤压正文 | 在同一组件打开下方的 `floating` 选项，宿主用 CSS 定位 |
+| 从侧栏展开为全屏主对话 | 将 `mode` 切为 `main`，保留同一棵会话组件树。下面示例同时隐藏编辑区 |
+| 会话列表、聊天、任务检查区三栏并排 | 使用 [AgentShell 工作台](integration.md#三栏工作台)。`AgentShell.sidebar` 通常放会话导航 |
+
+## 先准备数据
+
+按[首次接入](first-run.md)安装一个框架和 UI Kit。父组件通过 `useConversation` 订阅一次，或从自己的事件流归约出 `state`。把 `state`、可选的停止目标 `runId`、[操作回调与能力声明](integration.md#发送和取消)传给组件。未提供 `actions.send` 和 `capabilities.send` 时，输入框无法发送。只读场景可直接移除 `Composer`。
 
 ## React
 
-```tsx
-import { useState, type ComponentProps, type ReactNode } from "react";
-import { AgentUI, AgentPanel, Composer, Conversation, type AgentPanelMode } from "@shiluyuan/agent-ui-kit/react";
-import "@shiluyuan/agent-ui-kit/styles.css";
+保存为 `Assistant.tsx`。把已有编辑器放在 `<Assistant ...>...</Assistant>` 内。样式文件见下文。
 
-type Props = Pick<ComponentProps<typeof Conversation>, "state" | "actions" | "capabilities"> & {
-  editor: ReactNode;
+```tsx
+import { useState, type ReactNode } from "react";
+import type { Actions, Capabilities, ConversationState } from "@shiluyuan/agent-ui-kit/core";
+import { AgentUI, AgentPanel, Composer, Conversation, zhCN, type AgentPanelMode } from "@shiluyuan/agent-ui-kit/react";
+import "@shiluyuan/agent-ui-kit/styles.css";
+import "./assistant.css";
+
+type Props = {
+  children: ReactNode;
+  state: ConversationState;
+  actions?: Actions;
+  capabilities?: Capabilities;
+  runId?: string;
+  floating?: boolean;
 };
 
-export function Workspace({ editor, state, actions, capabilities }: Props) {
+export function Assistant({ children, state, actions, capabilities, runId, floating }: Props) {
   const [mode, setMode] = useState<AgentPanelMode>("side");
   const [collapsed, setCollapsed] = useState(false);
   const [width, setWidth] = useState(400);
   return (
-    <AgentUI className="workspace">
-      <div className="editor" hidden={mode === "main" && !collapsed}>{editor}</div>
-      <AgentPanel title="项目助手" mode={mode} onModeChange={setMode}
-        collapsed={collapsed} onCollapsedChange={setCollapsed}
-        sideWidth={width} onSideWidthChange={setWidth}
-        labels={{ main: "切换到主对话", side: "移至侧栏", collapse: "收起", expand: "展开", resize: "侧栏宽度" }}>
-        <Conversation state={state} actions={actions} capabilities={capabilities} />
-        <Composer sessionId={state.sessionId} actions={actions} capabilities={capabilities} />
-      </AgentPanel>
-    </AgentUI>
+    <div className="editor-layout" data-floating={!!floating}>
+      <div className="editor-content" hidden={mode === "main" && !collapsed}>{children}</div>
+      <AgentUI className="editor-assistant" labels={zhCN} density="compact"
+        preset={mode === "side" ? "compact" : "standard"}>
+        <AgentPanel title="项目助手" mode={mode} onModeChange={setMode}
+          collapsed={collapsed} onCollapsedChange={setCollapsed}
+          sideWidth={width} onSideWidthChange={setWidth}
+          labels={{ main: "切换到主对话", side: "移至侧栏", collapse: "收起", expand: "展开", resize: "侧栏宽度" }}>
+          <Conversation state={state} actions={actions} capabilities={capabilities} pageSize={50} />
+          <Composer sessionId={state.sessionId} runId={runId} actions={actions} capabilities={capabilities} />
+        </AgentPanel>
+      </AgentUI>
+    </div>
   );
 }
 ```
 
-## Vue
+## Vue 3
 
-默认插槽接收宿主时间线和输入框。这里的 `Timeline` 是已有组件，可以用 `useTimeline` 和 `Message` 组装，在时间线根节点加上 `auk-conversation` 类，便于长记录独立滚动。
+保存为 `Assistant.vue`。与 React 一样把已有业务页放入默认插槽。Vue 通过 `useTimeline` 选择要绘制的事件。这里显式传入同一份 `preset`，避免在本组件的 `setup` 中读取尚未创建的子级 `AgentUI` 配置。审批和问答移到 `PendingList`，工具、公开摘要和产物仍随消息显示。更多类型可参考[事件目录](events.md)。
 
 ```vue
 <script setup lang="ts">
-import { ref } from "vue"
-import { AgentUI, AgentPanel, Composer, type AgentPanelMode } from "@shiluyuan/agent-ui-kit/vue"
-import type { ConversationState, Actions, Capabilities } from "@shiluyuan/agent-ui-kit/core"
-import "@shiluyuan/agent-ui-kit/styles.css"
-import Timeline from "./Timeline.vue"
+import { computed, ref } from "vue";
+import type { Actions, Capabilities, ConversationState } from "@shiluyuan/agent-ui-kit/core";
+import {
+  AgentUI, AgentPanel, Message, Composer, PendingList, ReasoningCard,
+  ToolCallCard, ArtifactCard, useTimeline, type AgentPanelMode,
+} from "@shiluyuan/agent-ui-kit/vue";
+import "@shiluyuan/agent-ui-kit/styles.css";
+import "./assistant.css";
 
-defineProps<{ state: ConversationState, actions?: Actions, capabilities?: Capabilities }>()
-const mode = ref<AgentPanelMode>("side")
-const collapsed = ref(false)
-const width = ref(400)
+const props = defineProps<{
+  state: ConversationState; actions?: Actions; capabilities?: Capabilities;
+  runId?: string; floating?: boolean;
+}>();
+const mode = ref<AgentPanelMode>("side");
+const collapsed = ref(false);
+const width = ref(400);
+const preset = computed(() => mode.value === "side" ? "compact" : "standard");
+const display = { approvals: "host", interactions: "host", processGroups: "separate",
+  entries: ["message", "tool", "reasoning", "artifact"] } as const;
+const view = useTimeline(() => props.state, () => ({ preset: preset.value, display }));
 </script>
 
 <template>
-  <AgentUI class="workspace">
-    <div class="editor" :hidden="mode === 'main' && !collapsed"><slot /></div>
-    <AgentPanel title="项目助手" :mode="mode" @mode-change="mode = $event"
-      :collapsed="collapsed" @collapsed-change="collapsed = $event"
-      :side-width="width" @side-width-change="width = $event"
-      :labels="{ main: '切换到主对话', side: '移至侧栏', collapse: '收起', expand: '展开', resize: '侧栏宽度' }">
-      <Timeline :state="state" :actions="actions" :capabilities="capabilities" />
-      <Composer :session-id="state.sessionId" :actions="actions" :capabilities="capabilities" />
-    </AgentPanel>
-  </AgentUI>
+  <div class="editor-layout" :data-floating="!!floating">
+    <div class="editor-content" :hidden="mode === 'main' && !collapsed"><slot /></div>
+    <AgentUI class="editor-assistant" :preset="preset" :display="display" density="compact"
+      :labels="{ send: '发送', stop: '停止', input: '消息', summary: '公开摘要', artifact: '打开产物' }">
+      <AgentPanel title="项目助手" :mode="mode" @mode-change="mode = $event"
+        :collapsed="collapsed" @collapsed-change="collapsed = $event"
+        :side-width="width" @side-width-change="width = $event"
+        :labels="{ main: '切换到主对话', side: '移至侧栏', collapse: '收起', expand: '展开', resize: '侧栏宽度' }">
+        <div class="auk-conversation">
+          <template v-for="row in view.rows" :key="row.key">
+            <template v-if="row.kind === 'entry'">
+              <Message v-if="row.entry.kind === 'message'" :entry="row.entry" />
+              <ToolCallCard v-else-if="row.entry.kind === 'tool'" :entry="row.entry" />
+              <ReasoningCard v-else-if="row.entry.kind === 'reasoning'" :entry="row.entry" />
+              <ArtifactCard v-else-if="row.entry.kind === 'artifact'" :entry="row.entry"
+                :session-id="state.sessionId" :open-artifact="capabilities?.openArtifact ? actions?.openArtifact : undefined" />
+            </template>
+          </template>
+          <PendingList routed-only :state="state" :actions="actions" :capabilities="capabilities" />
+        </div>
+        <Composer :session-id="state.sessionId" :run-id="runId" :actions="actions" :capabilities="capabilities" />
+      </AgentPanel>
+    </AgentUI>
+  </div>
 </template>
 ```
 
-两个示例使用相同的宿主布局。编辑器与面板并排。小屏上展开面板会暂时隐藏编辑器，收起后可以继续编辑。可用空间小于侧栏宽度时，面板自动缩窄，宿主记录的偏好宽度保持不变。
+## 常驻侧栏和浮层样式
+
+两个框架共用 `assistant.css`。把样式放入普通 CSS 文件，并在 Kit 的样式之后引入。宿主页面已有固定高度时，将 `100dvh` 换成容器可用高度。编辑器放在 `AgentUI` 之外，避免主题影响原业务表单。
 
 ```css
-.workspace { display: flex; block-size: 100dvh; min-inline-size: 0 }
-.workspace > .editor { flex: 1 1 0; min-inline-size: 0; overflow: auto }
-@media (max-width: 640px) {
-  .workspace:has(> .auk-agent-panel[data-collapsed="false"]) > .editor { display: none }
+.editor-layout {
+  display: flex;
+  block-size: 100dvh;
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+.editor-layout > .editor-content { flex: 1 1 0; min-inline-size: 0; overflow: auto }
+.editor-layout > .editor-content[hidden] { display: none }
+.editor-layout > .editor-assistant { flex: 0 0 auto; max-inline-size: 100%; min-inline-size: 0 }
+.editor-layout > .editor-content[hidden] + .editor-assistant { flex: 1 1 0 }
+.editor-layout[data-floating="true"] > .editor-content:not([hidden]) + .editor-assistant {
+  position: fixed;
+  inset-inline-end: 12px;
+  inset-block-start: 12px;
+  max-inline-size: calc(100dvw - 24px);
+  max-block-size: calc(100dvh - 24px);
+  z-index: 10;
+  box-shadow: 0 8px 32px #172b4824;
+}
+.editor-layout[data-floating="true"] .auk-agent-panel[data-mode="side"][data-collapsed="false"] {
+  block-size: min(720px, calc(100dvh - 24px));
+}
+@container (max-width: 640px) {
+  .editor-layout:not([data-floating="true"]):has(.auk-agent-panel[data-collapsed="false"]) > .editor-content {
+    display: none;
+  }
 }
 ```
+
+默认常驻侧栏。传入 `floating` 后，面板在侧栏模式悬浮，切换主对话后恢复占满宿主容器。浮层是非模态区域，仍允许访问原页面。若布局祖先使用 `transform` 或裁剪，把浮层挂到未裁剪的容器并保留同一订阅。窄屏下常驻面板展开时隐藏编辑器，收起即可回到文档。
+
+## 选区和草稿
+
+- 只在用户点击「引用选区」时读取当前选区，显示进入草稿的内容，等用户按发送再提交。宿主需要重新校验文档权限。带附件的系统优先传已授权的资源 ID。
+- 当前源码的 `examples/starter/workspace.jsx` 使用受控输入框，追加引用后将焦点移回草稿末尾。`Composer.initialText` 只在新会话或新目标轮次初始化时读取。想给当前草稿追加引文时，复用 starter 的受控输入方式，不要靠修改组件 key 重置输入。
+- 用 `onDraftChange` 保存草稿时按账号、会话和目标轮次隔离。断线时展示连接提示，撤权或退出账号时清空对应状态。
 
 ## 宿主控制
 

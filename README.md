@@ -2,48 +2,48 @@
 
 用 React 或 Vue 3 搭建 Agent 聊天和任务界面。打开同一份会话，用户可以看回答、批准工具调用、展开任务依赖、查看交付文件。服务端运行 Agent、保存事件并校验权限，UI Kit 负责把授权过的事件变成可交互的界面。
 
-[下载 v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2) · [从零搭建应用](docs/starter.md) · [安装到现有项目](docs/first-run.md) · [模块与公开接口](docs/modules.md) · [0.13.2 版本说明与回退](docs/releases/v0.13.2.md) · [MIT 许可证](LICENSE)
+[从空目录启动网页](docs/starter.md) · [接入已有应用](docs/first-run.md) · [React 与 Vue 助手侧栏](docs/agent-panel.md) · [模块与公开接口](docs/modules.md) · [文档索引](docs/README.md) · [MIT 许可证](LICENSE)
 
-源码版 0.14.0 支持[极简、标准、详细和专业四档过程展示](docs/presentation.md)，新增[多字段问答、协作分工、逐项审阅和 A2UI 表单适配](docs/decisions.md)。要试用这些功能，在项目根目录执行 `npm ci && npm run build && npm pack --ignore-scripts`。下方下载示例指向上一正式版。
+## 按产品选择起点
 
-## 下载并运行
+| 要做的产品 | 从哪里开始 | 接到自己的服务 |
+| --- | --- | --- |
+| 类似 Ark 的多会话工作台 | [主对话与三栏工作台](docs/integration.md)，用 `AgentShell` 安排会话导航、聊天和任务检查区 | 宿主负责路由、群聊成员、后台任务与授权，按会话提供历史和实时事件 |
+| 嵌入编辑器、数据页的侧栏对话 | [可收起、调宽、切换主区域的 AgentPanel](docs/agent-panel.md)，先看下方双布局示例 | 复用当前页面的身份与选区授权，保持同一个输入框和订阅 |
+| 已有设计系统或其他框架 | [仅使用状态层](docs/first-run.md#仅使用状态层)，从 `/core` 导入事件归约与选择器 | 服务端[转换运行时事件](docs/adapters.md)，前端负责自己的渲染器 |
 
-用 Node.js 24 和已登录的 GitHub CLI，在空目录执行。UI Kit 通过私有 GitHub Release 分发，需要仓库读取权限。若已取得授权分发的归档和校验文件，跳过下载命令即可。
+## 先选版本
 
-```sh
-gh release download v0.13.2 --repo shiluyuan/agent-ui-kit
-sha256sum -c SHA256SUMS
-npm init -y
-npm install ./shiluyuan-agent-ui-kit-0.13.2.tgz react@19 react-dom@19
-node node_modules/@shiluyuan/agent-ui-kit/examples/replay.mjs react
-```
+| 来源 | UI Kit | 取得方式与适用范围 |
+| --- | --- | --- |
+| 当前源码 | `0.14.0` | 从签出的提交打包，支持[四档过程](docs/presentation.md)、[多字段问答和逐项审阅](docs/decisions.md)及下方双布局示例 |
+| [Ark](https://github.com/shiluyuan/ark-ai) | `0.14.0` | 复现 Ark 时在 Ark 根目录执行 `npm ci`，使用它的 `vendor/agent` 和锁文件。内容由该提交的归档决定 |
+| [私有 GitHub Release v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2) | `0.13.2` | [下载与校验](docs/first-run.md#准备安装包)，可运行原版单页示例。[版本说明和回退](docs/releases/v0.13.2.md) |
 
-输出的 HTML 里出现「提交时附上运行记录。」就跑通了第一条会话。Vue 项目安装同一归档和 `vue@3`，将回放参数改为 `vue`。使用归档无需配置 npm scope 或模型账号。
+同一版本号下，示例、文档和实现可能随源码提交变化。需要完整复现时，同时记录提交、归档校验值与应用锁文件。不要用旧 Release 覆盖 Ark 锁定的归档。Kernel Linux worker 的版本和 Node 客户端版本各自核对，见[版本与启动方式](docs/starter.md)。
 
-继续搭建可发消息的网页时，在 Linux 上准备好 Agent Kernel 0.6.4 和上面示例所用的 React 依赖，将下面的目录替换为解压目录，详见[应用示例](docs/starter.md)。
+## 先看界面，再接真实 worker
 
-```sh
-npm install --save-dev esbuild@0.25.12
-KERNEL_DIR=/absolute/path/to/agent-kernel node node_modules/@shiluyuan/agent-ui-kit/examples/starter/server.mjs
-```
-
-## 从源码开发
-
-在 UI Kit 源码根目录运行。只看界面用 `npm run demo`，连接本地 worker 时用 `KERNEL_DIR=/absolute/path/to/agent-kernel npm run starter`。
+使用 Node.js 24 和 npm。在已取得读取权限的 UI Kit 源码根目录执行。
 
 ```sh
 npm ci
 npm run demo
 ```
 
-打开 [http://127.0.0.1:4173](http://127.0.0.1:4173)，切换气泡、文档和三栏工作台，试用审批、字体和颜色。按 Ctrl+C 停止。需要把当前源码交给其他项目时可执行 `npm pack`，生成本地安装包。
+打开 [127.0.0.1:4173](http://127.0.0.1:4173) 试用气泡、文档和三栏工作台。此预览使用示例事件，无需模型密钥。按 Ctrl+C 退出。
 
-| 你的目标 | 下一步 | 如何确认成功 |
-| --- | --- | --- |
-| 用真实 worker 收发消息 | 在 Linux 上按[应用示例](docs/starter.md)准备 Kernel 0.6.4，运行上述 starter 命令 | 在浏览器发送消息，收到本地 Agent 的回显 |
-| 给现有 React 或 Vue 应用加对话 | [从源码打包，在空项目中安装](docs/first-run.md) | 包内回放程序输出包含「提交时附上运行记录。」的 HTML |
-| 使用自有设计系统 | [只接入 core](docs/first-run.md#仅使用状态层) | 在 Node 中读到会话序号和消息正文，无需安装 UI 框架 |
-| 接入现有 Agent 服务 | [适配运行时事件](docs/adapters.md)，再实现[历史、快照和实时订阅](docs/first-run.md#换成业务系统的实时会话) | 刷新页面后能接着看同一会话，重复事件不重复显示 |
+要真实收发消息，在 Linux x86_64 上按[应用示例](docs/starter.md)准备 Agent Kernel 0.6.4。将下面的路径改为发行包解压目录。使用本地回显即可验证消息、取消与恢复，不消耗模型额度。
+
+```sh
+unset KERNEL_BACKEND KERNEL_CONFIG KERNEL_MODEL KERNEL_BIN
+KERNEL_DIR=/absolute/path/to/agent-kernel-0.6.4-linux-x86_64 npm run starter
+```
+
+- [主对话](http://127.0.0.1:4180/) 发送消息后刷新，检查本地进程内的历史。
+- [文档与右侧助手](http://127.0.0.1:4180/?mode=side) 选择左侧文字后点击「引用选区」，核对草稿再发送。拖宽、收起或切换主对话时草稿保留。
+
+已有 React 或 Vue 工程可以直接[打包并安装](docs/first-run.md)。使用 `npm pack` 的本地归档，无需配置 npm scope。Vue 项目从 `/vue` 导入，默认入口使用 React。
 
 ## 在页面中显示会话
 
@@ -59,7 +59,7 @@ export function Chat({ sessionId, source }: { sessionId: string; source: EventSo
   return (
     <AgentUI preset="compact" labels={zhCN}
       display={{ tools: "summary", artifacts: "card" }}
-      tokens={{ fontSizeBody: 15, accentColor: "#21647e", borderRadius: 4 }}>
+      tokens={{ fontSizeBody: 14, accentColor: "#21647e", borderRadius: 4 }}>
       <Conversation state={state} connection={connection} />
     </AgentUI>
   );

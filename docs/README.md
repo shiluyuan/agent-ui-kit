@@ -1,20 +1,24 @@
 # Agent UI Kit 开发文档
 
+本文档对应源码版 `0.14.0`。下载了 [v0.13.2](releases/v0.13.2.md) 的用户请按归档内的说明运行单页示例。要体验双布局、选区引用和专业档，请用当前源码，或按 [Ark 的锁文件](https://github.com/shiluyuan/ark-ai/blob/main/package-lock.json) 核对实际引入的归档内容。
+
 ## 选一条接入路径
 
 | 你已具备的条件 | 建议顺序 |
 | --- | --- |
+| 准备搭建类似 Ark 的工作台 | [本地跑通主对话](starter.md) → [绑定业务 API 与工作台](integration.md) → [任务、审批和产物](presentation.md) |
+| 给已有产品增加对话侧栏 | [本地文档与侧栏](starter.md) → [React 与 Vue 的侧栏、浮层和主区域](agent-panel.md) → [事件与动作契约](integration.md) |
 | 还没有 Agent 服务 | [运行带 Kernel 的应用](starter.md) → [了解模块边界](modules.md) → [接入自己的业务操作](integration.md) |
 | 已有 React 或 Vue 页面 | [打包、安装与回放](first-run.md) → [接上实时事件](first-run.md#换成业务系统的实时会话) → [定制界面](appearance.md) |
 | 已有运行时或私有设计系统 | [事件目录](events.md) → [适配来源](adapters.md) → [状态、重放和重连](protocol.md) |
-| 准备更新已部署的应用 | [0.13.2 变更与回退](releases/v0.13.2.md) → [验证命令](contributing.md) → [验收记录](acceptance.md) |
+| 准备更新已部署的应用 | [归档和版本核对](first-run.md#准备安装包) → [正式版变更与回退](releases/v0.13.2.md) → [验证命令](contributing.md) → [验收记录](acceptance.md) |
 
 ## 组件与展示
 
 | 要做的事 | 文档 |
 | --- | --- |
 | 把会话切换为聊天、文档、工作台或助手侧栏 | [外观与插槽](appearance.md) · [助手侧栏](agent-panel.md) · [主题参数](theming.md) · [模板预览](template-visuals.md) |
-| 按场景选择消息、进度和产物 | [展示预设和选择器](presentation.md) · [任务生命周期](lifecycle.md) |
+| 按场景选择消息、进度和产物 | [四档过程与选择器](presentation.md) · [问答、分工和逐项审阅](decisions.md) · [任务生命周期](lifecycle.md) |
 | 处理流式绘制、迟到消息和长会话 | [回复缓冲](live-buffer.md) · [历史分页与阅读位置](history-pages.md) · [旧 ACP 记录恢复](acp-recovery.md) |
 | 显示协作状态和任务依据 | [伙伴状态](agent-presence.md) · [工作流计划](workflow.md) · [来源、步骤与依赖图](work-details.md) |
 | 分派待办、接收审批和跟进 | [账户待办](account-inbox.md) · [跟进队列](followup-queue.md) · [操作回调](integration.md) |

@@ -2,20 +2,69 @@
 
 先在本机完成一次消息收发，再接入模型。这个示例有一个 React 网页、一个 Node 宿主和一个真实的 Agent Kernel worker。首次启动使用本地回显，无需账号密钥、Rust 工具链或模型费用。
 
-## 1. 安装两个发行包
+## 1. 选一个起点
 
-准备 Linux x86_64、Node.js 24、npm、GitHub CLI 和有 UI Kit 仓库读取权限的账号。先用 `gh auth status` 确认已登录。下面的命令在空目录执行。它将两份校验文件放进不同目录，避免相互覆盖。已有两个归档和各自的 SHA256SUMS 时，把文件分别放进 kernel 和 ui 目录，略过下载步骤。
+| 来源 | UI Kit | 浏览器入口 | Kernel |
+| --- | --- | --- | --- |
+| 当前源码或由此打出的归档 | 0.14.0 | 主对话和文档侧栏，可在同一页切换 | 0.6.4 Linux worker，使用 `KERNEL_DIR/bindings/node` 下的客户端 |
+| GitHub Release | 0.13.2 | 原版单页对话 | 0.6.4 Linux 包，随包客户端 0.6.4 |
+
+这里的 worker 是 Rust 可执行文件。starter 从 `KERNEL_DIR` 动态导入 Node 客户端，随 Linux 发行包运行时不需要再安装客户端 tgz。若指向 Kernel 源码，读到的是该提交的 `bindings/node`。当前 Kernel 源码和 Ark 使用的客户端是 `0.7.0-rc.1`。还原 Ark 产品应在 Ark 仓库运行 `npm ci`，其锁文件、部署的 worker 与 starter 的解压目录分别管理。
+
+### 准备本地 worker
+
+准备 Linux x86_64、Node.js 24、npm 和已登录的 GitHub CLI。在空目录打开 Bash，执行下面的命令。若已有 worker 解压目录，直接把 `KERNEL_DIR` 设为绝对路径，跳过下载和解压。配置了自定义模型时请在独立终端验证回显。
 
 ```sh
 set -e
-mkdir -p kernel ui
+mkdir -p kernel
 gh release download v0.6.4 --repo shiluyuan/agent-kernel --dir kernel
-gh release download v0.13.2 --repo shiluyuan/agent-ui-kit --dir ui
 (cd kernel && sha256sum -c SHA256SUMS)
-(cd ui && sha256sum -c SHA256SUMS)
 tar -xzf kernel/agent-kernel-0.6.4-linux-x86_64.tar.gz -C kernel
 export KERNEL_DIR="$PWD/kernel/agent-kernel-0.6.4-linux-x86_64"
+unset KERNEL_BACKEND KERNEL_CONFIG KERNEL_MODEL KERNEL_BIN
 node "$KERNEL_DIR/examples/quickstart.mjs"
+```
+
+确认终端输出 `Hello from Agent Kernel`、`succeeded` 和 `confirmed`。下面两条路线任选其一，沿用当前 Bash 终端。读取私有 UI Kit 仓库需要相应权限。
+
+### 路线 A · 主对话和文档侧栏
+
+已有仓库时进入 UI Kit 源码根目录，从 `npm ci` 开始执行。已在[首次接入](first-run.md#从当前源码构建-0140)创建 React 应用时，可直接使用其中的安装包启动命令。
+
+```sh
+gh repo clone shiluyuan/agent-ui-kit
+cd agent-ui-kit
+npm ci
+npm run starter
+```
+
+打开下列任一页面。请使用 `127.0.0.1`，示例服务会校验 Host 和 Origin。点击「发送」前确认引擎处于本地回显模式。
+
+| 操作 | 预期结果 |
+| --- | --- |
+| 在[主对话](http://127.0.0.1:4180/)发送两条消息并刷新 | 页面恢复同一进程内的两轮记录 |
+| 在[文档侧栏](http://127.0.0.1:4180/?mode=side)选择左侧文字，再点「引用选区」 | 文字加入待发草稿，确认发送前不会提交 |
+| 拖动侧栏分隔条，试用收起、展开和切换主对话 | 对话、输入和未发送的草稿保留。刷新页面会清除未发送的草稿 |
+
+手机上收起对话后可访问文档。选区引用会追加到已有草稿，合计超过 4000 字符时提示缩短。文档编辑只保留到刷新前。用「收起对话」和「展开对话」切换可见性，用「切换到主对话」和「移至侧栏」切换布局。
+
+按 Ctrl+C 退出。修改示例前端后重新启动即可重新构建。若使用自编译内核，`KERNEL_DIR` 可指向已执行 `cargo build --release --locked` 的 Kernel 源码目录。指定其他 worker 路径时单独设置 `KERNEL_BIN`，并保留客户端及回显脚本所在的 `KERNEL_DIR`。例如以下命令复用已校验的发行版 worker，并加载相邻 Kernel 源码里的客户端。请在 UI Kit 源码目录运行。
+
+```sh
+KERNEL_BIN="$KERNEL_DIR/bin/agent-kernel" KERNEL_DIR="$(realpath ../agent-kernel)" npm run starter
+```
+
+这条命令的前提是当前终端的 `KERNEL_DIR` 仍指向 Linux 发行包解压目录。参见 [Kernel 产品接入](https://github.com/shiluyuan/agent-kernel/blob/main/docs/product-quickstart.md)。
+
+### 路线 B · 使用原版单页示例
+
+在准备 worker 的目录执行。已有发行包和校验文件时放进 `ui/` 并跳过下载。两套 `SHA256SUMS` 放在不同目录中，避免覆盖。
+
+```sh
+mkdir -p ui
+gh release download v0.13.2 --repo shiluyuan/agent-ui-kit --dir ui
+(cd ui && sha256sum -c SHA256SUMS)
 npm init -y
 npm install ./ui/shiluyuan-agent-ui-kit-0.13.2.tgz react@19 react-dom@19
 npm install --save-dev esbuild@0.25.12
@@ -23,22 +72,16 @@ npm pkg set 'scripts.start=node node_modules/@shiluyuan/agent-ui-kit/examples/st
 npm start
 ```
 
-看到 `Hello from Agent Kernel`、`succeeded` 和 `confirmed`，说明 worker 启动和清理正常。打开终端打印的 [本地页面](http://127.0.0.1:4180)。点击「试试 Markdown」再按 Enter。页面应显示你发出的内容和一条相同的回显。再发一条消息，刷新后两轮内容都应保留。「新会话」会清空本机示例的记录。
+打开 [本地页面](http://127.0.0.1:4180/)，点击「试试 Markdown」后按 Enter。应看到发送的内容和一条回显。再发一条消息并刷新，检查两轮内容都保留。「新会话」会清空本机示例的记录。
 
-按 Ctrl+C 退出。重新打开终端时在应用目录执行 `KERNEL_DIR="$PWD/kernel/agent-kernel-0.6.4-linux-x86_64" npm start`。端口冲突时加上 `PORT=4181`。这个示例使用 Linux 包内的 Node 客户端，无需重复安装独立的客户端 tgz。
-
-已有两个源码目录时，在 UI Kit 根目录运行以下命令。Kernel 根目录应已有 `cargo build --release --locked` 构建结果，或改用解压目录。
-
-```sh
-npm ci
-KERNEL_DIR="$(realpath ../agent-kernel)" npm run starter
-```
+按 Ctrl+C 退出。重新打开终端时在此应用目录执行 `KERNEL_DIR="$PWD/kernel/agent-kernel-0.6.4-linux-x86_64" npm start`。两条路线都可以用 `PORT=4181` 指定其他端口。
 
 ## 2. 改成自己的产品
 
-安装包和源码均提供 `examples/starter/`，可以将其复制到应用中再改动。保留 SQLite 适配器相对路径。在第 1 步创建的空项目中执行以下命令。
+先停止服务器。源码路线请先按[本地打包和 React 安装](first-run.md)创建单独应用，保留上面的 `KERNEL_DIR` 环境变量。以下命令在**安装了 UI Kit 的独立 React 应用根目录**执行。先检查 `examples/starter`、`examples/sqlite-host.mjs` 和 `scripts.start` 是否已有业务代码，已有项目请另选目标位置和命令名。完整复制目录并保留 SQLite 适配器的相对位置。
 
 ```sh
+npm install --save-dev esbuild@0.25.12
 mkdir -p examples
 cp -R node_modules/@shiluyuan/agent-ui-kit/examples/starter examples/
 cp node_modules/@shiluyuan/agent-ui-kit/examples/sqlite-host.mjs examples/
@@ -48,24 +91,29 @@ npm start
 
 | 要改的功能 | 入口 | 责任 |
 | --- | --- | --- |
+| 文档、选区和布局切换 | 当前源码的 `starter/workspace.jsx` | 将 `DocumentEditor` 替换为自己的编辑器，使用 `Workspace` 保持同一会话 |
 | 品牌、推荐问题、输入交互 | `starter/app.jsx`、`starter/style.css` | 使用 AgentUI 和 Conversation，按事件顺序调用 applyEvents，刷新后从 checkpoint 恢复 |
 | HTTP 和取消 | `starter/server.mjs` | 本机监听、同源验证、输入大小限制，断开响应时请求取消 |
 | 引擎与上下文 | `starter/runtime.mjs` | 服务端加载工作区和策略，处理 worker 生命周期。成功且清理确认后，下一轮沿用原生会话 |
 | 历史和同步 | `sqlite-host.mjs` | 为公开事件分配唯一序号并提交，浏览器再收到消息和终态 |
 
-网页只需三个 HTTP 接口。`GET /state` 返回公开快照，`POST /run` 接受 `{"input":"你好"}` 并逐行返回 JSON，`POST /reset` 接受 `{}`。提交请求需要相同 Origin，Content-Type 为 application/json。浏览器不传引擎命令、工作目录、模型凭据或审批决定。
+本地示例只需三个 HTTP 接口。`GET /state` 返回公开快照，`POST /run` 接受 `{"input":"你好"}` 并逐行返回 JSON，`POST /reset` 接受 `{}`。每条 NDJSON 记录为 `{"event": …}` 或最后的 `{"outcome":"succeeded"}` 等终态。客户端按换行分帧，完整数据到达后再解析。提交请求需要相同 Origin，Content-Type 严格为 `application/json`。浏览器不传引擎命令、工作目录、模型凭据或审批决定。
+
+要搭建类似 Ark 的三栏工作台，按[接入指南](integration.md)把已有会话导航、任务状态和产物入口接到 `AgentShell`。在业务页面中嵌入对话时，复用[助手侧栏](agent-panel.md)里的 React 或 Vue 组件。生产服务可以按照[快照与实时订阅](first-run.md#换成业务系统的实时会话)替换示例的单会话传输。
 
 ## 3. 换成真实模型
 
 使用账号前先确认模型、用量与工作区授权。按照 [Kernel 真实引擎配置](https://github.com/shiluyuan/agent-kernel/blob/v0.6.4/docs/first-run.md#配置真实引擎) 安装所需引擎并创建私有的 kernel.json。策略名为 `default`、工作区名为 `project`，需要 `stream` 和 `native-resume` 两项能力。将引擎所需的环境变量按配置逐项传给服务进程。密钥不要进入前端、Git 或命令历史。
 
-在已安装的示例应用目录执行以下命令。把路径和模型名替换成当前部署的实际值。
+在独立示例应用目录执行以下命令。把路径和模型名替换成当前部署的实际值。若在 UI Kit 源码根目录启动，请将最后一行换成 `npm run starter`。
 
 ```sh
 export KERNEL_CONFIG=/absolute/path/to/kernel.json
 export KERNEL_BACKEND=dsh
 export KERNEL_MODEL=your-model
-"$KERNEL_DIR/bin/agent-kernel" doctor --json --config "$KERNEL_CONFIG"
+WORKER="${KERNEL_BIN:-$KERNEL_DIR/bin/agent-kernel}"
+if [ -z "${KERNEL_BIN:-}" ] && [ ! -x "$WORKER" ]; then WORKER="$KERNEL_DIR/target/release/agent-kernel"; fi
+"$WORKER" doctor --json --config "$KERNEL_CONFIG"
 npm start
 ```
 
@@ -87,3 +135,14 @@ npm start
 - 改用 Vue 时保留宿主协议，按[现有应用接入](first-run.md)使用 Vue 入口。仅需内核投影时可以只安装 [Core](modules.md)。
 
 源码回归使用 `KERNEL_DIR=/absolute/path/to/kernel CHROMIUM_PATH=/path/to/chromium node test/starter.mjs`。追加安装后的 server.mjs 路径可直接检查发行包里的示例。
+
+
+## 5. 启动排错
+
+| 现象 | 核对方法 |
+| --- | --- |
+| 进程提示找不到 worker 或 `bindings/node` | 执行 `ls "$KERNEL_DIR"/{bindings/node/index.mjs,examples/echo-bridge.mjs}`，检查路径指向解压后的根目录，再确认二进制可执行 |
+| 页面没有侧栏 | 核对地址的 `?mode=side`、当前运行的 `server.mjs` 以及源码提交。旧版 starter 和先前复制的目录不会因为重装包自动升级 |
+| POST 返回 403、409 或 400 | 403 检查 Host、Origin 和 Content-Type，409 等待当前执行完成，400 检查 JSON 和输入是否为 1 至 4000 个字符的非空字符串 |
+| 点击停止后状态还没变化 | 断开响应只发出取消请求，等待 `/state` 的 `busy` 变为 false，再检查终态 |
+| 切换过程档位后仍无工具记录 | starter 默认只公开对话文本和运行状态。要显示真实工具和公开摘要，先在宿主完成授权与事件投影 |

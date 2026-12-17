@@ -13,6 +13,7 @@ const port = Number(process.env.PORT ?? 4180);
 if (!Number.isInteger(port) || port < 0 || port > 65535)
   throw Error("Invalid PORT");
 const assets = new Map([["/", ["text/html", page]]]);
+assets.set("/?mode=side", assets.get("/"));
 const bundle = await build({
   entryPoints: [fileURLToPath(new URL("app.jsx", import.meta.url))],
   bundle: true,
@@ -116,7 +117,17 @@ server.once("error", async (error) => {
   process.exitCode = 1;
 });
 server.listen(port, host, () =>
-  console.log("Agent Studio http://" + host + ":" + server.address().port),
+  console.log(
+    "Agent Studio http://" +
+      host +
+      ":" +
+      server.address().port +
+      "  ·  文档侧栏 http://" +
+      host +
+      ":" +
+      server.address().port +
+      "/?mode=side",
+  ),
 );
 function shutdown() {
   runtime.cancel();
