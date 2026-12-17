@@ -252,3 +252,39 @@
 }
 .auk-diagram p { color: var(--work-secondary); margin: var(--work-unit); }
 .auk-diagram ol { margin-block-start: var(--work-unit); }
+.auk-work .auk-work-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--work-unit);
+  justify-content: flex-end;
+}
+.auk-work-modes button.auk-diagram-toggle { margin-inline-start: 0; }
+.auk-work .auk-diagram-row button[data-downstream="true"] {
+  background: color-mix(in srgb, var(--work-active) 4%, transparent);
+  box-shadow: inset 0 -2px color-mix(in srgb, var(--work-active) 55%, transparent);
+}
+.auk-work .auk-time-track {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--work-unit));
+  font-size: var(--auk-text-caption, 12px);
+  color: var(--work-secondary);
+  margin: var(--work-unit) var(--work-unit) 0;
+}
+.auk-time-track > span {
+  flex: 1;
+  overflow: hidden;
+  background: var(--work-panel);
+  border-radius: 2px;
+}
+.auk-time-track > span > i {
+  display: block;
+  block-size: 5px;
+  min-inline-size: 2px;
+  margin-inline-start: 0;
+  border-radius: 2px;
+  background: var(--work-secondary);
+}
+.auk-work .auk-time-track > span > i[data-live] { background: var(--work-active); }
+.auk-work [data-status="failed"] .auk-time-track i { background: var(--work-danger); }
+.auk-work [data-status="succeeded"] .auk-time-track i { background: var(--auk-success, light-dark(#23673f, #8cd5a6)); }

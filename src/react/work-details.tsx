@@ -18,6 +18,11 @@ function Row({ row, saved }: { row: WorkRow; saved?: Map<string,boolean> }) {
     {row.duration && <span className="auk-work-time">{row.duration}</span>}
   </>;
   return <li data-status={row.status} data-selected={row.selected || undefined}>
+    {row.timing && <div className="auk-time-track">
+      <time dateTime={row.timing.start} title={row.timing.start}>{row.timing.clock}</time>
+      <span aria-hidden="true"><i data-live={row.timing.live || undefined}
+        style={{marginInlineStart: row.timing.offset + "%", width: row.timing.width + "%"}} /></span>
+    </div>}
     <div className="auk-work-line">
       {expandable ? (
         <button type="button" className="auk-work-label" aria-expanded={open}
@@ -41,23 +46,35 @@ function Row({ row, saved }: { row: WorkRow; saved?: Map<string,boolean> }) {
 
 function Section({ part }: { part: WorkSection }) {
   const [open, setOpen] = useState(part.initialOpen);
-  const [diagram, show] = useState(false);
+  const [mode, show] = useState<"list" | "diagram" | "timeline">("list");
+  const diagram = mode === "diagram" && !!part.graph;
+  const timeline = mode === "timeline" && !!part.timeline;
   const [saved] = useState(() => new Map<string,boolean>());
   return <section data-part={part.id} aria-label={part.heading}>
     <button type="button" className="auk-work-toggle" aria-expanded={open}
       onClick={() => setOpen(!open)}>
       <span>{part.heading}</span><span>{part.summary}</span>
     </button>
-    {open && part.graph && <button className="auk-diagram-toggle" type="button"
-      onClick={() => show(!diagram)}>{diagram ? part.graph.list : part.graph.diagram}</button>}
+    {open && (part.graph || part.timeline) && <div className="auk-work-modes">
+      {part.graph && <button className="auk-diagram-toggle" type="button"
+        onClick={() => show(diagram ? "list" : "diagram")}>{diagram ? part.graph.list : part.graph.diagram}</button>}
+      {part.timeline && <button className="auk-diagram-toggle" type="button"
+        onClick={() => show(timeline ? "list" : "timeline")}>{timeline ? part.timeline.list : part.timeline.name}</button>}
+    </div>}
     {open && diagram && part.graph && <WorkDiagram graph={part.graph} inspect={row => <Row row={row} />} />}
-    {open && !(diagram && part.graph) && part.groups.map((group, i) => (
+    {open && timeline && part.timeline && <div className="auk-timeline">
+      <div className="auk-work-group">{part.timeline.caption}</div>
+      <ol aria-label={part.timeline.name}>
+        {part.timeline.rows.map(row => <Row key={row.id} row={row} saved={saved} />)}
+      </ol>
+    </div>}
+    {open && !diagram && !timeline && part.groups.map((group, i) => (
       <div key={i}>
         {group.name && <div className="auk-work-group">
           <span>{group.name}</span><span>{group.summary}</span>
         </div>}
         <ol aria-label={group.name}>
-          {group.rows.map(row => <Row key={row.id} row={row} saved={part.graph ? saved : undefined} />)}
+          {group.rows.map(row => <Row key={row.id} row={row} saved={part.graph || part.timeline ? saved : undefined} />)}
         </ol>
       </div>
     ))}

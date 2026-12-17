@@ -21,6 +21,11 @@ const Row = defineComponent({
         row.duration && h("span", { class: "auk-work-time" }, row.duration),
       ];
       return h("li", { "data-status": row.status, "data-selected": row.selected || undefined }, [
+        row.timing && h("div", {class: "auk-time-track"}, [
+          h("time", {datetime: row.timing.start, title: row.timing.start}, row.timing.clock),
+          h("span", {"aria-hidden": true}, [h("i", {"data-live": row.timing.live || undefined,
+            style: {marginInlineStart: row.timing.offset + "%", width: row.timing.width + "%"}})]),
+        ]),
         h("div", { class: "auk-work-line" }, [
           expandable ? h("button", {
             type: "button", class: "auk-work-label", "aria-expanded": open.value,
@@ -45,25 +50,36 @@ const Section = defineComponent({
   props: { part: { type: Object as PropType<WorkSection>, required: true } },
   setup(props) {
     const open = ref(props.part.initialOpen);
-    const diagram = ref(false);
+    const mode = ref<"list" | "diagram" | "timeline">("list");
     const saved = new Map<string,boolean>();
     return () => {
       const { part } = props;
+      const diagram = mode.value === "diagram" && !!part.graph;
+      const timeline = mode.value === "timeline" && !!part.timeline;
       return h("section", { "data-part": part.id, "aria-label": part.heading }, [
         h("button", {
           type: "button", class: "auk-work-toggle", "aria-expanded": open.value,
           onClick: () => { open.value = !open.value; },
         }, [h("span", part.heading), h("span", part.summary)]),
-        open.value && part.graph && h("button", {
-          class: "auk-diagram-toggle", type: "button", onClick: () => { diagram.value = !diagram.value; },
-        }, diagram.value ? part.graph.list : part.graph.diagram),
-        open.value && diagram.value && part.graph && h(WorkDiagram, { graph: part.graph },
+        open.value && (part.graph || part.timeline) && h("div", {class:"auk-work-modes"}, [
+          part.graph && h("button", {
+            class: "auk-diagram-toggle", type: "button", onClick: () => { mode.value = diagram ? "list" : "diagram"; },
+          }, diagram ? part.graph.list : part.graph.diagram),
+          part.timeline && h("button", {
+            class: "auk-diagram-toggle", type: "button", onClick: () => { mode.value = timeline ? "list" : "timeline"; },
+          }, timeline ? part.timeline.list : part.timeline.name),
+        ]),
+        open.value && diagram && part.graph && h(WorkDiagram, { graph: part.graph },
           { default: (row: WorkRow) => h(Row, { row }) }),
-        open.value && !(diagram.value && part.graph) && part.groups.map((group, i) => h("div", { key: i }, [
+        open.value && timeline && part.timeline && h("div", {class: "auk-timeline"}, [
+          h("div", {class:"auk-work-group"}, part.timeline.caption),
+          h("ol", {"aria-label": part.timeline.name}, part.timeline.rows.map(row => h(Row, {key:row.id, row, saved}))),
+        ]),
+        open.value && !diagram && !timeline && part.groups.map((group, i) => h("div", { key: i }, [
           group.name && h("div", { class: "auk-work-group" }, [
             h("span", group.name), h("span", group.summary),
           ]),
-          h("ol", { "aria-label": group.name }, group.rows.map(row => h(Row, { key: row.id, row, saved: part.graph ? saved : undefined }))),
+          h("ol", { "aria-label": group.name }, group.rows.map(row => h(Row, { key: row.id, row, saved: part.graph || part.timeline ? saved : undefined }))),
         ])),
       ]);
     };
@@ -81,6 +97,10 @@ export const WorkDetails: DefineComponent<WorkDetailsProps> = defineComponent({
     steps: Array as PropType<WorkDetailsProps["steps"]>,
     sourcesOpen: Boolean,
     showDependencies: Boolean,
+    showTimeline: Boolean,
+    nowMs: Number,
+    timeZone: String,
+    retryLabel: String,
     stepsOpen: { type: Boolean, default: true },
     onOpenSource: Function as PropType<WorkDetailsProps["onOpenSource"]>,
     onRemoveSource: Function as PropType<WorkDetailsProps["onRemoveSource"]>,

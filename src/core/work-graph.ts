@@ -14,6 +14,7 @@ export interface WorkGraph {
   diagram: string;
   list: string;
   needs: string;
+  downstream: string;
 }
 
 /** Project only explicitly supplied dependencies. A partial,
@@ -58,7 +59,7 @@ export function workGraphView(
         links.push({ d: `M${x} 0 C${x} 11 ${y} 5 ${y} 16`, from: parent, to: id });
         return describe(prev[from].row);
       });
-      const label = [describe(row), row.stateLabel, before.length && needs + " " + before.join(" / ")]
+      const label = [describe(row), row.stateLabel, row.duration, before.length && needs + " " + before.join(" / ")]
         .filter(Boolean).join(" · ");
       if (!ids.length) return { row, before, label };
       const extra = english ? `+${ids.length} earlier` : `跨层依赖 ${ids.length}`;
@@ -67,11 +68,23 @@ export function workGraphView(
     layers.push({ nodes, links });
   }
   if (layers.length < 2) return;
-  return { layers, needs, diagram: english ? "Dependencies" : "依赖图", list: english ? "List" : "步骤列表" };
+  return { layers, needs, downstream: english ? "Downstream steps" : "后续依赖", diagram: english ? "Dependencies" : "依赖图", list: english ? "List" : "步骤列表" };
 }
 
 export function inspectedNode(graph: WorkGraph, id?: string) {
   const nodes = graph.layers.flatMap(layer => layer.nodes);
   return nodes.find(n => n.row.id === id) ?? nodes.find(n => n.row.status === "failed") ??
     nodes.find(n => n.row.selected) ?? nodes.find(n => n.row.status === "running") ?? nodes[0];
+}
+
+/** Reachability, not a prediction of which tasks the host will retry. */
+export function downstreamSteps(graph: WorkGraph, id: string) {
+  const affected = new Set<string>();
+  for (const layer of graph.layers) {
+    const reaches = (from: string) => from === id || affected.has(from);
+    for (const link of layer.links) if (reaches(link.from)) affected.add(link.to);
+    for (const node of layer.nodes)
+      if (node.earlier?.ids.some(reaches)) affected.add(node.row.id);
+  }
+  return affected;
 }

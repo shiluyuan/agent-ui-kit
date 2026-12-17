@@ -7,15 +7,15 @@ import "@shiluyuan/agent-ui-kit/work-details.css";
 
 const long = "x".repeat(620);
 const initial = {
-  showDependencies: true,
+  showDependencies: true, showTimeline: true,
   sources: [
     { id: "message:1", label: "上次确认的方案", text: "按渠道分组\n保留未分配项" },
     { id: "file:2", label: "订单明细 v2", text: long, canOpen: false },
   ],
   steps: [
-    { id: "1", dependsOn: [], title: "读取订单明细", owner: "小满", durationMs: 281, status: "succeeded",
+    { id: "1", dependsOn: [], title: "读取订单明细", owner: "小满", startedAt: "2026-12-17T10:00:00.000Z", durationMs: 281, status: "succeeded",
       group: "并行分析", detail: "读取了 128 行" },
-    { id: "2", dependsOn: [], title: "按渠道汇总", owner: "小川", durationMs: 2765, status: "failed",
+    { id: "2", dependsOn: [], title: "按渠道汇总", owner: "小川", startedAt: "2026-12-17T10:00:00.125Z", durationMs: 2765, status: "failed",
       detail: "缺少渠道信息", evidence: [{ label: "未分配订单", text: "<i>12</i>" + long }], group: "并行分析" },
     { id: "3", dependsOn: ["1", "2"], title: "复核渠道合计", status: "waiting", detail: "等待「按渠道汇总」完成" },
   ],

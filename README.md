@@ -89,3 +89,9 @@ CHROMIUM_PATH=/usr/bin/chromium node test/presentation-browser.mjs
 先安装源码依赖。浏览器测试需要可启动的 Chromium，可替换为本机的绝对路径。跨仓测试另需 Linux worker，按[贡献与验证命令](docs/contributing.md)准备。
 
 [文档索引](docs/README.md) · [事件协议和恢复](docs/protocol.md) · [视觉回归](docs/template-visuals.md) · [验收记录](docs/acceptance.md)
+
+### 查看执行时间与依赖范围
+
+React 与 Vue 的 `WorkDetails` 均可开启 `showTimeline`。提供每一步的 `startedAt`（UTC，`Date.toISOString()`）和完成后的 `durationMs`。执行中由宿主传入 `nowMs`，离线时省略以停止估算。默认展示 UTC，也可传入 `timeZone="Asia/Shanghai"`。时间线按开始时间排序，横条共用同一刻度。历史数据缺少起点时保留在步骤列表，不虚构执行时间。最多支持 48 步。
+
+开启 `showDependencies` 后，点选依赖图中的节点可查看所需的上游步骤和受影响的下游范围，包括跨层依赖。高亮只表示依赖关系。执行恢复仍由宿主控制，可传入 `retryLabel` 和 `onRetryStep` 打开恢复确认界面。传给组件的日志、详情与证据均须先由宿主完成授权检查和脱敏。

@@ -164,3 +164,40 @@ test("shuffled DAGs retain all parent labels and separate skip edges from adjace
   assert.equal(en.layers.at(-1).nodes[0].earlier.label, "+2 earlier");
   for (const html of await render(props)) assert.match(html, /依赖图/);
 });
+
+test("wall time preserves concurrency, excludes missing starts and never creates clocks from stale durations", async () => {
+  const epoch = Date.parse("2026-12-17T10:00:00.000Z");
+  const stamp = offset => new Date(epoch + offset).toISOString();
+  const timed = [
+    { ...steps[0], startedAt: stamp(500) },
+    { ...steps[1], startedAt: stamp(0), durationMs: 750 },
+    { ...steps[2], startedAt: stamp(250), status: "running", durationMs: 30000 },
+    { ...steps[3], startedAt: "2026-02-30T10:00:00.000Z" },
+    steps[4],
+  ];
+  const props = { steps: timed, nowMs: epoch + 2000, showTimeline: true, timeZone: "Asia/Shanghai" };
+  const [flow] = workDetailsView(props);
+  assert.deepEqual(flow.groups.flatMap(g => g.rows.map(r=>r.id)), ["a","b","c","d","e"]);
+  assert.deepEqual(flow.timeline.rows.map(row => [row.id, row.timing.offset, row.timing.width, row.duration]),
+    [["b",0,37.5,"750 ms"],["c",12.5,87.5,"1.7 s"],["a",25,50,"1 s"]]);
+  assert.equal(flow.timeline.rows[0].timing.clock,"18:00:00");
+  assert.equal(workDetailsView({...props, nowMs:epoch})[0].timeline.rows[1].duration,undefined);
+  assert.equal(workDetailsView({...props, timeZone:"bad-zone"})[0].timeline.rows[0].timing.clock,"10:00:00");
+  assert.equal(workDetailsView({...props,steps:[...timed,timed[0]]})[0].timeline,undefined);
+  assert.equal(workDetailsView({...props,steps})[0].timeline,undefined);
+  assert.equal(workDetailsView({...props,showTimeline:false})[0].timeline,undefined);
+  for (const html of await render({...props, onRetryStep: assert.fail, retryLabel:"查看恢复方式"})) {
+    assert.match(html,/时间线/);
+    assert.match(html,/查看恢复方式 检查/);
+    assert.doesNotMatch(html,/查看恢复方式 处理|auk-time-track/);
+  }
+});
+
+test("marks only real downstream dependencies, including cross-layer and diamond joins", async () => {
+  const {downstreamSteps} = await import("@shiluyuan/agent-ui-kit/core");
+  const edges = [[],[],["b"],["b","c"],["a","b","d"]];
+  const [flow] = workDetailsView({steps:steps.map((s,i)=>({...s,dependsOn:edges[i]})),showDependencies:true});
+  assert.deepEqual([...downstreamSteps(flow.graph,"b")],["c","d","e"]);
+  assert.deepEqual([...downstreamSteps(flow.graph,"a")],["e"]);
+  assert.deepEqual([...downstreamSteps(flow.graph,"e")],[]);
+});

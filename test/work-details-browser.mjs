@@ -42,6 +42,14 @@ try {
     await fits();
     await button(/^依赖图$/).press("Enter");
     assert.equal(await page.locator(".auk-diagram path").count(), 2);
+    assert.equal(await page.locator(".auk-diagram-row button[data-downstream=true]").count(),1);
+    await page.getByText("后续依赖 · 1").waitFor();
+    await button(/^时间线$/).press("Enter");
+    await page.getByText("开始时间（UTC） · 2/3 步有记录").waitFor();
+    assert.equal(await page.locator(".auk-time-track time").count(),2);
+    await page.getByText("缺少渠道信息").waitFor();
+    await fits();
+    await button(/^依赖图$/).press("Enter");
     assert.equal(await page.locator(".auk-diagram-row button[aria-pressed=true]").innerText().then(s=>s.includes("按渠道汇总")), true);
     await page.locator(".auk-diagram-row button").last().press("Space");
     await page.locator(".auk-diagram p").filter({hasText:"小川"}).waitFor();

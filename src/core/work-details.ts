@@ -1,3 +1,4 @@
+import { workTimeline, type WorkTiming } from "./work-timeline.js";
 import { workGraphView, type WorkGraph } from "./work-graph.js";
 /** Pass only information the current viewer is authorized to see. */
 export interface WorkSource {
@@ -19,6 +20,8 @@ export interface WorkStep {
   readonly detail?: string;
   readonly owner?: string;
   readonly durationMs?: number;
+  /** Latest attempt in UTC (Date.toISOString). Missing stamps remain untimed. */
+  readonly startedAt?: string;
   /** Contiguous steps with the same group are summarized together. */
   readonly group?: string;
   readonly attempt?: number;
@@ -35,6 +38,11 @@ export interface WorkDetailsProps {
   stepsOpen?: boolean;
   /** Offer a dependency view when all stages are known. */
   showDependencies?: boolean;
+  /** Opt in to the time view. The host supplies its own clock for active steps. */
+  showTimeline?: boolean;
+  nowMs?: number;
+  timeZone?: string;
+  retryLabel?: string;
   /** Open a selected step in a newly mounted inspector. Never opens a source. */
   initialStepId?: string;
   sourceTitle?: string;
@@ -81,6 +89,7 @@ export interface WorkRow {
   stateLabel?: string;
   caption?: string;
   duration?: string;
+  timing?: WorkTiming;
   detail?: string;
   evidence?: WorkStep["evidence"];
   actions: Action[];
@@ -99,6 +108,7 @@ export interface WorkSection {
   initialOpen: boolean;
   groups: Group[];
   graph?: WorkGraph;
+  timeline?: { rows: WorkRow[]; name: string; list: string; caption: string };
 }
 
 function count(rows: readonly { status?: WorkStatus }[], labels: typeof zh) {
@@ -141,21 +151,43 @@ export function workDetailsView(props: WorkDetailsProps): WorkSection[] {
       if (!groups.length || groups.at(-1)?.name !== name) groups.push({ name, rows: [] });
       const actions: Action[] = [];
       if (onRetryStep && status === "failed" && step.canRetry !== false)
-        actions.push({ type: "retry", label: labels.retry, run: () => onRetryStep(id) });
+        actions.push({ type: "retry", label: props.retryLabel?.trim() || labels.retry, run: () => onRetryStep(id) });
       const attemptLabel = attempt && attempt > 1 && Number.isSafeInteger(attempt)
         ? labels.attempt(attempt) : undefined;
       groups.at(-1)!.rows.push({
         id, title, status, ...(id === props.initialStepId && { selected: true }), stateLabel: labels[status] ?? labels.unknown,
         caption: [owner, attemptLabel].filter(Boolean).join(" · "),
-        duration: elapsed(durationMs), detail, actions, evidence: step.evidence,
+        duration: status === "running" && props.showTimeline && step.startedAt ? undefined : elapsed(durationMs), detail, actions, evidence: step.evidence,
       });
     }
     for (const group of groups) if (group.name) group.summary = count(group.rows, labels);
+    const rows = groups.flatMap(group => group.rows);
+    const english = props.lang === "en";
+    let clock: Intl.DateTimeFormat | undefined;
+    if (props.showTimeline && props.timeZone && steps.length <= 48) {
+      try {
+        clock = new Intl.DateTimeFormat("en-GB", {timeZone: props.timeZone, timeStyle: "medium", hourCycle: "h23"});
+      } catch { /* Unknown zones retain the UTC projection. */ }
+    }
+    const zone = clock?.resolvedOptions().timeZone ?? "UTC";
+    const timed = props.showTimeline ? workTimeline(steps, rows, props.nowMs, clock) : [];
+    for (const row of timed) {
+      const t = row.timing!;
+      if (t.live) {
+        row.duration = elapsed(props.nowMs! - Date.parse(t.start));
+        rows.find(r => r.id === row.id)!.duration = row.duration;
+      }
+    }
+    const timeline = timed.length ? {
+      rows: timed, name: english ? "Timeline" : "时间线", list: english ? "List" : "步骤列表",
+      caption: (english ? `Start time (${zone})` : `开始时间（${zone}）`) + " · " + timed.length + "/" + steps.length +
+        (english ? " timed steps" : " 步有记录"),
+    } : undefined;
     const graph = props.showDependencies && steps.length <= 48
-      ? workGraphView(steps, groups.flatMap(group => group.rows), props.lang === "en")
+      ? workGraphView(steps, rows, english)
       : undefined;
     sections.push({
-      ...(graph && { graph }),
+      ...(graph && { graph }), ...(timeline && { timeline }),
       id: "steps", heading: props.stepTitle?.trim() || labels.steps,
       initialOpen: props.stepsOpen !== false || steps.some(s => s.id === props.initialStepId), summary: count(steps, labels), groups,
     });
