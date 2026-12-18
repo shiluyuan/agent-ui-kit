@@ -1,4 +1,5 @@
 export * from "./ag-ui-recovery.js";
+import { projectAgUiUsage } from "./ag-ui-usage.js";
 import {
   applyAgUiPatch,
   createAgUiState,
@@ -39,6 +40,7 @@ export function createAgUiAdapter(options: AgUiOptions = {}) {
   >();
   const shared = createAgUiState(options);
   const steps = new Map<string, { id: string; revision: number }>();
+  const unanswered = new Set<string>();
   const owners = new Map<string, string>();
   const privateIds = new Set<string>();
   const privateNames = new Set<string>();
@@ -53,6 +55,7 @@ export function createAgUiAdapter(options: AgUiOptions = {}) {
       root = rootId;
       steps.clear();
       owners.clear();
+      unanswered.clear();
       privateIds.clear();
       privateNames.clear();
       privateContinuation = false;
@@ -89,12 +92,24 @@ export function createAgUiAdapter(options: AgUiOptions = {}) {
             : outcome === "interrupt"
               ? "paused"
               : "succeeded";
+      const pending =
+        status === "succeeded" || status === "paused" ? [...unanswered] : [];
+      const declared = (e.outcome as Frame | undefined)?.pendingToolCallIds;
+      if (
+        declared !== undefined &&
+        (!Array.isArray(declared) ||
+          (declared.length &&
+            JSON.stringify(pending) !== JSON.stringify(declared)))
+      )
+        throw Error("Conflicting pending tool calls");
+      const usage = projectAgUiUsage(root, e.usage);
       const end = validatedDraft(root, "run.status", {
+        ...(pending.length ? { pendingToolCallIds: pending } : {}),
         status,
         ...(e.message ? { error: String(e.message) } : {}),
       });
       root = undefined;
-      return [...extra, end];
+      return [...extra, ...usage, end];
     }
     if (t === "REASONING_ENCRYPTED_VALUE") return [];
     if (t === "REASONING_START" || t === "REASONING_END") {
@@ -180,6 +195,8 @@ export function createAgUiAdapter(options: AgUiOptions = {}) {
     if (t.startsWith("TOOL_CALL_")) {
       const id = key(e.toolCallId),
         callId = e.toolCallId;
+      if (t === "TOOL_CALL_RESULT" && run === root)
+        unanswered.delete(String(callId));
       if (t === "TOOL_CALL_RESULT")
         return out("tool.completed", {
           callId,
@@ -190,6 +207,7 @@ export function createAgUiAdapter(options: AgUiOptions = {}) {
       if (t === "TOOL_CALL_START" || (!call && t === "TOOL_CALL_CHUNK")) {
         call = { name: str(e.toolCallName, "toolCallName"), text: "" };
         calls.set(id, call);
+        if (run === root) unanswered.add(String(callId));
         if (t === "TOOL_CALL_START") return [];
       }
       if (!call) throw new Error("Missing tool start");

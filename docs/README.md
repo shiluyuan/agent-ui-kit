@@ -1,5 +1,7 @@
 # Agent UI Kit 开发文档
 
+[单 Agent 两轮演练](solo-lab.md) · [升级计划与验收](single-agent-upgrade.md)
+
 [组件、配置继承与 --design 生成项目](studio.md) · [AG-UI 一致性与重连](ag-ui-recovery.md)
 
 [可视化配置器与紧凑中文工作台](designer.md) · 在仓库根目录运行 `npm run demo:designer`，预览 React 或 Vue 3，调整事件、排版、折叠与配色，导出 JSON。
@@ -12,7 +14,7 @@
 
 **[用 React 或 Vue 3 创建独立项目](create-agent.md)**。选择主对话、侧栏、浮窗、Copilot 改写、多会话工作台或多 Agent 并行讨论。生成器随 UI Kit 提供，无需安装 Ark。用 `npm run dev:inspect` 打开[本地事件调试器](devtools.md)。
 
-本文档对应源码版 `0.21.0-rc.1`。下载了 [v0.13.2](releases/v0.13.2.md) 的用户请按归档内的说明运行单页示例。要体验双布局、选区引用和专业档，请用当前源码，或按 [Ark 的锁文件](https://github.com/shiluyuan/ark-ai/blob/main/package-lock.json) 核对实际引入的归档内容。
+本文档对应源码版 `0.22.0-rc.1`。下载了 [v0.13.2](releases/v0.13.2.md) 的用户请按归档内的说明运行单页示例。要体验双布局、选区引用和专业档，请用当前源码，或按 [Ark 的锁文件](https://github.com/shiluyuan/ark-ai/blob/main/package-lock.json) 核对实际引入的归档内容。
 
 ## 选一条接入路径
 

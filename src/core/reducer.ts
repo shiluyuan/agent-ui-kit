@@ -10,24 +10,43 @@ import {
 } from "./types.js";
 import { reuseTimelineIndex } from "./timeline-index.js";
 import { applyEntry } from "./entry-reducer.js";
-import { assertFullHistory, maxRecent, maxBytes, digestBytes } from "./history-window.js";
+import {
+  assertFullHistory,
+  maxRecent,
+  maxBytes,
+  digestBytes,
+} from "./history-window.js";
 import { canonical, parseAgentEvent } from "./validation.js";
 
-function settle(entries: Map<string, Entry>, runId: string, outcome: Run["status"]) {
+function settle(
+  entries: Map<string, Entry>,
+  runId: string,
+  outcome: Run["status"],
+  pending: readonly string[] = [],
+) {
   for (const [key, e] of entries) {
     if (e.runId !== runId) continue;
     if (e.kind === "activity" && e.value.kind === "plan") {
       const previous = e.settledFrom ?? e.value.status;
       if (previous !== "queued" && previous !== "running") continue;
       const { steps, completed, total } = e.value;
-      const complete = steps?.length && steps.every(s => s.status === "succeeded") &&
+      const complete =
+        steps?.length &&
+        steps.every((s) => s.status === "succeeded") &&
         (total === undefined || completed === undefined || completed === total);
-      const status = outcome === "failed" || outcome === "cancelled" || outcome === "interrupted"
-        ? outcome
-        : outcome === "succeeded" && complete
-          ? "succeeded"
-          : "ended";
-      entries.set(key, { ...e, settledFrom: previous, value: { ...e.value, status } });
+      const status =
+        outcome === "failed" ||
+        outcome === "cancelled" ||
+        outcome === "interrupted"
+          ? outcome
+          : outcome === "succeeded" && complete
+            ? "succeeded"
+            : "ended";
+      entries.set(key, {
+        ...e,
+        settledFrom: previous,
+        value: { ...e.value, status },
+      });
       continue;
     }
     if (
@@ -37,6 +56,7 @@ function settle(entries: Map<string, Entry>, runId: string, outcome: Run["status
       entries.set(key, { ...e, status: "interrupted" });
     if (
       e.kind === "tool" &&
+      !(e.status === "ready" && pending.includes(e.id)) &&
       ["preparing", "ready", "running"].includes(e.status)
     )
       entries.set(key, { ...e, status: "unknown" });
@@ -112,8 +132,37 @@ function apply(
         parent = runs.get(parent)?.meta.parentRunId;
       }
     }
+    if (e.type === "run.status" && e.data.pendingToolCallIds?.length) {
+      const ready = new Set<string>();
+      for (const item of entries.values()) {
+        if (
+          item.runId === e.runId &&
+          item.kind === "tool" &&
+          item.status === "ready"
+        )
+          ready.add(item.id);
+      }
+      if (
+        !e.data.pendingToolCallIds.every((id) => ready.delete(id)) ||
+        (isClosed(run?.status) &&
+          canonical(run?.pendingToolCallIds ?? []) !==
+            canonical(e.data.pendingToolCallIds))
+      )
+        throw new ProtocolError("Invalid pending tool receipt");
+    }
+    const pending =
+      e.type === "run.status"
+        ? isClosed(run?.status)
+          ? run?.pendingToolCallIds
+          : e.data.pendingToolCallIds
+        : undefined;
+    if (pending?.length && status !== "succeeded" && status !== "paused")
+      throw new ProtocolError(
+        "Pending tools require a successful or paused run",
+      );
     runs.set(e.runId, {
       id: e.runId,
+      ...(pending?.length ? { pendingToolCallIds: pending } : {}),
       capabilities: run?.capabilities,
       options: run?.options,
       status,
@@ -122,10 +171,19 @@ function apply(
         e.type === "run.status" ? (e.data.error ?? run?.error) : run?.error,
       code: e.type === "run.status" ? (e.data.code ?? run?.code) : run?.code,
     });
-    if (isClosed(status)) settle(entries, e.runId, status);
+    if (isClosed(status)) settle(entries, e.runId, status, pending);
     return;
   }
-  return applyEntry(e, run, entries);
+  const sameLayout = applyEntry(e, run, entries);
+  if (
+    e.type === "tool.completed" &&
+    run?.pendingToolCallIds?.includes(e.data.callId)
+  ) {
+    const { pendingToolCallIds, ...base } = run;
+    const ids = pendingToolCallIds.filter((id) => id !== e.data.callId);
+    runs.set(run.id, ids.length ? { ...base, pendingToolCallIds: ids } : base);
+  }
+  return sameLayout;
 }
 export function applyEvents(
   state: ConversationState,

@@ -64,8 +64,22 @@ const { Tasks } = await import(
   "data:text/javascript;base64," + Buffer.from(code).toString("base64")
 );
 let sequence = 0;
+const database = process.env.PGLITE_MODULE
+  ? new (
+      await import(pathToFileURL(resolve(process.env.PGLITE_MODULE)))
+    ).PGlite()
+  : undefined;
+if (database)
+  await database.exec(
+    "CREATE TABLE events(id TEXT PRIMARY KEY,sequence BIGSERIAL,organization_id TEXT NOT NULL,task_id TEXT NOT NULL,run_id TEXT NOT NULL,type TEXT NOT NULL,payload JSONB NOT NULL,created_at TIMESTAMPTZ DEFAULT NOW())",
+  );
 const sql = {
   async query(_, args) {
+    if (database) {
+      const result = await database.query(_, args);
+      sequence++;
+      return result;
+    }
     const [id, organization_id, task_id, run_id, type, json] = args;
     return {
       rows: [
@@ -102,6 +116,25 @@ for (const [type, payload] of [
   drafts.push(...projectLoomEvent(event, scope));
 }
 check(drafts);
+if (database) {
+  assert.equal(
+    await tasks.emit(
+      scope,
+      "task",
+      "r",
+      "message.delta",
+      { text: "duplicate" },
+      database,
+      "ev0",
+    ),
+    undefined,
+  );
+  assert.equal(
+    (await database.query("SELECT * FROM events")).rows.length,
+    parts.length + 2,
+  );
+  await database.close();
+}
 const { aguiEvents } = await import(
   pathToFileURL(resolve(MRI_REPO, "shared/chat/agui.ts"))
 );
@@ -164,5 +197,7 @@ try {
   store.close();
 }
 console.log(
-  "PASS Loom Tasks.emit with SQL stub, MRI native AG-UI, Ark contract, host/kit preference sync",
+  "PASS Loom Tasks.emit (" +
+    (database ? "PGlite test table" : "SQL stub") +
+    "), MRI native AG-UI, Ark contract, host/kit preference sync",
 );

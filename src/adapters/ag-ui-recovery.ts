@@ -97,6 +97,7 @@ export interface AgUiReceipt {
   state: unknown;
   messageSnapshot?: readonly History[];
   interrupts: readonly Interrupt[];
+  pendingToolCallIds: readonly string[];
   closed: boolean;
   drafts: DraftEvent[];
 }
@@ -174,6 +175,12 @@ export function createAgUiReceiver(options: ReceiverOptions) {
         state,
         messageSnapshot,
         interrupts,
+        pendingToolCallIds: (() => {
+          const last = drafts.at(-1);
+          return last?.type === "run.status"
+            ? (last.data.pendingToolCallIds ?? [])
+            : [];
+        })(),
         closed,
         drafts: drafts.slice(from),
       });

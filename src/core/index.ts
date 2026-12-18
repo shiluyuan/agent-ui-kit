@@ -34,4 +34,6 @@ export {processDuration,type ProcessProps,type ProcessOptions,type ProcessTiming
 export {selectCoreSql,type EvidenceProps,type SqlEvidence} from "./evidence.js";
 export * from "./agent-design.js";
 export * from "./design-layers.js";
+export * from "./agent-runtime.js";
+export * from "../dom/agent-actions.js";
 export * from "../workspace/index.js";

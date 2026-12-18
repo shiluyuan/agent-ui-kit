@@ -86,6 +86,9 @@ export function processView<T>(
     timing?.spans.map((s) => [s.kind + ":" + s.id, s.durationMs]),
   );
   const tools = visible.filter((e): e is ProcessTool => e.kind === "tool");
+  const waiting = runId
+    ? (state.runs.get(runId)?.pendingToolCallIds ?? [])
+    : [];
   const errors = tools.filter((t) => failed.has(t.status)).length;
   const key = JSON.stringify([state.sessionId, runId]);
   const compact = p.variant === "compact";
@@ -174,7 +177,7 @@ export function processView<T>(
       const name = info?.name || e.name;
       const stateLabel = {
         preparing: "准备中",
-        ready: "待执行",
+        ready: waiting.includes(e.id) ? "等待操作" : "待执行",
         running: "执行中",
         succeeded: "已完成",
         failed: "失败",
@@ -255,6 +258,10 @@ export function processView<T>(
         : processDuration(timing?.durationMs);
     if (elapsed)
       tail.push(h("span", { class: "auk-trace-total" }, "总耗时 " + elapsed));
+    if (waiting.length)
+      tail.push(
+        h("span", { "data-status": "ready" }, waiting.length + " 项等待操作"),
+      );
     if (errors && p.showFailures !== false)
       tail.push(h("span", { "data-status": "failed" }, errors + " 项异常"));
     if (timing?.truncated) tail.push(h("span", {}, "计时不完整"));
@@ -262,7 +269,10 @@ export function processView<T>(
       disclosure(
         "process",
         "执行过程",
-        live ? p.expandWhileRunning !== false : p.collapseOnComplete === false,
+        waiting.length > 0 ||
+          (live
+            ? p.expandWhileRunning !== false
+            : p.collapseOnComplete === false),
         () => [
           ...(p.notice?.trim()
             ? [

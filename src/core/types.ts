@@ -20,14 +20,14 @@ export interface Run {
   id: string;
   status: RunStatus;
   meta: D["run.started"];
+  pendingToolCallIds?: readonly string[];
   error?: string;
   code?: string;
   capabilities?: D["run.capabilities"];
   options?: D["run.options"];
 }
 export type Content = (
-  | { kind: "message" }
-  | { kind: "reasoning"; visibility?: "public-summary" }
+  { kind: "message" } | { kind: "reasoning"; visibility?: "public-summary" }
 ) & {
   text: string;
   status: "streaming" | "complete" | "interrupted";

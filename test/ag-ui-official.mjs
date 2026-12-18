@@ -81,6 +81,12 @@ try {
       original.replace(needle, needle + "\n      checkProjection(result);"),
   );
   vitest(dir + "projection.test.ts");
+  if (process.env.KERNEL_REPO)
+    run(
+      "node",
+      fileURLToPath(new URL("./ag-ui-turns.mjs", import.meta.url)),
+      cwd,
+    );
 } finally {
   rmSync(cwd, { recursive: true, force: true });
 }

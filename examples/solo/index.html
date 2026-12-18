@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="demo" content="__TOKEN__" />
+    <title>Agent Studio · 单 Agent 演练</title>
+    <link rel="stylesheet" href="/solo.css" />
+  </head>
+  <body>
+    <header>
+      <span class="mark">✳</span><b>Agent Studio</b
+      ><span class="crumb">单 Agent 演练</span><span id="model"></span>
+    </header>
+    <main>
+      <article>
+        <div class="intro">
+          <strong>数据分析助手</strong><span>合成数据 · 单次演练</span>
+        </div>
+        <section id="question"></section>
+        <div id="trace"></div>
+        <div id="action"></div>
+        <section id="answer"></section>
+        <div id="result"></div>
+        <footer>
+          <span id="status" role="status"></span
+          ><button id="start" disabled>开始演练</button>
+        </footer>
+      </article>
+      <aside>
+        <nav>
+          <button data-tab="events" aria-pressed="true">事件流</button
+          ><button data-tab="state">共享状态</button
+          ><button data-tab="usage">用量</button>
+        </nav>
+        <div id="events">
+          <div class="stats">
+            <span id="count"></span><button id="replay">回放</button
+            ><button id="recover">重载恢复</button>
+          </div>
+          <ol id="log"></ol>
+          <pre id="detail" hidden></pre>
+        </div>
+        <div id="state" hidden>
+          <p>当前选择与宿主共享。打开两个标签页可验证冲突恢复。</p>
+          <pre id="json"></pre>
+          <button id="sync">刷新状态</button>
+        </div>
+        <div id="usage" hidden></div>
+      </aside>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

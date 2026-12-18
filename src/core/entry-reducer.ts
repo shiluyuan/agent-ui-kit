@@ -31,7 +31,10 @@ function entityId(e: AgentEvent): string {
   throw new ProtocolError("Missing entity identity");
 }
 type Child = Payload<"delegation.observed">;
-function mergeChild(current: Child | undefined, incoming: Child): Child | undefined {
+function mergeChild(
+  current: Child | undefined,
+  incoming: Child,
+): Child | undefined {
   // Unversioned producers describe the first attempt. Only an explicit
   // higher attempt may replace a closed child and reset its metadata.
   if (current) {
@@ -40,7 +43,11 @@ function mergeChild(current: Child | undefined, incoming: Child): Child | undefi
     if (attempt > 0) current = undefined;
   }
   if (current?.revision && (incoming.revision ?? 0) < current.revision) return;
-  if (current?.agentId && incoming.agentId && incoming.agentId !== current.agentId)
+  if (
+    current?.agentId &&
+    incoming.agentId &&
+    incoming.agentId !== current.agentId
+  )
     throw new ProtocolError("Delegation identity changed");
 
   const next = { ...current, ...incoming };
@@ -48,7 +55,10 @@ function mergeChild(current: Child | undefined, incoming: Child): Child | undefi
     if (incoming.status === "running" || incoming.status === "pending")
       throw new ProtocolError("Conflicting delegation end");
     if (!incoming.status && current?.phase !== "ended") next.status = "unknown";
-  } else if (incoming.status && ["succeeded", "failed", "interrupted", "closed"].includes(incoming.status)) {
+  } else if (
+    incoming.status &&
+    ["succeeded", "failed", "interrupted", "closed"].includes(incoming.status)
+  ) {
     next.phase = "ended";
   }
   if (current?.revision && current.revision === incoming.revision) {
@@ -59,7 +69,11 @@ function mergeChild(current: Child | undefined, incoming: Child): Child | undefi
   if (current?.phase === "ended") {
     if (next.phase !== "ended") return;
     // Shutdown and missing proof cannot replace an established outcome.
-    if (current.status && current.status !== "unknown" && current.status !== "closed") {
+    if (
+      current.status &&
+      current.status !== "unknown" &&
+      current.status !== "closed"
+    ) {
       if (next.status === "unknown" || next.status === "closed") return;
       if (current.status !== next.status)
         throw new ProtocolError("Delegation outcome conflict");
@@ -89,7 +103,8 @@ export function applyEntry(
   };
   const save = (body: Body) => entries.set(key, { ...body, ...owner });
   if (
-    e.type === "activity.snapshot" && old?.kind === "activity" &&
+    e.type === "activity.snapshot" &&
+    old?.kind === "activity" &&
     old.value.revision === e.data.revision
   ) {
     const original = old.settledFrom
@@ -101,6 +116,12 @@ export function applyEntry(
   }
   if (
     isClosed(run?.status) &&
+    !(
+      e.type === "tool.completed" &&
+      old?.kind === "tool" &&
+      old.status === "ready" &&
+      run?.pendingToolCallIds?.includes(e.data.callId)
+    ) &&
     [
       "tool",
       "message",
@@ -143,8 +164,11 @@ export function applyEntry(
       });
       // Only an existing message with unchanged visibility can reuse its
       // page index. The role and identity were checked above.
-      return old?.kind === "message" && family === "message" &&
-        (!("phase" in e.data) || e.data.phase === old.phase);
+      return (
+        old?.kind === "message" &&
+        family === "message" &&
+        (!("phase" in e.data) || e.data.phase === old.phase)
+      );
     }
     case "tool.input.delta":
     case "tool.input.ready":
@@ -177,7 +201,10 @@ export function applyEntry(
         save({
           ...tool,
           status: "running",
-          ...(e.data.input !== undefined && { input: e.data.input, partial: "" }),
+          ...(e.data.input !== undefined && {
+            input: e.data.input,
+            partial: "",
+          }),
         });
       else if (e.type === "tool.progress")
         save({ ...tool, status: "running", progress: e.data });
@@ -211,7 +238,8 @@ export function applyEntry(
         throw new ProtocolError("No pending approval");
       if (
         old.request.continuation?.key !== e.data.continuation?.key ||
-        old.request.continuation?.originRunId !== e.data.continuation?.originRunId
+        old.request.continuation?.originRunId !==
+          e.data.continuation?.originRunId
       )
         throw new ProtocolError("Mismatched request continuation");
       if (e.type === "approval.expired")
@@ -229,7 +257,8 @@ export function applyEntry(
         throw new ProtocolError("No pending question");
       if (
         old.request.continuation?.key !== e.data.continuation?.key ||
-        old.request.continuation?.originRunId !== e.data.continuation?.originRunId
+        old.request.continuation?.originRunId !==
+          e.data.continuation?.originRunId
       )
         throw new ProtocolError("Mismatched request continuation");
       if (e.type === "interaction.expired")
@@ -313,7 +342,10 @@ export function applyEntry(
       save({ kind: "input", value: e.data });
       break;
     case "delegation.observed": {
-      const value = mergeChild(old?.kind === "delegation" ? old.value : undefined, e.data);
+      const value = mergeChild(
+        old?.kind === "delegation" ? old.value : undefined,
+        e.data,
+      );
       if (value) save({ kind: "delegation", value });
       break;
     }

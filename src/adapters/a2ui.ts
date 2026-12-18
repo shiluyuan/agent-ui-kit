@@ -1,5 +1,6 @@
 import {
   validFields,
+  validAnswers,
   type DecisionField,
   type Answers,
 } from "../core/decisions.js";
@@ -210,6 +211,44 @@ export function createFormSurface(surfaceId: string) {
         : [];
       return f.kind === "single" ? (labels[0] ?? "") : labels;
     });
-    return { surfaceId, revision, fields: structuredClone(fields), answers };
+    const view = {
+      surfaceId,
+      revision,
+      fields: structuredClone(fields),
+      answers,
+    };
+    const issuedRevision = revision;
+    formSubmissions.set(view, (reply) => {
+      assert(
+        active && issuedRevision === revision && validAnswers(fields, reply),
+      );
+      return Object.fromEntries(
+        order.map((key, i) => {
+          const node = nodes.get(key)!,
+            field = node.field,
+            answer = reply[i];
+          return [
+            key,
+            field.kind === "text"
+              ? answer
+              : [answer]
+                  .flat()
+                  .map((s) => node.values[field.options.indexOf(s)]),
+          ];
+        }),
+      );
+    });
+    return view;
   };
+}
+
+const formSubmissions = new WeakMap<
+  object,
+  (answers: Answers) => Record<string, unknown>
+>();
+/** Only the current form can submit. Display labels never replace option identifiers. */
+export function encodeFormAnswers(view: object, answers: Answers) {
+  const encode = formSubmissions.get(view);
+  assert(encode);
+  return encode(answers);
 }

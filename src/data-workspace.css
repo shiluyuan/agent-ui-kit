@@ -199,3 +199,53 @@
 .auk-data .dw-comment {
   color: var(--dw-muted);
 }
+.auk-action-form {
+  font:
+    13px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    "Segoe UI",
+    "Microsoft YaHei",
+    sans-serif;
+  color: inherit;
+  border-left: 2px solid var(--auk-accent-color, #3571cf);
+  padding: 4px 12px;
+  display: grid;
+  gap: 8px;
+}
+.auk-action-form label {
+  display: grid;
+  gap: 3px;
+}
+.auk-action-form :is(input, select, textarea, button) {
+  box-sizing: border-box;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  border: 1px solid var(--auk-border-color, #dce3ed);
+  border-radius: 5px;
+  padding: 4px 8px;
+  min-width: 0;
+}
+.auk-action-form div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.auk-action-form button[type="submit"] {
+  color: white;
+  background: var(--auk-accent-color, #205dc2);
+  border-color: transparent;
+}
+.auk-action-form button {
+  cursor: pointer;
+}
+.auk-action-form :disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.auk-action-form [role="status"] {
+  margin-right: auto;
+  font-size: 12px;
+}

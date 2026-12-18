@@ -151,6 +151,7 @@
     "run.status": {
       "type": "object",
       "properties": {
+        "pendingToolCallIds": {"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1,"maxLength":512}},
         "status": {
           "enum": [
             "queued",
@@ -375,6 +376,7 @@
     "usage.observed": {
       "type": "object",
       "properties": {
+        "provider": {"type":"string","minLength":1,"maxLength":512},
         "observationId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
         "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
         "scope": {"enum": ["request", "run", "session"]},
@@ -389,6 +391,7 @@
             "cacheRead": {"anyOf": [{"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}, {"type": "null"}]},
             "cacheWrite": {"anyOf": [{"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}, {"type": "null"}]},
             "reasoning": {"anyOf": [{"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}, {"type": "null"}]},
+            "total": {"anyOf": [{"type":"string","pattern":"^(0|[1-9][0-9]*)$"},{"type":"null"}]},
             "contextUsed": {"anyOf": [{"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}, {"type": "null"}]},
             "contextLimit": {"anyOf": [{"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}, {"type": "null"}]}
           }

@@ -2,7 +2,7 @@
 
 [可视化配置器与紧凑中文工作台](designer.md) · 在仓库根目录运行 `npm run demo:designer`，预览 React 或 Vue 3，调整事件、排版、折叠与配色，导出 JSON。
 
-面向产品开发者。当前源码候选组合为 UI Kit `0.21.0-rc.1`、Kernel Node Client `0.7.0-rc.2`、Host SDK `0.3.0-rc.3` 和 Rust worker `0.6.4`。已有项目继续按自己的锁文件运行。本文区分已实现的接口和后续工作。
+面向产品开发者。当前源码候选组合为 UI Kit `0.22.0-rc.1`、Kernel Node Client `0.7.0-rc.2`、Host SDK `0.4.0-rc.1` 和 Rust worker `0.6.4`。已有项目继续按自己的锁文件运行。本文区分已实现的接口和后续工作。
 
 ## 先看效果
 
