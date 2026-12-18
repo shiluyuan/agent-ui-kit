@@ -11,13 +11,19 @@ import {
 } from "vue";
 import {
   AgentUI,
+  TypographyEditor,
+  useTypography,
   SingleAgentBar,
   Message,
   usePagedTimeline,
   vTimelineAnchor,
 } from "@shiluyuan/agent-ui-kit/vue";
 import { Markdown } from "@shiluyuan/agent-ui-kit/vue/markdown";
-import { applyEvents, restoreCheckpoint } from "@shiluyuan/agent-ui-kit/core";
+import {
+  applyEvents,
+  restoreCheckpoint,
+  observeTypographyScroll,
+} from "@shiluyuan/agent-ui-kit/core";
 import "@shiluyuan/agent-ui-kit/styles.css";
 import {
   consumeReply,
@@ -118,6 +124,14 @@ createApp({
         busy.value || resetting.value || draft.composing.value || !state.value,
     );
     const editor = useEditor({ draft, area, locked, echo });
+    const layout = computed(() =>
+      document.documentElement.dataset.template === "floating"
+        ? "floating"
+        : editor.mode.value === "side"
+          ? "sidebar"
+          : "chat",
+    );
+    const reading = useTypography(() => "studio:" + layout.value, layout);
     const lifetime = new AbortController();
     let follow = true;
 
@@ -183,6 +197,14 @@ createApp({
         resetting.value = false;
       }
     }
+    watch(
+      transcript,
+      (box, _, cleanup) => {
+        if (box)
+          cleanup(observeTypographyScroll(box, { following: () => follow }));
+      },
+      { flush: "post" },
+    );
     watch(
       [state, editor.visible, editor.review],
       () => {
@@ -376,6 +398,7 @@ createApp({
           class: "studio",
           theme: "light",
           density: "compact",
+          typography: reading.value.value,
           preset: "compact",
         },
         () => [
@@ -385,6 +408,45 @@ createApp({
               " Agent Studio",
             ]),
             h("span", { class: "engine" }, assistant.value),
+            h(
+              "button",
+              {
+                class: "type-trigger",
+                type: "button",
+                "aria-label": "阅读排版",
+                title: "阅读排版",
+                popovertarget: "type-settings",
+              },
+              "Aa",
+            ),
+            h(
+              "section",
+              {
+                class: "type-popup",
+                id: "type-settings",
+                popover: "auto",
+                "aria-label": "阅读排版",
+              },
+              [
+                h("div", { class: "type-head" }, [
+                  h("strong", {}, "阅读排版"),
+                  h(
+                    "button",
+                    {
+                      type: "button",
+                      "aria-label": "关闭排版",
+                      popovertarget: "type-settings",
+                      popovertargetaction: "hide",
+                    },
+                    "×",
+                  ),
+                ]),
+                h(TypographyEditor, {
+                  key: layout.value,
+                  preference: reading.value,
+                }),
+              ],
+            ),
             h(
               "button",
               {

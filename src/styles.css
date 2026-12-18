@@ -170,7 +170,7 @@
   border-radius: var(--auk-card-radius);
 }
 .auk .auk-message p {
-  margin: var(--auk-space) 0;
+  margin: var(--auk-paragraph-gap, var(--auk-space)) 0;
 }
 .auk .auk-user {
   background: var(--auk-surface);

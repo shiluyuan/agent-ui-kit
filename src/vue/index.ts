@@ -23,6 +23,10 @@ import {
   type TimelineOptions,
   selectTimeline,
 } from "../core/index.js";
+import {
+  typographyVariables,
+  type TypographyInput,
+} from "../core/typography.js";
 import { themeVariables, type ThemeTokens } from "../core/theme.js";
 import type { Appearance } from "../core/appearance.js";
 export type { Appearance } from "../core/appearance.js";
@@ -84,6 +88,7 @@ export const AgentUI: DefineComponent<{
   appearance?: Partial<Appearance>;
   theme?: "light" | "dark" | "auto";
   density?: "compact" | "comfortable";
+  typography?: TypographyInput;
   tokens?: ThemeTokens;
   preset?: PresentationPreset;
   display?: Partial<Display>;
@@ -98,6 +103,7 @@ export const AgentUI: DefineComponent<{
     density: {
       type: String as PropType<"compact" | "comfortable">,
     },
+    typography: [String, Object] as PropType<TypographyInput>,
     tokens: Object as PropType<ThemeTokens>,
     preset: String as PropType<PresentationPreset>,
     display: Object as PropType<Partial<Display>>,
@@ -115,7 +121,13 @@ export const AgentUI: DefineComponent<{
             props.theme ?? (parent.value.nested ? undefined : "auto"),
           "data-density":
             props.density ?? (parent.value.nested ? undefined : "compact"),
-          style: themeVariables(props.tokens),
+          "data-typography":
+            typeof props.typography === "string"
+              ? props.typography
+              : props.typography?.preset,
+          style: props.typography
+            ? typographyVariables(props.typography, props.tokens)
+            : themeVariables(props.tokens),
         },
         slots.default?.(),
       );
@@ -139,3 +151,4 @@ export * from "./decisions.js";
 export { processVisibility } from "../core/presentation.js";
 export * from "./capabilities.js";
 export * from "./single-agent.js";
+export * from "./typography.js";

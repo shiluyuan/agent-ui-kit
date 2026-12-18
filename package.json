@@ -1,6 +1,6 @@
 {
   "name": "@shiluyuan/agent-ui-kit",
-  "version": "0.18.0-rc.1",
+  "version": "0.19.0-rc.1",
   "description": "Event-driven Agent UI with a framework-independent replay core, React components and Vue 3 bindings.",
   "type": "module",
   "sideEffects": [
@@ -33,6 +33,7 @@
       "types": "./dist/adapters/ag-ui.d.ts",
       "import": "./dist/adapters/ag-ui.js"
     },
+    "./typography.css": "./dist/typography.css",
     "./styles.css": "./dist/styles.css",
     "./decisions.css": "./dist/decisions.css",
     "./work-details.css": "./dist/work-details.css",

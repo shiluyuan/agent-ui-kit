@@ -1,0 +1,230 @@
+/* Only hosts that select a reading profile opt in. Plain tokens keep their
+   existing cascade. The editor also ships separately for custom app shells. */
+.auk[data-typography] {
+  font-size: var(--auk-text-body);
+  line-height: var(--auk-leading);
+}
+.auk[data-typography] .auk-message {
+  min-width: 0;
+  font: inherit;
+  padding-block: var(--auk-space);
+}
+.auk[data-typography] .auk-assistant:not([data-variant="bubble"]) {
+  padding-inline: 0;
+  background: transparent;
+}
+.auk[data-typography] .auk-user:not([data-variant="document"]) {
+  padding: calc(var(--auk-space) * 1.5) var(--auk-card-padding);
+  border-radius: var(--auk-card-radius);
+  background: var(--auk-user-bubble, var(--auk-surface));
+}
+.auk[data-typography] .auk-message > header {
+  margin-block: 0 2px;
+  line-height: 1.4;
+  font-size: var(--auk-text-caption);
+  font-weight: 550;
+}
+.auk[data-typography]
+  .auk-message
+  > :is(p, ol, ul, pre, table, blockquote, hr) {
+  margin-block: var(--auk-paragraph-gap);
+}
+.auk[data-typography] .auk-message > header + * {
+  margin-top: 0;
+}
+.auk[data-typography] .auk-message > :last-child {
+  margin-bottom: 0;
+}
+.auk[data-typography] .auk-message :is(h1, h2, h3, h4, h5, h6) {
+  font-size: calc(var(--auk-text-body) * var(--auk-heading-scale));
+  line-height: 1.4;
+  font-weight: 620;
+  margin-block: calc(var(--auk-paragraph-gap) * 1.6) var(--auk-space);
+}
+.auk[data-typography] .auk-message h1 {
+  font-size: calc(var(--auk-text-body) * var(--auk-heading-scale) + 1px);
+}
+.auk[data-typography] .auk-message :is(ol, ul) {
+  padding-inline-start: 1.45em;
+}
+.auk[data-typography] .auk-message :is(li, blockquote) > :is(p, ol, ul) {
+  margin-block: 2px;
+}
+.auk[data-typography] .auk-message blockquote {
+  margin-inline: 0;
+  padding-inline-start: var(--auk-card-padding);
+  border-inline-start: 2px solid var(--auk-border);
+  color: var(--auk-muted);
+}
+.auk[data-typography] .auk-message table {
+  font-size: min(var(--auk-text-body), calc(var(--auk-text-control) + 1px));
+  width: 100%;
+}
+.auk[data-typography] .auk-message :is(td, th) {
+  padding: var(--auk-space) var(--auk-card-padding);
+  font-variant-numeric: tabular-nums;
+}
+.auk[data-typography] .auk-message :is(td, th):not([align]) {
+  text-align: start;
+}
+/* Keep small tables aligned with the text measure. Wider ones retain
+   the base theme's horizontal scroll container. */
+.auk[data-typography] .auk-message table:not(:has(tr > :nth-child(5))) {
+  display: table;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+.auk[data-typography]
+  .auk-message
+  table:has(th:nth-child(3):last-child)
+  th:first-child {
+  width: 44%;
+}
+.auk[data-typography] .auk-message pre {
+  padding: var(--auk-card-padding);
+  border-radius: var(--auk-card-radius);
+  max-width: 100%;
+  overflow: auto;
+  background: var(--auk-surface);
+}
+.auk[data-typography] .auk-message :not(pre) > code {
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: var(--auk-surface);
+}
+.auk[data-typography] :is(.auk-process, .auk-card) {
+  font-size: var(--auk-text-control);
+  line-height: var(--auk-leading);
+}
+.auk[data-typography] .auk-composer textarea {
+  font-size: var(--auk-text-body);
+  line-height: var(--auk-leading);
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .auk[data-typography] .auk-composer textarea {
+    font-size: max(16px, var(--auk-text-body));
+  }
+}
+.auk-type-editor {
+  font: 12px/1.5 var(--auk-font, system-ui, sans-serif);
+  color: var(--auk-fg, inherit);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  --type-border: var(--auk-border, #dce3e8);
+  --type-muted: var(--auk-muted, #596a77);
+  --type-accent: var(--auk-accent, #08776a);
+}
+.auk-type-editor label.auk-type-field,
+.auk-type-editor label.auk-type-preset {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 64px minmax(0, 1fr) 52px;
+  gap: 8px;
+  min-height: 30px;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+.auk-type-editor label.auk-type-preset {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+.auk-type-editor label.auk-type-field span:last-child {
+  text-align: end;
+  color: var(--type-muted);
+  font-variant-numeric: tabular-nums;
+}
+.auk-type-editor label.auk-type-field input[type="range"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 24px;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: 0;
+  accent-color: var(--type-accent);
+  cursor: pointer;
+}
+.auk-type-editor .auk-type-more summary {
+  cursor: pointer;
+  color: var(--type-accent);
+  padding: 4px 0;
+}
+.auk-type-editor .auk-type-preset select,
+.auk-type-editor .auk-type-actions button,
+.auk-type-editor label.auk-type-import {
+  border-radius: 5px;
+  border: 1px solid var(--type-border);
+  font: inherit;
+  color: inherit;
+  background: var(--auk-bg, transparent);
+  cursor: pointer;
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px 8px;
+  box-sizing: border-box;
+}
+.auk-type-editor .auk-type-actions button[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.5;
+}
+.auk-type-editor .auk-type-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.auk-type-editor .auk-type-actions button:first-child {
+  margin-inline-end: auto;
+}
+.auk-type-editor label.auk-type-import {
+  display: inline-flex;
+  position: relative;
+  overflow: hidden;
+  align-items: center;
+  margin: 0;
+}
+.auk-type-editor label.auk-type-import:focus-within {
+  outline: 2px solid var(--type-accent);
+  outline-offset: 1px;
+}
+.auk-type-editor label.auk-type-import input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.auk-type-editor .auk-type-preview {
+  background: var(--auk-surface, #f3f6f8);
+  border-radius: 6px;
+  margin-block: 4px 6px;
+  padding: var(--auk-card-padding);
+  line-height: var(--auk-leading);
+  font-size: var(--auk-text-body);
+  overflow-wrap: anywhere;
+}
+.auk-type-editor .auk-type-preview strong {
+  font-size: calc(var(--auk-text-body) * var(--auk-heading-scale));
+  font-weight: 600;
+}
+.auk-type-editor .auk-type-preview p {
+  font: inherit;
+  color: inherit;
+  margin: var(--auk-paragraph-gap) 0 0;
+}
+.auk-type-editor .auk-type-preview code {
+  font-size: var(--auk-text-code);
+}
+.auk-type-editor > [role="status"]:empty {
+  display: none;
+}
+.auk-type-editor > [role="status"] {
+  color: var(--type-muted);
+}

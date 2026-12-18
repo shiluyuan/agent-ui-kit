@@ -1,5 +1,7 @@
 # 主题与展示 API
 
+[按产品和伙伴设置排版](typography.md) · 单 Agent 模板用顶栏 **Aa** 调整字号、行高和间距。主对话默认 14px / 1.55，侧边栏默认 13px / 1.5。支持 React、Vue 3、JSON 导入导出和本地保存。
+
 接入目标是让产品只在根实例映射一次设计变量，每个页面再选择事件显示方式。外观在实例根下生效，允许同页嵌入两个不同品牌、不同密度的对话视图。下文给出目标 API、参数和默认值。
 
 ```tsx
@@ -31,6 +33,7 @@
 | --- | --- | --- |
 | `fontFamily / fontFamilyMono` | `--auk-font / --auk-mono` | `system-ui, sans-serif` / `ui-monospace, monospace` |
 | `fontSizeBody / fontSizeControl / fontSizeCaption / fontSizeCode` | `--auk-text-body / --auk-text-control / --auk-text-caption / --auk-text-code` | 14px / 13px / 12px / 13px |
+| `paragraphGap` | `--auk-paragraph-gap` | 未选择排版预设时跟随 `--auk-space`，选择预设时独立控制段距 |
 | `lineHeight / headingScale` | `--auk-leading / --auk-heading-scale` | 1.6 / 1.15；标题按比例放大，代码和表格也要服从对应字号 |
 | `textColor / mutedColor` | `--auk-fg / --auk-muted` | #20242b / #565f6b |
 | `backgroundColor / surfaceColor` | `--auk-bg / --auk-surface` | #ffffff / #f4f5f7 |

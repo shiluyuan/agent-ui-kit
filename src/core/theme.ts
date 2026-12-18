@@ -23,6 +23,7 @@ const tokenMap = {
   cardRadius: "card-radius",
   spaceUnit: "space",
   rowGap: "row-gap",
+  paragraphGap: "paragraph-gap",
   cardPadding: "card-padding",
   controlHeight: "control-height",
   contentMaxWidth: "content-max-width",

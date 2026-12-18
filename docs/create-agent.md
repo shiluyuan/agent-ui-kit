@@ -1,5 +1,7 @@
 # 创建独立 Agent 产品
 
+[按产品和伙伴设置排版](typography.md) · 单 Agent 模板用顶栏 **Aa** 调整字号、行高和间距。主对话默认 14px / 1.55，侧边栏默认 13px / 1.5。支持 React、Vue 3、JSON 导入导出和本地保存。
+
 [单 Agent 持久化接入](single-agent.md) · 给主对话、侧栏、浮窗和编辑助手增加 `--durable` 即可启用会话恢复、记忆和分支。以下单会话说明默认使用轻量模式。
 
 `create-agent` 随 UI Kit 归档提供。选择 `--template` 决定产品形态，选择 `--framework react` 或 `--framework vue` 决定界面框架。六种模板都支持这两种框架，默认生成 React 主对话。新项目只安装所选框架，生成后可移出原仓库独立开发。
@@ -58,7 +60,7 @@ set -e
 PACKS="$(mktemp -d)"
 npm pack --ignore-scripts --pack-destination "$PACKS" . ../agent-kernel/bindings/host ../agent-kernel/bindings/node
 (cd "$PACKS" && sha256sum *.tgz > SHA256SUMS)
-KIT="$PACKS/shiluyuan-agent-ui-kit-0.18.0-rc.1.tgz"
+KIT="$PACKS/shiluyuan-agent-ui-kit-0.19.0-rc.1.tgz"
 HOST="$PACKS/shiluyuan-agent-host-0.3.0-rc.1.tgz"
 CLIENT="$PACKS/shiluyuan-agent-kernel-client-0.7.0-rc.1.tgz"
 node cli/create-agent.mjs ../agent-workspace --template workspace --framework react \
@@ -122,7 +124,7 @@ node cli/create-agent.mjs ../agent-team --template multi-agent --framework vue \
 
 | 组件 | 已验证的组合 |
 | --- | --- |
-| UI Kit 与 CLI | `0.18.0-rc.1` |
+| UI Kit 与 CLI | `0.19.0-rc.1` |
 | 工作台及并行讨论的 Host SDK | `0.3.0-rc.1` |
 | 工作台及并行讨论单独安装的 Node 客户端 | `0.7.0-rc.1` |
 | Linux worker | `0.6.4` |

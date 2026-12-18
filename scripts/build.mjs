@@ -94,4 +94,6 @@ const styles = await Promise.all(
 await writeFile("dist/decisions.css",await readFile("src/decisions.css","utf8"));
 const workDetails = await readFile("src/work-details.css", "utf8");
 await writeFile("dist/work-details.css", workDetails);
-await writeFile("dist/styles.css", [...styles, workDetails].join("\n"));
+const typography = await readFile("src/typography.css", "utf8");
+await writeFile("dist/typography.css", typography);
+await writeFile("dist/styles.css", [...styles, workDetails, typography].join("\n"));

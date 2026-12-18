@@ -2,12 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AgentUI,
+  TypographyEditor,
+  useTypography,
   SingleAgentBar,
   Conversation,
   useComposerDraft,
   zhCN,
 } from "@shiluyuan/agent-ui-kit/react";
-import { applyEvents, restoreCheckpoint } from "@shiluyuan/agent-ui-kit/core";
+import {
+  applyEvents,
+  restoreCheckpoint,
+  observeTypographyScroll,
+} from "@shiluyuan/agent-ui-kit/core";
 import "@shiluyuan/agent-ui-kit/styles.css";
 import {
   Attachment,
@@ -32,6 +38,13 @@ function App() {
   const [engine, setEngine] = useState("");
   const draft = useComposerDraft();
   const work = useWorkspace();
+  const layout =
+    document.documentElement.dataset.template === "floating"
+      ? "floating"
+      : work.mode === "side"
+        ? "sidebar"
+        : "chat";
+  const reading = useTypography("studio:" + layout, layout);
   const selection = work.rewrite?.selection;
   const input = selection
     ? buildPrompt(selection, draft.value)
@@ -98,6 +111,11 @@ function App() {
       setResetting(false);
     }
   }
+  useEffect(() => {
+    const box = transcript.current;
+    if (box && work.visible)
+      return observeTypographyScroll(box, { following: () => follow.current });
+  }, [work.visible, work.mode, work.preview]);
   useEffect(() => {
     const box = transcript.current;
     if (box && follow.current && work.visible) box.scrollTop = box.scrollHeight;
@@ -185,6 +203,7 @@ function App() {
       className="studio"
       theme="light"
       density="compact"
+      typography={reading.value}
       preset="compact"
       labels={{ ...zhCN, assistant: echo ? "本地回显" : engine }}
     >
@@ -193,6 +212,34 @@ function App() {
           <i aria-hidden="true">✳</i> Agent Studio
         </span>
         <span className="engine">{echo ? "本地回显" : engine || "连接中"}</span>
+        <button
+          type="button"
+          className="type-trigger"
+          aria-label="阅读排版"
+          title="阅读排版"
+          popoverTarget="type-settings"
+        >
+          Aa
+        </button>
+        <section
+          id="type-settings"
+          className="type-popup"
+          popover="auto"
+          aria-label="阅读排版"
+        >
+          <div className="type-head">
+            <strong>阅读排版</strong>
+            <button
+              type="button"
+              aria-label="关闭排版"
+              popoverTarget="type-settings"
+              popoverTargetAction="hide"
+            >
+              ×
+            </button>
+          </div>
+          <TypographyEditor key={layout} preference={reading} />
+        </section>
         <button
           className="reset"
           onClick={clear}

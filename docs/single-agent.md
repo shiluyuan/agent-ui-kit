@@ -1,5 +1,7 @@
 # 持久化单 Agent
 
+[按产品和伙伴设置排版](typography.md) · 单 Agent 模板用顶栏 **Aa** 调整字号、行高和间距。主对话默认 14px / 1.55，侧边栏默认 13px / 1.5。支持 React、Vue 3、JSON 导入导出和本地保存。
+
 要在工作台、编辑器或独立聊天里保留上下文，可以给 `chat`、`sidebar`、`floating`、`copilot` 加 `--durable`。四种形态均支持 React 和 Vue。默认模板仍使用内存，方便一次性演示。
 
 ## 快速启动
@@ -25,7 +27,7 @@ npm run check:agent
 npm start
 ```
 
-组合为 UI Kit 0.18.0-rc.1、Host SDK 0.3.0-rc.1、Node 客户端 0.7.0-rc.1 和 worker 0.6.4。生成器只复制选用的框架。把新目录的锁文件和校验过的 vendor 一起保存到私有仓库。不要提交 .agent-data、模型密钥和私有配置。
+组合为 UI Kit 0.19.0-rc.1、Host SDK 0.3.0-rc.1、Node 客户端 0.7.0-rc.1 和 worker 0.6.4。生成器只复制选用的框架。把新目录的锁文件和校验过的 vendor 一起保存到私有仓库。不要提交 .agent-data、模型密钥和私有配置。
 
 ## 检查操作
 

@@ -6,6 +6,10 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from "react";
+import {
+  typographyVariables,
+  type TypographyInput,
+} from "../core/typography.js";
 import { themeVariables, type ThemeTokens } from "../core/theme.js";
 export type { ThemeTokens } from "../core/theme.js";
 import {
@@ -138,6 +142,7 @@ export function AgentUI({
   theme,
   appearance,
   density,
+  typography,
   tokens,
   preset,
   display,
@@ -151,12 +156,15 @@ export function AgentUI({
     appearance?: Partial<Appearance>;
     theme?: "light" | "dark" | "auto";
     density?: "compact" | "comfortable";
+    typography?: TypographyInput;
     tokens?: ThemeTokens;
     labels?: Partial<Labels>;
     children?: ReactNode;
   }) {
   const parent = useSettings();
-  const variables = themeVariables(tokens);
+  const variables = typography
+    ? typographyVariables(typography, tokens)
+    : themeVariables(tokens);
   return (
     <Settings.Provider
       value={{
@@ -171,6 +179,13 @@ export function AgentUI({
         className={"auk " + className}
         data-root={parent.nested ? undefined : ""}
         data-theme={theme ?? (parent.nested ? undefined : "auto")}
+        data-typography={
+          typography
+            ? typeof typography === "string"
+              ? typography
+              : typography.preset
+            : undefined
+        }
         data-density={density ?? (parent.nested ? undefined : "compact")}
         style={{ ...style, ...variables } as CSSProperties}
       >

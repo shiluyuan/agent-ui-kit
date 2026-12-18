@@ -1,5 +1,7 @@
 # Agent UI Kit
 
+[按产品和伙伴设置排版](docs/typography.md) · 单 Agent 模板用顶栏 **Aa** 调整字号、行高和间距。主对话默认 14px / 1.55，侧边栏默认 13px / 1.5。支持 React、Vue 3、JSON 导入导出和本地保存。
+
 [单 Agent 持久化接入](docs/single-agent.md) · 给主对话、侧栏、浮窗和编辑助手增加 `--durable` 即可启用会话恢复、记忆和分支。以下单会话说明默认使用轻量模式。
 
 **[用 React 或 Vue 3 创建独立项目](docs/create-agent.md)**。选择主对话、侧栏、浮窗、Copilot 改写、多会话工作台或多 Agent 并行讨论。生成器随 UI Kit 提供，无需安装 Ark。用 `npm run dev:inspect` 打开[本地事件调试器](docs/devtools.md)。
@@ -22,8 +24,8 @@
 
 | 来源 | UI Kit | 取得方式与适用范围 |
 | --- | --- | --- |
-| 当前源码 | `0.18.0-rc.1` | 从签出的提交打包，支持[四档过程](docs/presentation.md)、[多字段问答和逐项审阅](docs/decisions.md)及六种项目模板 |
-| [Ark](https://github.com/shiluyuan/ark-ai) | `0.18.0-rc.1` | 复现 Ark 时在 Ark 根目录执行 `npm ci`，使用它的 `vendor/agent` 和锁文件。内容由该提交的归档决定 |
+| 当前源码 | `0.19.0-rc.1` | 从签出的提交打包，支持[四档过程](docs/presentation.md)、[多字段问答和逐项审阅](docs/decisions.md)及六种项目模板 |
+| [Ark](https://github.com/shiluyuan/ark-ai) | `0.19.0-rc.1` | 复现 Ark 时在 Ark 根目录执行 `npm ci`，使用它的 `vendor/agent` 和锁文件。内容由该提交的归档决定 |
 | [私有 GitHub Release v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2) | `0.13.2` | [下载与校验](docs/first-run.md#准备安装包)，可运行原版单页示例。[版本说明和回退](docs/releases/v0.13.2.md) |
 
 同一版本号下，示例、文档和实现可能随源码提交变化。需要完整复现时，同时记录提交、归档校验值与应用锁文件。不要用旧 Release 覆盖 Ark 锁定的归档。Kernel Linux worker 的版本和 Node 客户端版本各自核对，见[版本与启动方式](docs/starter.md)。

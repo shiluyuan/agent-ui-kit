@@ -27,3 +27,4 @@ export * from "./work-timeline.js";
 export * from "./decisions.js";
 export * from "./capabilities.js";
 export * from "./single-agent.js";
+export * from "./typography.js";

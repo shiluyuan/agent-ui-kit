@@ -399,6 +399,7 @@ export function useEditor({ area, draft, locked, echo }) {
     );
   }
   return {
+    mode,
     target,
     review,
     request,
