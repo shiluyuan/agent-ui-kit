@@ -1,3 +1,4 @@
+export * from "./ag-ui-recovery.js";
 import {
   applyAgUiPatch,
   createAgUiState,
@@ -212,7 +213,9 @@ export function createAgUiAdapter(options: AgUiOptions = {}) {
     if (t === "ACTIVITY_SNAPSHOT" || t === "ACTIVITY_DELTA") {
       const id = key(e.messageId),
         prev = activities.get(id);
-      if (t === "ACTIVITY_DELTA" && (!prev || !Array.isArray(e.patch)))
+      if (t === "ACTIVITY_SNAPSHOT" && prev && e.replace === false) return [];
+      if (t === "ACTIVITY_DELTA" && !prev) return [];
+      if (t === "ACTIVITY_DELTA" && !Array.isArray(e.patch))
         throw new Error("Missing activity snapshot or patch");
       const value =
           t === "ACTIVITY_SNAPSHOT"
@@ -419,4 +422,75 @@ export function createAgUiAdapter(options: AgUiOptions = {}) {
     }
     return [...output, ...explicit(e)];
   };
+}
+
+/** Fold SDK-validated streams before committing terminal rows to an immutable
+ * event log. A late error supersedes success. An upstream text id can reopen. */
+export function projectAgUiRun(
+  events: readonly Frame[],
+  { requestRunId, ...options }: AgUiOptions & { requestRunId: string },
+): DraftEvent[] {
+  const frames = events.filter(
+    (event, i) =>
+      !(event.type === "RUN_FINISHED" && events[i + 1]?.type === "RUN_ERROR"),
+  );
+  if (frames[0]?.type === "RUN_ERROR")
+    frames.unshift({
+      type: "RUN_STARTED",
+      runId: frames[0].runId ?? requestRunId,
+    });
+  const accept = createAgUiAdapter(options);
+  const drafts: DraftEvent[] = [];
+  let start = 0;
+  for (const frame of frames) {
+    if (frame.type === "RUN_STARTED") start = drafts.length;
+    drafts.push(...accept(frame));
+    if (frame.type === "MESSAGES_SNAPSHOT" && Array.isArray(frame.messages)) {
+      // Only replace previously displayed text. Never surface unrelated history.
+      const incoming = new Map(frame.messages.map((m) => [m.id, m]));
+      const seen = new Set<string>();
+      for (let i = drafts.length - 1; i >= start; i--) {
+        const row = drafts[i];
+        if (row.type !== "message.delta" && row.type !== "message.completed")
+          continue;
+        const id = row.data.messageId,
+          m = incoming.get(id);
+        if (
+          !seen.has(id) &&
+          m?.role === row.data.role &&
+          typeof m.content === "string"
+        ) {
+          drafts[i] = validatedDraft(row.runId!, "message.completed", {
+            ...row.data,
+            text: m.content,
+          });
+          seen.add(id);
+        } else drafts.splice(i, 1);
+      }
+    }
+  }
+  const previous = new Map<string, number>(),
+    drop = new Set<number>();
+  for (const [index, draft] of drafts.entries()) {
+    if (draft.type !== "message.completed" && draft.type !== "message.delta")
+      continue;
+    const id = JSON.stringify([draft.runId, draft.data.messageId]);
+    const old = previous.get(id);
+    if (old !== undefined) {
+      const first = drafts[old];
+      if (
+        first.type !== "message.completed" ||
+        first.data.role !== draft.data.role
+      )
+        throw Error("Inconsistent reopened message");
+      drop.add(old);
+      if (draft.type === "message.completed")
+        drafts[index] = validatedDraft(draft.runId!, "message.completed", {
+          ...draft.data,
+          text: first.data.text + draft.data.text,
+        });
+    }
+    if (draft.type === "message.completed") previous.set(id, index);
+  }
+  return drafts.filter((_, index) => !drop.has(index));
 }

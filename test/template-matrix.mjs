@@ -36,6 +36,9 @@ function install(app, framework, template) {
       template,
       "--framework",
       framework,
+      ...(process.env.AGENT_DESIGN
+        ? ["--design", resolve(process.env.AGENT_DESIGN)]
+        : []),
       "--kit",
       kit,
       "--kernel",
@@ -55,6 +58,11 @@ function install(app, framework, template) {
     ],
     { cwd: app },
   );
+  if (process.env.AGENT_DESIGN)
+    assert.deepEqual(
+      read(join(app, "examples/agent-design.json")),
+      read(process.env.AGENT_DESIGN),
+    );
   const lock = read(join(app, "package-lock.json")).packages;
   for (const [name, present] of Object.entries({
     react: framework === "react",

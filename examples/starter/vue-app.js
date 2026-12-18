@@ -1,3 +1,4 @@
+import { design } from "../design.js";
 import {
   computed,
   createApp,
@@ -15,6 +16,7 @@ import {
   useTypography,
   SingleAgentBar,
   Message,
+  ProcessTimeline,
   usePagedTimeline,
   vTimelineAnchor,
 } from "@shiluyuan/agent-ui-kit/vue";
@@ -47,7 +49,17 @@ const History = {
         h("div", { class: "auk-conversation" }, [
           timeline.value.hasEarlier &&
             h("button", { onClick: showEarlier }, "加载更早消息"),
-          ...timeline.value.rows.map(({ key, entry }) => {
+          ...timeline.value.rows.map(({ key, entry, entries, runId }) => {
+            if (design && entries)
+              return h(ProcessTimeline, {
+                key,
+                process: {
+                  ...design.process,
+                  state: props.state,
+                  runId,
+                  entries,
+                },
+              });
             if (entry?.kind !== "message") return null;
             const assistant = entry.role === "assistant";
             return h(
@@ -131,7 +143,10 @@ createApp({
           ? "sidebar"
           : "chat",
     );
-    const reading = useTypography(() => "studio:" + layout.value, layout);
+    const reading = useTypography(
+      () => "studio:" + layout.value,
+      () => design?.ui.typography ?? layout.value,
+    );
     const lifetime = new AbortController();
     let follow = true;
 
@@ -398,8 +413,9 @@ createApp({
           class: "studio",
           theme: "light",
           density: "compact",
-          typography: reading.value.value,
           preset: "compact",
+          ...design?.ui,
+          typography: reading.value.value,
         },
         () => [
           h("header", { class: "bar" }, [

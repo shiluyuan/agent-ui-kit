@@ -12,7 +12,7 @@
 
 | 来源 | UI Kit | 浏览器入口 | Kernel |
 | --- | --- | --- | --- |
-| 当前源码或由此打出的归档 | 0.20.0-rc.2 | 主对话和文档侧栏，可在同一页切换 | 0.6.4 Linux worker，使用 `KERNEL_DIR/bindings/node` 下的客户端 |
+| 当前源码或由此打出的归档 | 0.21.0-rc.1 | 主对话和文档侧栏，可在同一页切换 | 0.6.4 Linux worker，使用 `KERNEL_DIR/bindings/node` 下的客户端 |
 | GitHub Release | 0.13.2 | 原版单页对话 | 0.6.4 Linux 包，随包客户端 0.6.4 |
 
 这里的 worker 是 Rust 可执行文件。starter 从 `KERNEL_DIR` 动态导入 Node 客户端，随 Linux 发行包运行时不需要再安装客户端 tgz。若指向 Kernel 源码，读到的是该提交的 `bindings/node`。Ark 仍锁定客户端 `0.7.0-rc.1`，当前 Kernel 源码是 `0.7.0-rc.2`。还原 Ark 产品应在 Ark 仓库运行 `npm ci`，其锁文件、部署的 worker 与 starter 的解压目录分别管理。

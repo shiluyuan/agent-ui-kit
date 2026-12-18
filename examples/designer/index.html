@@ -33,6 +33,7 @@
         <div class="toolbar">
           <select id="scene" aria-label="回放场景">
             <option value="knowledge">知识检索</option>
+            <option value="components">专业组件</option>
             <option value="sql">数据查询</option>
             <option value="error">工具失败</option>
             <option value="simple">仅思考</option>
@@ -62,6 +63,7 @@
         <div class="scroll">
           <section id="sample" aria-label="回答预览">
             <div id="render"></div>
+            <div id="demo" hidden></div>
             <p id="empty" hidden>当前事件集没有可见条目</p>
           </section>
         </div>
@@ -89,6 +91,7 @@
           <button data-page="type" aria-pressed="true">排版</button
           ><button data-page="behavior">交互</button
           ><button data-page="events">事件 <span id="count"></span></button
+          ><button data-page="components">组件</button
           ><button data-page="colors">配色</button>
         </nav>
         <section class="options" id="type"></section>
@@ -125,6 +128,7 @@
           <div id="names"></div>
           <p id="hits"></p>
         </section>
+        <section class="options" id="components" hidden></section>
         <section class="options" id="colors" hidden></section>
       </aside>
     </main>

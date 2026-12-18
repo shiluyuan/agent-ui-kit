@@ -154,6 +154,8 @@ test("checks host and client pins, release checksums and isolates workspace asse
     "dist/react/index.js": "fixture",
     "dist/styles.css": "fixture",
     "examples/studio.mjs": "fixture",
+    "examples/design.js": "fixture",
+    "examples/agent-design.json": "null",
     "examples/observe.js": "fixture",
     "examples/devtools/index.js": "fixture",
     "examples/devtools/trace.js": "fixture",
@@ -398,6 +400,8 @@ test("scaffolds all twelve template and framework pairs from one packaged UI Kit
           );
         const paths = [
           "devtools/index.js",
+          "agent-design.json",
+          "design.js",
           "devtools/trace.js",
           "devtools/style.css",
           "observe.js",

@@ -1,3 +1,4 @@
+import { design } from "../design.js";
 import {
   computed,
   createApp,
@@ -76,6 +77,7 @@ createApp({
           theme: "light",
           density: "compact",
           preset: "standard",
+          ...design?.ui,
         },
         () => teamView(h, Thread, team.value),
       );

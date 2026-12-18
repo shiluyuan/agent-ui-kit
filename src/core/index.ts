@@ -33,3 +33,5 @@ export * from "./product-profile.js";
 export {processDuration,type ProcessProps,type ProcessOptions,type ProcessTiming,type ProcessTool} from "./process-view.js";
 export {selectCoreSql,type EvidenceProps,type SqlEvidence} from "./evidence.js";
 export * from "./agent-design.js";
+export * from "./design-layers.js";
+export * from "../workspace/index.js";

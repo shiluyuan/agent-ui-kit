@@ -1,3 +1,4 @@
+import { design } from "../design.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -126,6 +127,7 @@ function Workspace() {
       theme="light"
       density="compact"
       preset={preset}
+      {...design?.ui}
     >
       <aside className="rail">
         <div className="brand">
@@ -210,6 +212,7 @@ function Workspace() {
             )}
             {current && (
               <Conversation
+                process={design?.process}
                 state={state}
                 connection={connection}
                 pageSize={60}

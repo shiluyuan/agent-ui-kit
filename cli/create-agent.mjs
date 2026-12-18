@@ -1,7 +1,12 @@
 #!/usr/bin/env node
+import {
+  exportAgentDesign,
+  importAgentDesign,
+} from "../dist/core/agent-design.js";
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
+  readFileSync,
   mkdirSync,
   mkdtempSync,
   rmSync,
@@ -31,6 +36,7 @@ const frameworks = ["react", "vue"];
 const usage = `Usage: create-agent NEW_DIRECTORY [options]
   --template      ${templates.join("|")} (default: chat)
   --framework     ${frameworks.join("|")} (default: react)
+  --design FILE   Apply exported agent-design.json to the generated app
   --kit PATH      UI Kit .tgz (default: pack the installed kit)
   --kernel PATH   Linux worker .tar.gz with a .sha256 file or SHA256SUMS
                   Otherwise set KERNEL_DIR before starting the project.
@@ -63,6 +69,8 @@ function templateFiles(template, framework) {
   const paths = [
     ...files.map((file) => "examples/" + folder + "/" + file),
     "examples/studio.mjs",
+    "examples/design.js",
+    "examples/agent-design.json",
     "examples/observe.js",
     "examples/devtools/index.js",
     "examples/devtools/trace.js",
@@ -116,6 +124,7 @@ function generate(dest, args, temp) {
     mkdirSync(join(dest, dirname(path)), { recursive: true });
     save(path, readMember(kit.path, "package/" + path));
   }
+  if (args.design) save("examples/agent-design.json", args.design);
   copyFileSync(join(import.meta.dirname, "start.mjs"), join(dest, "start.mjs"));
   const dependencies = {};
   for (const archive of Object.values(archives)) {
@@ -201,6 +210,7 @@ function main() {
       durable: { type: "boolean" },
       template: { type: "string", default: "chat" },
       framework: { type: "string", default: "react" },
+      design: { type: "string" },
       kit: { type: "string" },
       kernel: { type: "string" },
       host: { type: "string" },
@@ -231,6 +241,12 @@ function main() {
     throw Error(
       "Use --host and --client together with --template workspace or multi-agent, or with --durable.",
     );
+  if (args.design) {
+    const raw = readFileSync(args.design, "utf8");
+    if (Buffer.byteLength(raw) > 32768)
+      throw RangeError("Design exceeds 32 KiB");
+    args.design = exportAgentDesign(importAgentDesign(raw));
+  }
   const dest = resolve(positionals[0]);
   const temp = mkdtempSync(join(tmpdir(), "create-agent-"));
   try {

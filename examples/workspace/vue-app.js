@@ -1,3 +1,4 @@
+import { design } from "../design.js";
 import {
   computed,
   createApp,
@@ -425,6 +426,7 @@ createApp({
           theme: "light",
           density: "compact",
           preset: preset.value,
+          ...design?.ui,
         },
         () => [rail(), desk()],
       );

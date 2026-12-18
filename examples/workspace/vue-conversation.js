@@ -1,3 +1,5 @@
+import { ProcessTimeline } from "@shiluyuan/agent-ui-kit/vue";
+import { design } from "../design.js";
 import { defineComponent, h, ref, watch, withDirectives } from "vue";
 import {
   ActivityCard,
@@ -104,10 +106,20 @@ export const Conversation = defineComponent({
           ...rows.map((row) =>
             row.kind === "entry"
               ? render(row.entry)
-              : h("details", { key: row.key, class: "auk-process" }, [
-                  h("summary", "处理步骤 (" + row.entries.length + ")"),
-                  ...row.entries.map(render),
-                ]),
+              : design
+                ? h(ProcessTimeline, {
+                    key: row.key,
+                    process: {
+                      ...design.process,
+                      state,
+                      runId: row.runId,
+                      entries: row.entries,
+                    },
+                  })
+                : h("details", { key: row.key, class: "auk-process" }, [
+                    h("summary", "处理步骤 (" + row.entries.length + ")"),
+                    ...row.entries.map(render),
+                  ]),
           ),
           ...failures.map((run) =>
             h(

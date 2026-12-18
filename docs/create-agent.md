@@ -1,5 +1,7 @@
 # 创建独立 Agent 产品
 
+[组件、配置继承与 --design 生成项目](studio.md) · [AG-UI 一致性与重连](ag-ui-recovery.md)
+
 [按产品和伙伴设置排版](typography.md) · 单 Agent 模板用顶栏 **Aa** 调整字号、行高和间距。主对话默认 14px / 1.55，侧边栏默认 13px / 1.5。支持 React、Vue 3、JSON 导入导出和本地保存。
 
 [单 Agent 持久化接入](single-agent.md) · 给主对话、侧栏、浮窗和编辑助手增加 `--durable` 即可启用会话恢复、记忆和分支。以下单会话说明默认使用轻量模式。
@@ -60,8 +62,8 @@ set -e
 PACKS="$(mktemp -d)"
 npm pack --ignore-scripts --pack-destination "$PACKS" . ../agent-kernel/bindings/host ../agent-kernel/bindings/node
 (cd "$PACKS" && sha256sum *.tgz > SHA256SUMS)
-KIT="$PACKS/shiluyuan-agent-ui-kit-0.20.0-rc.2.tgz"
-HOST="$PACKS/shiluyuan-agent-host-0.3.0-rc.2.tgz"
+KIT="$PACKS/shiluyuan-agent-ui-kit-0.21.0-rc.1.tgz"
+HOST="$PACKS/shiluyuan-agent-host-0.3.0-rc.3.tgz"
 CLIENT="$PACKS/shiluyuan-agent-kernel-client-0.7.0-rc.2.tgz"
 node cli/create-agent.mjs ../agent-workspace --template workspace --framework react \
   --kit "$KIT" --host "$HOST" --client "$CLIENT" \
@@ -124,8 +126,8 @@ node cli/create-agent.mjs ../agent-team --template multi-agent --framework vue \
 
 | 组件 | 已验证的组合 |
 | --- | --- |
-| UI Kit 与 CLI | `0.20.0-rc.2` |
-| 工作台及并行讨论的 Host SDK | `0.3.0-rc.2` |
+| UI Kit 与 CLI | `0.21.0-rc.1` |
+| 工作台及并行讨论的 Host SDK | `0.3.0-rc.3` |
 | 工作台及并行讨论单独安装的 Node 客户端 | `0.7.0-rc.2` |
 | Linux worker | `0.6.4` |
 | 前四种模板从 Kernel 目录加载的客户端 | `0.6.4`、`0.7.0-rc.1` 或 `0.7.0-rc.2` |

@@ -1,3 +1,4 @@
+import { design } from "../design.js";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -44,7 +45,10 @@ function App() {
       : work.mode === "side"
         ? "sidebar"
         : "chat";
-  const reading = useTypography("studio:" + layout, layout);
+  const reading = useTypography(
+    "studio:" + layout,
+    design?.ui.typography ?? layout,
+  );
   const selection = work.rewrite?.selection;
   const input = selection
     ? buildPrompt(selection, draft.value)
@@ -203,8 +207,9 @@ function App() {
       className="studio"
       theme="light"
       density="compact"
-      typography={reading.value}
       preset="compact"
+      {...design?.ui}
+      typography={reading.value}
       labels={{ ...zhCN, assistant: echo ? "本地回显" : engine }}
     >
       <header className="bar">
@@ -295,7 +300,11 @@ function App() {
           ) : (
             state && (
               <div className="history">
-                <Conversation state={state} pageSize={60} />
+                <Conversation
+                  process={design?.process}
+                  state={state}
+                  pageSize={60}
+                />
               </div>
             )
           )}

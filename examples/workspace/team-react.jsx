@@ -1,3 +1,4 @@
+import { design } from "../design.js";
 import {
   createElement,
   useEffect,
@@ -81,8 +82,9 @@ function Thread({ sessionId, name, report }) {
           box.scrollHeight - box.scrollTop - box.clientHeight < 56;
       }}
     >
-      <AgentUI labels={{ assistant: name }}>
+      <AgentUI {...design?.ui} labels={{ assistant: name }}>
         <Conversation
+          process={design?.process}
           state={state}
           connection={connection}
           pageSize={60}
@@ -108,6 +110,7 @@ function Team() {
   }, [team]);
   return (
     <AgentUI
+      {...design?.ui}
       className="studio-team"
       theme="light"
       density="compact"

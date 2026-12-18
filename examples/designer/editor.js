@@ -5,6 +5,7 @@ import {
   importAgentDesign,
   uiEventProfiles,
 } from "@shiluyuan/agent-ui-kit/core";
+import { controls as componentControls, sample } from "./components.js";
 import { scene, steps } from "./scenes.js";
 import { mount } from "./preview.jsx";
 import { icons } from "./icons.js";
@@ -65,7 +66,7 @@ if (!clean)
     status("未能读取本机配置", true);
   }
 if (params.get("framework") === "vue") $("framework").value = "vue";
-if (["sql", "error", "simple"].includes(params.get("scene")))
+if (["sql", "error", "simple", "components"].includes(params.get("scene")))
   $("scene").value = params.get("scene");
 width(current === "sidebar");
 let preview = mount($("render"), $("framework").value);
@@ -75,7 +76,24 @@ function dialog(kind, text) {
   $("value").textContent = text;
   $("modal").showModal();
 }
+let disposeSample;
 function draw() {
+  disposeSample?.();
+  disposeSample = undefined;
+  const demo = $("scene").value === "components";
+  document.querySelector(".mode").hidden = demo;
+  for (const key of ["play", "prev", "stage", "next"]) $(key).hidden = demo;
+  $("demo").hidden = !demo;
+  $("render").hidden = demo;
+  if (demo) {
+    $("empty").hidden = true;
+    disposeSample = sample($("demo"), design);
+    $("hits").textContent =
+      "本地示例 · 仅支持 SELECT * FROM demo LIMIT n · 评论不保存";
+    $("current").textContent =
+      "示例仅支持 SELECT * FROM demo LIMIT n · 评论仅在本次预览有效";
+    return;
+  }
   const model = scene(design, stage, $("scene").value, review, dialog);
   preview.draw(model, revision);
   $("sample").style.setProperty("--paper", design.colors.backgroundColor);
@@ -301,6 +319,7 @@ function light(hex) {
     .reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
 }
 function sync() {
+  componentControls($("components"), design, change);
   $("preset").value = current;
   $("count").textContent = design.events.length;
   for (const apply of controls) apply();
@@ -327,6 +346,18 @@ function sync() {
 }
 for (const tab of all("[data-page]"))
   tab.onclick = () => {
+    if (
+      tab.dataset.page !== "components" &&
+      $("scene").value === "components" &&
+      ["events", "behavior"].includes(tab.dataset.page)
+    ) {
+      $("scene").value = "knowledge";
+      seek(7, true);
+    }
+    if (tab.dataset.page === "components") {
+      $("scene").value = "components";
+      seek(7);
+    }
     for (const t of all("[data-page]"))
       t.setAttribute("aria-pressed", String(t === tab));
     for (const page of all(".options"))
@@ -347,6 +378,8 @@ function playing(on) {
     }, 1300);
 }
 function seek(n, opened = false) {
+  if ($("scene").value === "components" && n !== 7)
+    $("scene").value = "knowledge";
   if (stage === 7 || n === 0 || review !== opened) revision++;
   stage = n;
   review = opened;
@@ -363,7 +396,7 @@ $("play").onclick = () => {
     playing(false);
     return;
   }
-  if (stage === 7) seek(0);
+  if (stage === 7 || $("scene").value === "components") seek(0);
   playing(true);
 };
 $("scene").onchange = () => {

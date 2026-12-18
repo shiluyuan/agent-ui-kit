@@ -40,7 +40,18 @@ const colors = [
   "dangerColor",
 ] as const;
 export type DesignColors = Record<(typeof colors)[number], string>;
+export const workspaceComponents = [
+  "chart",
+  "table",
+  "sql",
+  "references",
+  "filters",
+  "files",
+  "review",
+] as const;
+export type WorkspaceComponent = (typeof workspaceComponents)[number];
 export interface AgentDesign {
+  components?: readonly WorkspaceComponent[];
   version: 1;
   events: readonly EventType[];
   layout: "workbench" | "chat";
@@ -50,7 +61,7 @@ export interface AgentDesign {
   colors: DesignColors;
 }
 export type DesignOverrides = Partial<
-  Pick<AgentDesign, "events" | "layout" | "variant">
+  Pick<AgentDesign, "components" | "events" | "layout" | "variant">
 > & {
   metrics?: Partial<DesignMetrics>;
   behavior?: Partial<DesignSwitches>;
@@ -153,6 +164,11 @@ function applyLayer(d: AgentDesign, source: unknown, full: boolean) {
     source,
     full
       ? [
+          ...(source &&
+          typeof source === "object" &&
+          Object.hasOwn(source, "components")
+            ? ["components"]
+            : []),
           "version",
           "events",
           "layout",
@@ -161,11 +177,29 @@ function applyLayer(d: AgentDesign, source: unknown, full: boolean) {
           "colors",
           "behavior",
         ]
-      : ["events", "layout", "variant", "metrics", "colors", "behavior"],
+      : [
+          "components",
+          "events",
+          "layout",
+          "variant",
+          "metrics",
+          "colors",
+          "behavior",
+        ],
     full,
   );
   if (full && layer.version !== 1)
     throw TypeError("Unsupported design version");
+  if ("components" in layer) {
+    const list = layer.components;
+    if (
+      !Array.isArray(list) ||
+      new Set(list).size !== list.length ||
+      list.some((k) => !workspaceComponents.includes(k))
+    )
+      throw TypeError("Invalid components");
+    d.components = [...list];
+  }
   if ("layout" in layer) {
     if (layer.layout !== "workbench" && layer.layout !== "chat")
       throw TypeError("Invalid layout");
@@ -245,7 +279,7 @@ export function exportAgentDesign(design: AgentDesign) {
 }
 /** Separate data, actions and disclosure state from the portable settings. */
 export function resolveAgentDesign(input: AgentDesign) {
-  const { layout, variant, events, metrics, behavior, colors } =
+  const { layout, variant, events, metrics, behavior, colors, components } =
     createAgentDesign(input);
   const {
     showPreviews,
@@ -290,6 +324,7 @@ export function resolveAgentDesign(input: AgentDesign) {
   });
   return {
     ...profile,
+    components: components ?? workspaceComponents,
     process: { ...flags, variant, showPreviews, showDetails },
     evidence: {
       enabled: showEvidence && events.includes("tool.completed"),

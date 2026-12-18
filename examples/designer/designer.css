@@ -449,3 +449,28 @@ dialog pre {
     padding-inline: 12px;
   }
 }
+aside nav button {
+  padding-inline: 6px;
+}
+.component-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.options .component-row label {
+  justify-content: flex-start;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#components p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+#demo {
+  min-width: 0;
+  max-width: 100%;
+}
