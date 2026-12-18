@@ -1,5 +1,7 @@
 # Agent UI Kit 开发文档
 
+[可视化配置器与紧凑中文工作台](designer.md) · 在仓库根目录运行 `npm run demo:designer`，预览 React 或 Vue 3，调整事件、排版、折叠与配色，导出 JSON。
+
 [按产品选择事件、折叠与工作台排版](product-profiles.md) · 包含 10、20、30、32 种事件配置，AG-UI 1.0 接入表，以及 React 和 Vue 3 的回放示例。
 
 [按产品和伙伴设置排版](typography.md) · 单 Agent 模板用顶栏 **Aa** 调整字号、行高和间距。主对话默认 14px / 1.55，侧边栏默认 13px / 1.5。支持 React、Vue 3、JSON 导入导出和本地保存。
@@ -8,7 +10,7 @@
 
 **[用 React 或 Vue 3 创建独立项目](create-agent.md)**。选择主对话、侧栏、浮窗、Copilot 改写、多会话工作台或多 Agent 并行讨论。生成器随 UI Kit 提供，无需安装 Ark。用 `npm run dev:inspect` 打开[本地事件调试器](devtools.md)。
 
-本文档对应源码版 `0.20.0-rc.1`。下载了 [v0.13.2](releases/v0.13.2.md) 的用户请按归档内的说明运行单页示例。要体验双布局、选区引用和专业档，请用当前源码，或按 [Ark 的锁文件](https://github.com/shiluyuan/ark-ai/blob/main/package-lock.json) 核对实际引入的归档内容。
+本文档对应源码版 `0.20.0-rc.2`。下载了 [v0.13.2](releases/v0.13.2.md) 的用户请按归档内的说明运行单页示例。要体验双布局、选区引用和专业档，请用当前源码，或按 [Ark 的锁文件](https://github.com/shiluyuan/ark-ai/blob/main/package-lock.json) 核对实际引入的归档内容。
 
 ## 选一条接入路径
 

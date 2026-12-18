@@ -1,3 +1,4 @@
+import { traceIcon } from "./trace-icons.js";
 import { isClosed, type Entry, type ConversationState } from "./types.js";
 import type { Render } from "./decision-views.js";
 
@@ -15,16 +16,25 @@ export interface ProcessTiming {
 export type ProcessTool = Extract<Entry, { kind: "tool" }>;
 /** Only values explicitly returned by a trusted formatter are displayed. */
 export interface ProcessOptions {
+  /** Compact uses an icon and short tool durations. */
+  variant?: "standard" | "compact";
+  /** Public host-supplied context. Only shown inside the tool group. */
+  notice?: string;
+  /** Host-restored selection on a completed run. Omit for normal automatic folding. */
+  initialDisclosure?: { process?: boolean; summaries?: readonly string[] };
   expandWhileRunning?: boolean;
   collapseOnComplete?: boolean;
   respectManualToggle?: boolean;
   collapseSummaries?: boolean;
   showDuration?: boolean;
+  showPreviews?: boolean;
+  showDetails?: boolean;
   showToolCount?: boolean;
   showFailures?: boolean;
   describeTool?: (tool: ProcessTool) => {
     name?: string;
     preview?: string;
+    previewTruncated?: boolean;
     arguments?: string;
     result?: string;
   };
@@ -78,24 +88,12 @@ export function processView<T>(
   const tools = visible.filter((e): e is ProcessTool => e.kind === "tool");
   const errors = tools.filter((t) => failed.has(t.status)).length;
   const key = JSON.stringify([state.sessionId, runId]);
-  function glyph(kind: string) {
-    const d =
-      kind === "tool"
-        ? "M13 7a5 5 0 0 1 6-4l-3 3 2 2 3-3a5 5 0 0 1-6 6L6 20a2 2 0 0 1-3-3l9-9Z"
-        : "M10 4l2.5 6.5L19 13l-6.5 2.5L10 22l-2.5-6.5L1 13l6.5-2.5ZM19 1v6M16 4h6";
-    return h(
-      "svg",
-      {
-        viewBox: "0 0 24 24",
-        width: 13,
-        height: 13,
-        fill: "none",
-        stroke: "currentColor",
-        "aria-hidden": true,
-        class: "auk-trace-icon",
-      },
-      h("path", { d }),
-    );
+  const compact = p.variant === "compact";
+  function glyph(kind: string, open = false) {
+    if (kind === "tool") return traceIcon(h, "Wrench");
+    if (kind === "reasoning" && (!compact || !open))
+      return traceIcon(h, "Sparkles");
+    return traceIcon(h, open ? "ChevronDown" : "ChevronRight");
   }
   function disclosure(
     id: string,
@@ -105,16 +103,26 @@ export function processView<T>(
     tail: T[] = [],
     phase = "",
     icon = "group",
+    summaryId = "",
   ) {
     const k = JSON.stringify([
       key,
       id,
       p.respectManualToggle === false ? phase : "",
     ]);
-    const open = opened.get(k) ?? auto;
+    const restored = !live && p.initialDisclosure;
+    const initial =
+      restored && id === "process"
+        ? restored.process
+        : restored &&
+            icon === "reasoning" &&
+            restored.summaries?.includes(summaryId)
+          ? true
+          : undefined;
+    const open = opened.get(k) ?? initial ?? auto;
     return h(
       "div",
-      { class: "auk-trace-item", key: id },
+      { class: "auk-trace-item", "data-part": icon, key: id },
       h(
         "button",
         {
@@ -123,13 +131,7 @@ export function processView<T>(
           "aria-expanded": open,
           onClick: () => toggle(k, !open),
         },
-        icon === "group"
-          ? h(
-              "span",
-              { "aria-hidden": true, class: "auk-trace-chevron" },
-              open ? "⌄" : "›",
-            )
-          : glyph(icon),
+        glyph(icon, open),
         h("span", { class: "auk-trace-title" }, label),
         ...tail,
       ),
@@ -159,6 +161,7 @@ export function processView<T>(
           [],
           e.status,
           "reasoning",
+          e.id,
         );
       }
       if (e.kind !== "tool")
@@ -180,34 +183,54 @@ export function processView<T>(
         unknown: "状态未知",
       }[e.status];
       const tail: T[] = [];
-      if (info?.preview)
+      if (p.showPreviews !== false && info?.preview)
         tail.push(
-          h("span", { class: "auk-trace-preview" }, clip(info.preview, 160)),
+          h(
+            "span",
+            { class: "auk-trace-preview" },
+            clip(info.preview, 160),
+            ...(compact && (info.previewTruncated || info.preview.length > 160)
+              ? ["（截断）"]
+              : []),
+          ),
         );
-      if (time) tail.push(h("span", { class: "auk-trace-time" }, time));
+      if (time)
+        tail.push(
+          h(
+            "span",
+            { class: "auk-trace-time" },
+            compact ? time.replace(" 秒", "s") : time,
+          ),
+        );
       tail.push(
         h(
           "span",
           { "data-status": e.status, class: "auk-trace-state" },
-          stateLabel,
+          ...(compact && e.status === "succeeded"
+            ? [
+                traceIcon(h, "Check"),
+                h("span", { class: "auk-trace-sr" }, stateLabel),
+              ]
+            : [stateLabel]),
         ),
       );
-      const sections = [
-        ["参数", info?.arguments],
-        ["结果", info?.result],
-      ].flatMap(([title, text]) =>
-        text
-          ? [
-              h(
-                "div",
-                { class: "auk-trace-detail", key: title },
-                title!,
-                h("pre", {}, clip(text, 8000)),
-              ),
-            ]
-          : [],
-      );
-      if (!sections.length)
+      const sections = () =>
+        [
+          ["参数", info?.arguments],
+          ["结果", info?.result],
+        ].flatMap(([title, text]) =>
+          text
+            ? [
+                h(
+                  "div",
+                  { class: "auk-trace-detail", key: title },
+                  title!,
+                  h("pre", {}, clip(text, 8000)),
+                ),
+              ]
+            : [],
+        );
+      if (p.showDetails === false || (!info?.arguments && !info?.result))
         return h(
           "div",
           { key: e.key, class: "auk-trace-trigger" },
@@ -215,7 +238,7 @@ export function processView<T>(
           h("span", { class: "auk-trace-title" }, name),
           ...tail,
         );
-      return disclosure(e.key, name, false, () => sections, tail, "", "tool");
+      return disclosure(e.key, name, false, sections, tail, "", "tool");
     });
   const children: T[] = [];
   if (!tools.length) {
@@ -240,7 +263,19 @@ export function processView<T>(
         "process",
         "执行过程",
         live ? p.expandWhileRunning !== false : p.collapseOnComplete === false,
-        rows,
+        () => [
+          ...(p.notice?.trim()
+            ? [
+                h(
+                  "div",
+                  { class: "auk-trace-notice" },
+                  traceIcon(h, "Diamond"),
+                  p.notice,
+                ),
+              ]
+            : []),
+          ...rows(),
+        ],
         tail,
         live ? "active" : "closed",
       ),
@@ -251,6 +286,7 @@ export function processView<T>(
     {
       class: "auk-trace",
       "data-run-id": runId ?? "",
+      "data-trace": p.variant ?? "standard",
       "aria-label": "执行记录",
     },
     ...children,

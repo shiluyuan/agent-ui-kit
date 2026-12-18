@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Agent UI Kit · 界面配置</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <strong><i data-icon="SlidersHorizontal"></i>界面配置</strong>
+      <select aria-label="产品预设" id="preset">
+        <option value="workbench">中文数据工作台</option>
+        <option value="assistant">通用助手</option>
+        <option value="sidebar">精简侧栏</option>
+        <option value="coding">编程助手</option>
+        <option value="custom" disabled>自定义配置</option>
+      </select>
+      <span id="saved" role="status"></span>
+      <div class="actions">
+        <button id="reset" title="恢复所选预设">
+          <i data-icon="RotateCcw"></i>重置
+        </button>
+        <button id="import"><i data-icon="Upload"></i>导入</button
+        ><input id="file" hidden type="file" accept=".json,application/json" />
+        <button id="export" class="blue">
+          <i data-icon="Download"></i>导出 JSON
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="canvas">
+        <div class="toolbar">
+          <select id="scene" aria-label="回放场景">
+            <option value="knowledge">知识检索</option>
+            <option value="sql">数据查询</option>
+            <option value="error">工具失败</option>
+            <option value="simple">仅思考</option>
+          </select>
+          <div class="mode">
+            <button id="review" aria-pressed="true">展开记录</button
+            ><button id="finish" aria-pressed="false">完成状态</button>
+          </div>
+          <div class="tools">
+            <select aria-label="前端框架" id="framework">
+              <option value="react">React</option>
+              <option value="vue">Vue 3</option>
+            </select>
+            <button
+              id="width"
+              title="切换 320px 侧栏"
+              aria-label="切换 320px 侧栏"
+              aria-pressed="false"
+            >
+              <i data-icon="PanelRight"></i>
+            </button>
+            <button id="focus" title="隐藏配置面板" aria-label="隐藏配置面板">
+              <i data-icon="Maximize2"></i>
+            </button>
+          </div>
+        </div>
+        <div class="scroll">
+          <section id="sample" aria-label="回答预览">
+            <div id="render"></div>
+            <p id="empty" hidden>当前事件集没有可见条目</p>
+          </section>
+        </div>
+        <div class="playback">
+          <button id="play" class="play"><i data-icon="Play"></i>回放</button>
+          <button id="prev" title="上一步" aria-label="上一步">
+            <i data-icon="StepBack"></i>
+          </button>
+          <input
+            aria-label="回放进度"
+            type="range"
+            min="0"
+            max="7"
+            value="7"
+            id="stage"
+          />
+          <button id="next" title="下一步" aria-label="下一步">
+            <i data-icon="StepForward"></i>
+          </button>
+          <span id="current" aria-live="polite"></span><small>合成数据</small>
+        </div>
+      </section>
+      <aside>
+        <nav aria-label="配置分区">
+          <button data-page="type" aria-pressed="true">排版</button
+          ><button data-page="behavior">交互</button
+          ><button data-page="events">事件 <span id="count"></span></button
+          ><button data-page="colors">配色</button>
+        </nav>
+        <section class="options" id="type"></section>
+        <section class="options" id="behavior" hidden>
+          <label
+            >过程样式<select id="variant">
+              <option value="compact">精简图标</option>
+              <option value="standard">状态文字</option>
+            </select></label
+          >
+          <label
+            >正文布局<select id="layout">
+              <option value="workbench">工作台</option>
+              <option value="chat">对话</option>
+            </select></label
+          >
+        </section>
+        <section class="options" id="events" hidden>
+          <div class="sets">
+            <button data-set="chat">10</button
+            ><button data-set="assistant">20</button
+            ><button data-set="workbench">30</button
+            ><button data-set="all">全部 32</button>
+          </div>
+          <p>勾选监听的事件。同类事件共用一行，取消一项不会删除历史记录。</p>
+          <label class="search"
+            ><i data-icon="Search"></i
+            ><input
+              type="search"
+              id="filter"
+              aria-label="筛选事件"
+              placeholder="搜索名称或类型"
+          /></label>
+          <div id="names"></div>
+          <p id="hits"></p>
+        </section>
+        <section class="options" id="colors" hidden></section>
+      </aside>
+    </main>
+    <dialog id="modal">
+      <form method="dialog">
+        <strong id="dialogTitle"></strong
+        ><button aria-label="关闭"><i data-icon="X"></i></button>
+      </form>
+      <pre id="value"></pre>
+    </dialog>
+    <script src="/app.js"></script>
+  </body>
+</html>

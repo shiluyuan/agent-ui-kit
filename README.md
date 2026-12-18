@@ -1,5 +1,7 @@
 # Agent UI Kit
 
+[可视化配置器与紧凑中文工作台](docs/designer.md) · 在仓库根目录运行 `npm run demo:designer`，预览 React 或 Vue 3，调整事件、排版、折叠与配色，导出 JSON。
+
 [按产品选择事件、折叠与工作台排版](docs/product-profiles.md) · 包含 10、20、30、32 种事件配置，AG-UI 1.0 接入表，以及 React 和 Vue 3 的回放示例。
 
 [按产品和伙伴设置排版](docs/typography.md) · 单 Agent 模板用顶栏 **Aa** 调整字号、行高和间距。主对话默认 14px / 1.55，侧边栏默认 13px / 1.5。支持 React、Vue 3、JSON 导入导出和本地保存。
@@ -26,7 +28,7 @@
 
 | 来源 | UI Kit | 取得方式与适用范围 |
 | --- | --- | --- |
-| 当前源码 | `0.20.0-rc.1` | 从签出的提交打包，支持[四档过程](docs/presentation.md)、[多字段问答和逐项审阅](docs/decisions.md)及六种项目模板 |
+| 当前源码 | `0.20.0-rc.2` | 从签出的提交打包，支持[四档过程](docs/presentation.md)、[多字段问答和逐项审阅](docs/decisions.md)及六种项目模板 |
 | [Ark](https://github.com/shiluyuan/ark-ai) | `0.19.0-rc.1` | 复现 Ark 时在 Ark 根目录执行 `npm ci`，使用它的 `vendor/agent` 和锁文件。内容由该提交的归档决定 |
 | [私有 GitHub Release v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2) | `0.13.2` | [下载与校验](docs/first-run.md#准备安装包)，可运行原版单页示例。[版本说明和回退](docs/releases/v0.13.2.md) |
 
