@@ -60,9 +60,9 @@ set -e
 PACKS="$(mktemp -d)"
 npm pack --ignore-scripts --pack-destination "$PACKS" . ../agent-kernel/bindings/host ../agent-kernel/bindings/node
 (cd "$PACKS" && sha256sum *.tgz > SHA256SUMS)
-KIT="$PACKS/shiluyuan-agent-ui-kit-0.19.0-rc.1.tgz"
-HOST="$PACKS/shiluyuan-agent-host-0.3.0-rc.1.tgz"
-CLIENT="$PACKS/shiluyuan-agent-kernel-client-0.7.0-rc.1.tgz"
+KIT="$PACKS/shiluyuan-agent-ui-kit-0.20.0-rc.1.tgz"
+HOST="$PACKS/shiluyuan-agent-host-0.3.0-rc.2.tgz"
+CLIENT="$PACKS/shiluyuan-agent-kernel-client-0.7.0-rc.2.tgz"
 node cli/create-agent.mjs ../agent-workspace --template workspace --framework react \
   --kit "$KIT" --host "$HOST" --client "$CLIENT" \
   --kernel "$WORKER"
@@ -124,11 +124,11 @@ node cli/create-agent.mjs ../agent-team --template multi-agent --framework vue \
 
 | 组件 | 已验证的组合 |
 | --- | --- |
-| UI Kit 与 CLI | `0.19.0-rc.1` |
-| 工作台及并行讨论的 Host SDK | `0.3.0-rc.1` |
-| 工作台及并行讨论单独安装的 Node 客户端 | `0.7.0-rc.1` |
+| UI Kit 与 CLI | `0.20.0-rc.1` |
+| 工作台及并行讨论的 Host SDK | `0.3.0-rc.2` |
+| 工作台及并行讨论单独安装的 Node 客户端 | `0.7.0-rc.2` |
 | Linux worker | `0.6.4` |
-| 前四种模板从 Kernel 目录加载的客户端 | `0.6.4` 或 `0.7.0-rc.1` |
+| 前四种模板从 Kernel 目录加载的客户端 | `0.6.4`、`0.7.0-rc.1` 或 `0.7.0-rc.2` |
 
 - [版本清单](../cli/compatibility.json)规定可组合的版本。生成器检查包名、版本和模板文件，工作台和并行讨论还校验 Host SDK 对客户端的精确要求。
 - 仅从可信来源取得代码与归档。Linux 包必须带有同目录的 `.sha256` 校验文件或 `SHA256SUMS` 对应记录，格式与 `sha256sum 文件名` 一致。提供 npm 归档的校验记录时也会核对。使用 `--kit` 可以保留指定归档的原始字节。

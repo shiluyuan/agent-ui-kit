@@ -28,3 +28,7 @@ export * from "./decisions.js";
 export * from "./capabilities.js";
 export * from "./single-agent.js";
 export * from "./typography.js";
+
+export * from "./product-profile.js";
+export {processDuration,type ProcessProps,type ProcessOptions,type ProcessTiming,type ProcessTool} from "./process-view.js";
+export {selectCoreSql,type EvidenceProps,type SqlEvidence} from "./evidence.js";

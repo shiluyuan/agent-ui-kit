@@ -1,5 +1,10 @@
 "use client";
 import { type ReactNode } from "react";
+import {
+  ProcessTimeline,
+  type ProcessOptions,
+  type ProcessTiming,
+} from "./process.js";
 import type { ToolOutputCardProps } from "./tool-cards.js";
 import type { MessageProps } from "./message.js";
 import {
@@ -12,10 +17,7 @@ import {
 } from "../core/index.js";
 import { useSettings, type Labels } from "./theme.js";
 import { Approval, Interaction, type Controls } from "./interactive.js";
-import {
-  selectInbox,
-  type PresentationOptions,
-} from "../core/presentation.js";
+import { selectInbox, type PresentationOptions } from "../core/presentation.js";
 import { TimelineSection } from "./reading-position.js";
 import { usePagedTimeline } from "./timeline.js";
 import { StatusLabel } from "./conversation-cards.js";
@@ -39,8 +41,7 @@ const failureLabels = new Map<string, keyof Labels>([
 ] as const);
 
 export interface ConversationProps
-  extends Omit<Controls, "sessionId">,
-    PresentationOptions {
+  extends Omit<Controls, "sessionId">, PresentationOptions {
   state: ConversationState;
   connection?: Connection;
   /** Number of most recent timeline entries to render in each page. */
@@ -52,8 +53,13 @@ export interface ConversationProps
   renderResource?: MessageProps["renderResource"];
   renderMessageAvatar?: (entry: MessageProps["entry"]) => ReactNode;
   renderMessageActions?: (entry: MessageProps["entry"]) => ReactNode;
-  renderArtifactPreview?: (entry: Extract<Entry, { kind: "artifact" }>) => ReactNode;
+  renderArtifactPreview?: (
+    entry: Extract<Entry, { kind: "artifact" }>,
+  ) => ReactNode;
   emptyContent?: ReactNode;
+  process?: ProcessOptions;
+  preparingRunId?: string;
+  timingForRun?: (runId: string) => ProcessTiming | undefined;
 }
 export function Conversation(p: ConversationProps) {
   return <ConversationView key={p.state.sessionId} {...p} />;
@@ -75,6 +81,14 @@ function ConversationView(p: ConversationProps) {
     display,
     p.pageSize,
   );
+  const preparing =
+    mode.processGroups === "adaptive" &&
+    p.preparingRunId &&
+    !rows.some(
+      (row) =>
+        (row.kind === "entry" ? row.entry.runId : row.runId) ===
+        p.preparingRunId,
+    );
   const failures = [...p.state.runs.values()].filter(
     (r) => r.status === "failed" || r.status === "interrupted" || r.error,
   );
@@ -87,7 +101,10 @@ function ConversationView(p: ConversationProps) {
       {p.connection && p.connection !== "connected" && (
         <p role="status">{labels[connectionLabels[p.connection]]}</p>
       )}
-      {!rows.length && !failures.length && (p.emptyContent === undefined ? <p>{labels.empty}</p> : p.emptyContent)}
+      {!preparing &&
+        !rows.length &&
+        !failures.length &&
+        (p.emptyContent === undefined ? <p>{labels.empty}</p> : p.emptyContent)}
       {hasEarlier && (
         <button type="button" onClick={showEarlier}>
           {labels.earlier}
@@ -96,6 +113,15 @@ function ConversationView(p: ConversationProps) {
       {rows.map((row) =>
         row.kind === "entry" ? (
           <ConversationRow key={row.key} e={row.entry} p={p} mode={mode} />
+        ) : mode.processGroups === "adaptive" ? (
+          <ProcessTimeline
+            {...p.process}
+            key={row.key}
+            state={p.state}
+            runId={row.runId}
+            entries={row.entries}
+            timing={row.runId ? p.timingForRun?.(row.runId) : undefined}
+          />
         ) : (
           <details className="auk-process" key={row.key}>
             <summary>
@@ -106,6 +132,9 @@ function ConversationView(p: ConversationProps) {
             ))}
           </details>
         ),
+      )}
+      {preparing && (
+        <ProcessTimeline state={p.state} runId={p.preparingRunId!} preparing />
       )}
       {failures.map((r) => (
         <p role="alert" key={r.id} data-run-id={r.id}>
@@ -142,7 +171,10 @@ export function RunTree({ state }: { state: ConversationState }) {
   const branch = ({ run, children }: RunBranch): ReactNode => (
     <li key={run.id}>
       {run.meta.label ?? run.meta.agentId ?? run.id}{" "}
-      <StatusLabel status={run.status} fallback={run.status === "ended" ? labels.ended : undefined} />
+      <StatusLabel
+        status={run.status}
+        fallback={run.status === "ended" ? labels.ended : undefined}
+      />
       {children.length > 0 && <ul>{children.map(branch)}</ul>}
     </li>
   );

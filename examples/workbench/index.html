@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>数据助手 · 过程回放</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    body {
+      margin: 0;
+      color: #162438;
+      font:
+        13px/1.55 -apple-system,
+        "PingFang SC",
+        "Segoe UI",
+        "Microsoft YaHei",
+        sans-serif;
+    }
+    main {
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 16px clamp(12px, 4vw, 44px);
+    }
+    nav {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      align-items: center;
+      border-block-end: 1px solid #e6eaf0;
+      padding-bottom: 12px;
+    }
+    nav strong {
+      margin-inline-end: auto;
+    }
+    nav button,
+    select {
+      font: inherit;
+      font-size: 12px;
+      border: 1px solid #d7dee7;
+      border-radius: 5px;
+      padding: 4px 8px;
+      background: white;
+      color: inherit;
+    }
+    nav button {
+      background: #185aaf;
+      color: white;
+      border-color: transparent;
+      cursor: pointer;
+    }
+    input {
+      width: 90px;
+      accent-color: #185aaf;
+    }
+    #question {
+      font-weight: 600;
+      font-size: 14px;
+      margin: 19px 0 12px;
+    }
+    #notice {
+      color: #25599b;
+    }
+    footer {
+      margin-top: 14px;
+      color: #58677d;
+      font-size: 12px;
+    }
+  </style>
+  <main>
+    <nav>
+      <strong>数据工作台</strong>
+      <select id="framework" aria-label="框架">
+        <option value="react">React</option>
+        <option value="vue">Vue</option>
+      </select>
+      <select id="events" aria-label="事件">
+        <option value="chat">对话 · 10</option>
+        <option value="assistant">助手 · 20</option>
+        <option value="workbench" selected>工作台 · 30</option>
+        <option value="all">全部 · 32</option>
+      </select>
+      <input
+        type="range"
+        aria-label="回放进度"
+        id="stage"
+        min="0"
+        max="6"
+        step="1"
+        value="6"
+      /><button id="play">重新播放</button>
+    </nav>
+    <p id="question">正式投诉占全部反馈的比例是多少？</p>
+    <div id="app"></div>
+    <output id="notice" aria-live="polite"></output>
+    <footer>
+      合成数据回放 · 拖动进度可查看各阶段，切换事件集不会重新请求模型。
+    </footer>
+  </main>
+  <script src="/app.js"></script>
+</html>

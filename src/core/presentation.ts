@@ -19,7 +19,7 @@ export interface Display {
   usage: Detail;
   commentary?: "shown" | "hidden";
   extensions?: "all" | "hidden" | readonly string[];
-  processGroups?: "separate" | "collapsed";
+  processGroups?: "separate" | "collapsed" | "adaptive";
   /** Add public process timestamps without changing event collection. */
   processTime?: "hidden" | "shown";
 }
@@ -177,6 +177,8 @@ function groupEntries(entries: Entry[], mode: Display): TimelineRow[] {
   const rows: TimelineRow[] = [];
   for (const entry of entries) {
     if (
+      (mode.processGroups==="adaptive" && (entry.kind==="tool"||entry.kind==="reasoning"||
+        (entry.kind==="message"&&entry.role==="assistant"&&entry.phase==="commentary"))) ||
       mode.processGroups === "collapsed" &&
       ((entry.kind === "reasoning" && entry.status !== "streaming") ||
         entry.kind === "tool")

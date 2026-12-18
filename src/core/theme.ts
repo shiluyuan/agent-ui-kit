@@ -23,6 +23,15 @@ const tokenMap = {
   cardRadius: "card-radius",
   spaceUnit: "space",
   rowGap: "row-gap",
+  processSize: "process-size",
+  processHeight: "process-height",
+  processIndent: "process-indent",
+  processLeading: "process-leading",
+  timeSize: "time-size",
+  titleSize: "title-size",
+  tableSize: "table-size",
+  tableLeading: "table-leading",
+  cellPadding: "cell-padding",
   paragraphGap: "paragraph-gap",
   cardPadding: "card-padding",
   controlHeight: "control-height",
@@ -43,7 +52,7 @@ export function themeVariables(tokens?: ThemeTokens) {
   for (const [name, value] of Object.entries(tokens ?? {})) {
     if (!Object.hasOwn(tokenMap, name))
       throw new Error("Unknown Agent UI token: " + name);
-    const unitless = name === "lineHeight" || name === "headingScale";
+    const unitless = name === "processLeading" || name === "lineHeight" || name === "headingScale";
     variables["--auk-" + tokenMap[name as keyof ThemeTokens]] =
       typeof value === "number" && !unitless ? String(value) + "px" : value;
   }

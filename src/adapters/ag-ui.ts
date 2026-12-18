@@ -1,16 +1,26 @@
-import patch from "fast-json-patch";
+import {
+  applyAgUiPatch,
+  createAgUiState,
+  type AgUiStateOptions,
+} from "./ag-ui-state.js";
+export {
+  agUiEventTypes,
+  agUiFamilies,
+  reconcileAgUiMessages,
+  applyAgUiPatch,
+  type AgUiEventType,
+} from "./ag-ui-state.js";
 import { validatedDraft } from "./draft.js";
 import type { DraftEvent, Payload } from "../core/types.js";
 type Frame = Record<string, unknown>;
-interface Options {
+export interface AgUiOptions extends AgUiStateOptions {
   /** Explicitly attest that the upstream reasoning stream contains public summaries. */
   publicSummaries?: boolean;
   activity?: (
     kind: string,
     value: unknown,
   ) =>
-    | Omit<Payload<"activity.snapshot">, "activityId" | "revision">
-    | undefined;
+    Omit<Payload<"activity.snapshot">, "activityId" | "revision"> | undefined;
   extension?: (event: Frame, runId: string) => DraftEvent[];
   interrupt?: (event: Frame, runId: string) => DraftEvent[];
 }
@@ -19,18 +29,33 @@ const str = (v: unknown, field: string) => {
   return v;
 };
 /** One ordered upstream run including its subagents. Recreate on full replay. */
-export function createAgUiAdapter(options: Options = {}) {
+export function createAgUiAdapter(options: AgUiOptions = {}) {
   const messages = new Map<string, { text: string; role: string }>(),
     calls = new Map<string, { text: string; name: string }>();
   const activities = new Map<
     string,
     { value: unknown; revision: number; kind: string }
   >();
+  const shared = createAgUiState(options);
+  const steps = new Map<string, { id: string; revision: number }>();
+  const owners = new Map<string, string>();
+  const privateIds = new Set<string>();
+  const privateNames = new Set<string>();
+  let privateContinuation = false;
+  let stepId = 0;
   let root: string | undefined;
   function explicit(e: Frame): DraftEvent[] {
     if (e.type === "RUN_STARTED") {
       if (root) throw new Error("Overlapping AG-UI runs");
-      root = str(e.runId, "runId");
+      const rootId = str(e.runId, "runId");
+      shared.reset(rootId);
+      root = rootId;
+      steps.clear();
+      owners.clear();
+      privateIds.clear();
+      privateNames.clear();
+      privateContinuation = false;
+      stepId = 0;
       messages.clear();
       calls.clear();
       activities.clear();
@@ -69,6 +94,39 @@ export function createAgUiAdapter(options: Options = {}) {
       });
       root = undefined;
       return [...extra, end];
+    }
+    if (t === "REASONING_ENCRYPTED_VALUE") return [];
+    if (t === "REASONING_START" || t === "REASONING_END") {
+      options.onReasoningBoundary?.(
+        t === "REASONING_START" ? "start" : "end",
+        str(e.messageId, "messageId"),
+        run,
+      );
+      return [];
+    }
+    if (shared.update(e, root)) return [];
+    if (options.steps && (t === "STEP_STARTED" || t === "STEP_FINISHED")) {
+      const title = str(e.stepName, "stepName"),
+        id = key(title);
+      const start = t === "STEP_STARTED",
+        prev = steps.get(id);
+      if (start === !!prev) throw Error("Unpaired AG-UI step");
+      const item = prev ?? {
+        id: "ag-ui:step:" + String(stepId + 1),
+        revision: 1,
+      };
+      const result = out("activity.snapshot", {
+        activityId: item.id,
+        revision: start ? 1 : 2,
+        kind: "step",
+        title,
+        status: start ? "running" : "ended",
+      });
+      if (start) {
+        stepId++;
+        steps.set(id, item);
+      } else steps.delete(id);
+      return result;
     }
     if (t === "SUBAGENT_STARTED")
       return out("run.started", {
@@ -157,16 +215,10 @@ export function createAgUiAdapter(options: Options = {}) {
       if (t === "ACTIVITY_DELTA" && (!prev || !Array.isArray(e.patch)))
         throw new Error("Missing activity snapshot or patch");
       const value =
-        t === "ACTIVITY_SNAPSHOT"
-          ? e.content
-          : patch.applyPatch(
-              structuredClone(prev!.value),
-              e.patch as patch.Operation[],
-              true,
-              false,
-              true,
-            ).newDocument;
-      const revision = (prev?.revision ?? 0) + 1,
+          t === "ACTIVITY_SNAPSHOT"
+            ? e.content
+            : applyAgUiPatch(prev!.value, e.patch),
+        revision = (prev?.revision ?? 0) + 1,
         kind = String(e.activityType ?? prev?.kind);
       activities.set(id, { value, revision, kind });
       const mapped = options.activity?.(kind, value);
@@ -183,16 +235,17 @@ export function createAgUiAdapter(options: Options = {}) {
   type Fragment = {
     run: string;
     id: string;
-    kind: "text" | "tool";
+    kind: "text" | "tool" | "reasoning";
     subagentRunId?: string;
   };
   const fragments = new Map<string, Fragment>();
   function close(f: Fragment): DraftEvent[] {
     fragments.delete(JSON.stringify([f.run, f.kind]));
     return explicit(
-      f.kind === "text"
+      f.kind !== "tool"
         ? {
-            type: "TEXT_MESSAGE_END",
+            type:
+              f.kind === "text" ? "TEXT_MESSAGE_END" : "REASONING_MESSAGE_END",
             messageId: f.id,
             subagentRunId: f.subagentRunId,
           }
@@ -204,8 +257,84 @@ export function createAgUiAdapter(options: Options = {}) {
     );
   }
   return (e: Frame): DraftEvent[] => {
-    const run = typeof e.subagentRunId === "string" ? e.subagentRunId : root,
-      t = e.type;
+    const t = e.type;
+    if (typeof t !== "string") throw Error("Missing AG-UI type");
+    if (t === "REASONING_ENCRYPTED_VALUE") return [];
+    if (t.startsWith("REASONING_MESSAGE_")) {
+      if (options.publicSummaries !== true) return [];
+      const id = e.messageId;
+      const owner =
+        e.subagentRunId ??
+        (typeof id === "string" ? owners.get("reasoning:" + id) : undefined) ??
+        root;
+      const k = JSON.stringify([owner, id]);
+      const denied =
+        e.visibility !== undefined && e.visibility !== "public-summary";
+      if (
+        denied &&
+        typeof id === "string" &&
+        (t.endsWith("_START") ||
+          t.endsWith("_CHUNK") ||
+          (t.endsWith("_CONTENT") && !messages.has("reasoning:" + k)))
+      ) {
+        privateIds.add(k);
+        privateNames.add(id);
+      }
+      if (
+        denied ||
+        privateIds.has(k) ||
+        (typeof id === "string" &&
+          e.subagentRunId === undefined &&
+          privateNames.has(id) &&
+          !owners.has("reasoning:" + id))
+      ) {
+        privateContinuation = true;
+        return [];
+      }
+      if (id === undefined && privateContinuation) return [];
+      if (id !== undefined) privateContinuation = false;
+    }
+    if (
+      t.startsWith("SUBAGENT_") &&
+      (!str(e.subagentRunId, "subagentRunId") || e.subagentRunId === root)
+    )
+      throw Error("Invalid AG-UI subagent");
+    // Continuation frames can omit their owner. Never route a child's text
+    // or tool output to the parent on account of a missing tag.
+    const family = t.startsWith("TOOL_CALL_")
+      ? "tool"
+      : t.startsWith("TEXT_MESSAGE_")
+        ? "text"
+        : t.startsWith("REASONING_MESSAGE_")
+          ? "reasoning"
+          : "";
+    const entity = family === "tool" ? e.toolCallId : e.messageId;
+    if (root && family && typeof entity === "string") {
+      const key = family + ":" + entity,
+        owner = owners.get(key);
+      if (owner && e.subagentRunId !== undefined && e.subagentRunId !== owner)
+        throw Error("AG-UI owner mismatch");
+      if (owner && owner !== root && e.subagentRunId === undefined)
+        e = { ...e, subagentRunId: owner };
+      if (!owner)
+        owners.set(
+          key,
+          typeof e.subagentRunId === "string" ? e.subagentRunId : root,
+        );
+    }
+    if (
+      root &&
+      family &&
+      entity === undefined &&
+      e.subagentRunId === undefined &&
+      t.endsWith("_CHUNK")
+    ) {
+      const active = [...fragments.values()].filter((f) => f.kind === family);
+      if (active.length > 1) throw Error("Ambiguous AG-UI chunk owner");
+      if (active[0]?.subagentRunId)
+        e = { ...e, subagentRunId: active[0].subagentRunId };
+    }
+    const run = typeof e.subagentRunId === "string" ? e.subagentRunId : root;
     if (!run) return explicit(e);
     const output: DraftEvent[] = [];
     if (
@@ -224,12 +353,31 @@ export function createAgUiAdapter(options: Options = {}) {
           else output.push(...close(f));
         }
     }
-    if (t === "TEXT_MESSAGE_CHUNK" || t === "TOOL_CALL_CHUNK") {
-      const kind = t === "TEXT_MESSAGE_CHUNK" ? "text" : "tool",
+    if (t === "TEXT_MESSAGE_END" || t === "TOOL_CALL_END") {
+      const f = fragments.get(JSON.stringify([run, family]));
+      if (f && f.id === entity) fragments.delete(JSON.stringify([run, family]));
+    }
+    if (t === "REASONING_END" || t === "REASONING_MESSAGE_END") {
+      const f = fragments.get(JSON.stringify([run, "reasoning"]));
+      if (f && t === "REASONING_END") output.push(...close(f));
+      else if (f && f.id === e.messageId)
+        fragments.delete(JSON.stringify([run, "reasoning"]));
+    }
+    if (
+      t === "TEXT_MESSAGE_CHUNK" ||
+      t === "TOOL_CALL_CHUNK" ||
+      t === "REASONING_MESSAGE_CHUNK"
+    ) {
+      const kind =
+          t === "TEXT_MESSAGE_CHUNK"
+            ? "text"
+            : t === "REASONING_MESSAGE_CHUNK"
+              ? "reasoning"
+              : "tool",
         group = JSON.stringify([run, kind]);
       const prev = fragments.get(group),
         id = str(
-          (kind === "text" ? e.messageId : e.toolCallId) ?? prev?.id,
+          (kind !== "tool" ? e.messageId : e.toolCallId) ?? prev?.id,
           "first chunk id",
         );
       if (prev && prev.id !== id) output.push(...close(prev));
@@ -239,7 +387,12 @@ export function createAgUiAdapter(options: Options = {}) {
         fragments.set(group, { run, id, kind, subagentRunId });
         explicit({
           ...e,
-          type: kind === "text" ? "TEXT_MESSAGE_START" : "TOOL_CALL_START",
+          type:
+            kind === "text"
+              ? "TEXT_MESSAGE_START"
+              : kind === "reasoning"
+                ? "REASONING_MESSAGE_START"
+                : "TOOL_CALL_START",
           messageId: id,
           toolCallId: id,
         });
@@ -248,7 +401,12 @@ export function createAgUiAdapter(options: Options = {}) {
         output.push(
           ...explicit({
             ...e,
-            type: kind === "text" ? "TEXT_MESSAGE_CONTENT" : "TOOL_CALL_ARGS",
+            type:
+              kind === "text"
+                ? "TEXT_MESSAGE_CONTENT"
+                : kind === "reasoning"
+                  ? "REASONING_MESSAGE_CONTENT"
+                  : "TOOL_CALL_ARGS",
             messageId: id,
             toolCallId: id,
           }),

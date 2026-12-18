@@ -49,3 +49,5 @@ export { processVisibility } from "../core/presentation.js";
 export * from "./capabilities.js";
 export * from "./single-agent.js";
 export * from "./typography.js";
+
+export * from "./process.js";

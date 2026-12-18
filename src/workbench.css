@@ -1,0 +1,259 @@
+/* Compact reading surface. Variables may be overridden on each AgentUI. */
+.auk[data-workbench] .auk-message :is(h1, h2, h3, h4, h5, h6) {
+  font-size: var(--auk-text-body);
+  font-weight: 600;
+  line-height: 1.5;
+  margin-block: 8px 4px;
+}
+.auk[data-workbench] .auk-message :is(h1, h2) {
+  font-size: var(--auk-title-size, 16px);
+}
+.auk[data-workbench] .auk-message :is(td, th) {
+  font-size: var(--auk-table-size, 13px);
+  line-height: var(--auk-table-leading, 19px);
+  padding: var(--auk-cell-padding, 6px) 9px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.auk[data-workbench] .auk-message li + li {
+  margin-top: 2px;
+}
+.auk[data-workbench] .auk-message :is(p, li) {
+  overflow-wrap: anywhere;
+}
+.auk-trace,
+.auk-evidence {
+  color: var(--auk-fg, CanvasText);
+  font: var(--auk-process-size, 12.2px)/var(--auk-process-leading, 1.55)
+    var(--auk-font, system-ui, sans-serif);
+  min-width: 0;
+  max-width: 100%;
+  text-align: start;
+  --trace-muted: var(--auk-muted, #506078);
+  --trace-danger: var(--auk-danger, #b33838);
+}
+.auk-trace:empty {
+  display: none;
+}
+:is(.auk-trace, .auk-evidence) .auk-trace-trigger {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: var(--auk-process-height, 28px);
+  padding: 2px 3px;
+  border: 0;
+  border-radius: 3px;
+  box-shadow: none;
+  font: inherit;
+  text-align: start;
+  background: transparent;
+  color: inherit;
+  line-height: inherit;
+}
+:is(.auk-trace, .auk-evidence) button.auk-trace-trigger {
+  cursor: pointer;
+}
+:is(.auk-trace, .auk-evidence) button.auk-trace-trigger:hover {
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+:is(.auk-trace, .auk-evidence) button.auk-trace-trigger:focus-visible {
+  outline: 2px solid var(--auk-accent, Highlight);
+  outline-offset: -1px;
+}
+.auk-trace .auk-trace-title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.auk-trace > .auk-trace-item > .auk-trace-trigger .auk-trace-title {
+  font-weight: 600;
+}
+.auk-trace .auk-trace-chevron {
+  width: 13px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1;
+  flex: none;
+}
+.auk-trace .auk-trace-detail {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--trace-muted);
+  margin: 2px 0 5px;
+  padding-inline-start: var(--auk-process-indent, 22px);
+}
+.auk-trace .auk-trace-note {
+  margin: 3px 0;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.auk-trace .auk-trace-preview,
+.auk-trace .auk-trace-detail pre {
+  font: inherit;
+  font-family: var(--auk-mono, monospace);
+  color: var(--trace-muted);
+}
+.auk-trace .auk-trace-preview {
+  flex: 1 4 5em;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.auk-trace .auk-trace-detail pre {
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 2px 0 6px;
+  padding: 4px 6px;
+}
+.auk-trace :is(.auk-trace-state, .auk-trace-time, .auk-trace-total) {
+  color: var(--trace-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.auk-trace .auk-trace-time,
+.auk-trace .auk-trace-state {
+  font-size: var(--auk-time-size, 11.5px);
+}
+.auk-trace .auk-trace-time,
+.auk-trace .auk-trace-state:not(.auk-trace-time + *) {
+  margin-inline-start: auto;
+}
+.auk-trace .auk-trace-state[data-status="running"] {
+  color: var(--auk-accent, Highlight);
+}
+.auk-trace
+  [data-status]:is(
+    [data-status="failed"],
+    [data-status="denied"],
+    [data-status="interrupted"]
+  ) {
+  color: var(--trace-danger);
+  font-weight: 600;
+}
+.auk-trace > .auk-trace-item > .auk-trace-trigger {
+  flex-wrap: wrap;
+}
+.auk-trace .auk-trace-trigger[aria-expanded="true"] .auk-trace-chevron {
+  transform: translateY(-1px);
+}
+.auk-evidence .auk-trace-trigger {
+  font-weight: 600;
+  font-size: var(--auk-text-body, 14px);
+}
+.auk-evidence article {
+  margin-block: 4px 10px;
+}
+.auk-evidence article > strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.auk-evidence article > button {
+  font: inherit;
+  min-height: 28px;
+  color: var(--auk-accent, LinkText);
+  background: none;
+  border: none;
+  padding: 2px 10px 2px 0;
+  cursor: pointer;
+}
+.auk-sql,
+.auk pre.auk-sql {
+  margin: 5px 0;
+  max-height: 26rem;
+  overflow: auto;
+  background: var(--auk-surface, Canvas);
+  color: var(--auk-fg, CanvasText);
+  padding: 8px 0;
+  border-radius: 4px;
+}
+pre.auk-sql code,
+.auk pre.auk-sql code {
+  font: var(--auk-text-code, 13px)/1.55 var(--auk-mono, monospace);
+  counter-reset: sqlrow;
+  white-space: pre;
+  display: block;
+  min-width: max-content;
+  padding: 0;
+  background: transparent;
+}
+.auk-sql-line {
+  counter-increment: sqlrow;
+}
+.auk-sql-line::before {
+  content: counter(sqlrow);
+  display: inline-block;
+  min-width: 3ch;
+  margin-inline: 7px 12px;
+  text-align: right;
+  color: var(--auk-muted, GrayText);
+  user-select: none;
+}
+.auk-sql .auk-keyword {
+  color: var(--auk-accent, LinkText);
+  font-weight: 600;
+}
+.auk-sql .auk-string {
+  color: var(--auk-success, teal);
+}
+.auk-sql .auk-comment {
+  color: var(--auk-muted, GrayText);
+}
+@media (pointer: coarse) {
+  :is(.auk-trace, .auk-evidence) button.auk-trace-trigger {
+    min-height: max(36px, var(--auk-process-height, 28px));
+  }
+}
+.auk[data-workbench] .auk-message > p {
+  margin-block: var(--auk-paragraph-gap, 6px);
+}
+.auk-trace-icon {
+  flex: none;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--trace-muted);
+}
+.auk-trace .auk-trace-total::before {
+  content: "·";
+  margin-inline: 2px 8px;
+}
+.auk-trace button .auk-trace-icon + .auk-trace-title::after {
+  content: "";
+  display: inline-block;
+  margin: 0 3px 2px 7px;
+  width: 4px;
+  height: 4px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: rotate(-45deg);
+}
+.auk-trace
+  button[aria-expanded="true"]
+  .auk-trace-icon
+  + .auk-trace-title::after {
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auk-trace button .auk-trace-title::after {
+    transition: transform 0.14s ease;
+  }
+  .auk-trace .auk-trace-state[data-status="running"] {
+    animation: auk-working 1.45s ease-in-out infinite alternate;
+  }
+  @keyframes auk-working {
+    from {
+      opacity: 0.72;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

@@ -96,4 +96,6 @@ const workDetails = await readFile("src/work-details.css", "utf8");
 await writeFile("dist/work-details.css", workDetails);
 const typography = await readFile("src/typography.css", "utf8");
 await writeFile("dist/typography.css", typography);
-await writeFile("dist/styles.css", [...styles, workDetails, typography].join("\n"));
+const workbench = await readFile("src/workbench.css", "utf8");
+await writeFile("dist/workbench.css", workbench);
+await writeFile("dist/styles.css", [...styles, workDetails, typography, workbench].join("\n"));
