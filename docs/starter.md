@@ -2,7 +2,7 @@
 
 [按产品和伙伴设置排版](typography.md) · 单 Agent 模板用顶栏 **Aa** 调整字号、行高和间距。主对话默认 14px / 1.55，侧边栏默认 13px / 1.5。支持 React、Vue 3、JSON 导入导出和本地保存。
 
-[单 Agent 持久化接入](single-agent.md) · 给主对话、侧栏、浮窗和编辑助手增加 `--durable` 即可启用会话恢复、记忆和分支。以下单会话说明默认使用轻量模式。
+[单 Agent 持久化接入](single-agent.md) · 给主对话、侧栏、浮窗和编辑助手增加 `--durable` 并提供 `--host`、`--client` 两个归档，即可启用会话恢复、记忆和分支。以下单会话说明默认使用轻量模式。
 
 **[用 React 或 Vue 3 创建独立项目](create-agent.md)**。选择主对话、侧栏、浮窗、Copilot 改写、多会话工作台或多 Agent 并行讨论。生成器随 UI Kit 提供，无需安装 Ark。用 `npm run dev:inspect` 打开[本地事件调试器](devtools.md)。
 
@@ -12,14 +12,14 @@
 
 | 来源 | UI Kit | 浏览器入口 | Kernel |
 | --- | --- | --- | --- |
-| 当前源码或由此打出的归档 | 0.24.0-rc.3 | 主对话和文档侧栏，可在同一页切换 | 0.6.4 Linux worker，使用 `KERNEL_DIR/bindings/node` 下的客户端 |
+| 候选版归档或匹配源码 | 0.24.0-rc.3 | 主对话和文档侧栏，可在同一页切换 | 0.6.4 Linux worker，使用 `KERNEL_DIR/bindings/node` 下的客户端 |
 | GitHub Release | 0.13.2 | 原版单页对话 | 0.6.4 Linux 包，随包客户端 0.6.4 |
 
-这里的 worker 是 Rust 可执行文件。starter 从 `KERNEL_DIR` 动态导入 Node 客户端，随 Linux 发行包运行时不需要再安装客户端 tgz。若指向 Kernel 源码，读到的是该提交的 `bindings/node`。Ark 仍锁定客户端 `0.7.0-rc.1`，当前 Kernel 源码是 `0.7.0-rc.4`。还原 Ark 产品应在 Ark 仓库运行 `npm ci`，其锁文件、部署的 worker 与 starter 的解压目录分别管理。
+这里的 worker 是 Rust 可执行文件。starter 从 `KERNEL_DIR` 动态导入 Node 客户端，随 Linux 发行包运行时不需要再安装客户端 tgz。若指向 Kernel 源码，读到的是该提交的 `bindings/node`。使用 `--durable`、工作台或并行讨论时，请按[生成器说明](create-agent.md)另备 Host SDK `0.5.0-rc.3` 和 Client `0.7.0-rc.4`。还原 Ark 产品应在 Ark 仓库运行 `npm ci`，其锁文件、部署的 worker 与 starter 的解压目录分别管理。
 
 ### 准备本地 worker
 
-准备 Linux x86_64、Node.js 24、npm 和已登录的 GitHub CLI。在空目录打开 Bash，执行下面的命令。若已有 worker 解压目录，直接把 `KERNEL_DIR` 设为绝对路径，跳过下载和解压。配置了自定义模型时请在独立终端验证回显。
+准备 Linux x86_64、Node.js 24.9+、npm 和已登录的 GitHub CLI。在空目录打开 Bash，执行下面的命令。若已有 worker 解压目录，直接把 `KERNEL_DIR` 设为绝对路径，跳过下载和解压。配置了自定义模型时请在独立终端验证回显。
 
 ```sh
 set -e
@@ -32,14 +32,14 @@ unset KERNEL_BACKEND KERNEL_CONFIG KERNEL_MODEL KERNEL_BIN
 node "$KERNEL_DIR/examples/quickstart.mjs"
 ```
 
-确认终端输出 `Hello from Agent Kernel`、`succeeded` 和 `confirmed`。下面两条路线任选其一，沿用当前 Bash 终端。读取私有 UI Kit 仓库需要相应权限。
+确认终端输出 `Hello from Agent Kernel`、`succeeded` 和 `confirmed`。下面两条路线任选其一，沿用当前 Bash 终端。
 
 ### 路线 A · 主对话和文档侧栏
 
-已有仓库时进入 UI Kit 源码根目录，从 `npm ci` 开始执行。已在[首次接入](first-run.md#从当前源码构建-0170-rc1)创建 React 应用时，可直接使用其中的安装包启动命令。
+已有仓库时进入 UI Kit 源码根目录，从 `npm ci` 开始执行。已在[首次接入](first-run.md#用安装包启动本地应用)创建 React 应用时，可直接使用其中的安装包启动命令。
 
 ```sh
-gh repo clone shiluyuan/agent-ui-kit
+git clone https://github.com/shiluyuan/agent-ui-kit.git
 cd agent-ui-kit
 npm ci
 npm run starter
@@ -92,6 +92,7 @@ mkdir -p examples
 cp -R node_modules/@shiluyuan/agent-ui-kit/examples/starter examples/
 KIT_EXAMPLES=node_modules/@shiluyuan/agent-ui-kit/examples
 cp "$KIT_EXAMPLES/sqlite-host.mjs" "$KIT_EXAMPLES/studio.mjs" "$KIT_EXAMPLES/observe.js" examples/
+cp "$KIT_EXAMPLES/design.js" "$KIT_EXAMPLES/agent-design.json" examples/
 cp -R "$KIT_EXAMPLES/devtools" examples/
 npm pkg set 'scripts.start=node examples/starter/server.mjs'
 npm start
@@ -113,7 +114,7 @@ npm start
 
 使用账号前先确认模型、用量与工作区授权。按照 [Kernel 真实引擎配置](https://github.com/shiluyuan/agent-kernel/blob/v0.6.4/docs/first-run.md#配置真实引擎) 安装所需引擎并创建私有的 kernel.json。策略名为 `default`、工作区名为 `project`，需要 `stream` 和 `native-resume` 两项能力。多 Agent 模板还需允许 `system-prompt`，供服务端为三位成员指定角色。将引擎所需的环境变量按配置逐项传给服务进程。密钥不要进入前端、Git 或命令历史。
 
-在独立示例应用目录执行以下命令。把路径和模型名替换成当前部署的实际值。若在 UI Kit 源码根目录启动，请将最后一行换成 `npm run starter`。
+在上节手动复制的独立示例应用目录执行以下命令。使用 `create-agent` 生成项目时，最后一行请改为 `npm run start:configured`，生成项目的普通 `npm start` 强制使用回显。把路径和模型名替换成当前部署的实际值。若在 UI Kit 源码根目录启动，请将最后一行换成 `npm run starter`。
 
 ```sh
 export KERNEL_CONFIG=/absolute/path/to/kernel.json

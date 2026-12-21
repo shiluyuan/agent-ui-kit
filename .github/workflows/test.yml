@@ -12,15 +12,16 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci && npm pack && sha256sum *.tgz > SHA256SUMS
+      - run: node scripts/check-release.mjs .
       - uses: actions/checkout@v4
         with:
-          ref: 3e0e7e3c40b6716526ee0c5b6a6d77f721239cee
+          ref: fd23b36c2ac06521b4dbef4b9df5dba7bc73ac58
           path: previous-source
           persist-credentials: false
       - name: Verify previous and candidate packages against the same journal
         run: |
           (cd previous-source && npm ci && npm pack --pack-destination "$RUNNER_TEMP")
-          node test/upgrade.mjs "$RUNNER_TEMP"/shiluyuan-agent-ui-kit-0.13.1.tgz ./shiluyuan-agent-ui-kit-*.tgz
+          node test/upgrade.mjs "$RUNNER_TEMP"/shiluyuan-agent-ui-kit-0.13.2.tgz ./shiluyuan-agent-ui-kit-*.tgz
       - uses: actions/upload-artifact@v4
         with:
           name: ui-candidate
@@ -48,12 +49,15 @@ jobs:
         with:
           name: ui-candidate
       - run: sha256sum -c SHA256SUMS && node test/packed-surfaces.mjs ./*.tgz ${{ matrix.react }}
+      - name: Verify draft recovery between React and Vue
+        if: matrix.react == '19.2.0'
+        run: CHROMIUM_PATH="$(node --input-type=module -e "import {chromium} from 'playwright-core';console.log(chromium.executablePath())")" node test/draft-sync-browser.mjs
       - name: Check out the public Host for single-agent browser tests
         if: matrix.react == '19.2.0'
         uses: actions/checkout@v4
         with:
           repository: shiluyuan/agent-kernel
-          ref: 7c7bc880e2e0a38ae49c07a0eb25f7e544504c07
+          ref: 891254c581bb1f7422d4e96a19eb6891b1498d2a
           sparse-checkout: bindings/host
           path: solo-host
           persist-credentials: false
@@ -198,20 +202,34 @@ jobs:
         with:
           name: ui-candidate
           path: release-assets
-      - name: Publish verified archives at this commit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Publish the tested archives without moving the stable release for RCs
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           tag="v$(node -p 'require("./package.json").version')"
+          test "$(git log -1 --format=%s)" = "Release $tag"
           notes="$GITHUB_WORKSPACE/docs/releases/$tag.md"
           test -s "$notes"
+          node scripts/check-release.mjs release-assets
+          flags=()
+          case "$tag" in
+            *-rc.*) flags+=(--prerelease --latest=false) ;;
+          esac
           cd release-assets
           sha256sum -c SHA256SUMS
+          files=(*.tgz SHA256SUMS)
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
-            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/existing"
-            (cd "$RUNNER_TEMP/existing" && sha256sum -c "$GITHUB_WORKSPACE/release-assets/SHA256SUMS")
           else
-            gh release create "$tag" ./* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --notes-file "$notes"
+            gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "$tag" --notes-file "$notes" "${flags[@]}"
           fi
+          if [[ "$tag" == *-rc.* ]]; then
+            test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq .isPrerelease)" = true
+          fi
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/published"
+          for file in "${files[@]}"; do cmp -- "$file" "$RUNNER_TEMP/published/$file"; done

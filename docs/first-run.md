@@ -1,14 +1,28 @@
-# 在一个空项目里接入
+# 在空项目或已有应用中接入
 
-[单 Agent 持久化接入](single-agent.md) · 给主对话、侧栏、浮窗和编辑助手增加 `--durable` 即可启用会话恢复、记忆和分支。以下单会话说明默认使用轻量模式。
+先回放一条带工具审批的会话，再接入自己的历史与实时事件。只需 UI Kit 和所选框架，无需运行 worker 或调用模型。要直接生成能收发消息的项目，见[Vue 侧栏与 React 工作台](create-agent.md)。
 
-想直接在浏览器发一条消息并收到 Agent 回答，请先看[完整应用示例](starter.md)。本文以当前源码版 0.24.0-rc.3 为主，先在独立应用回放事件，再接入 Kernel 和业务 API。保留 0.13.2 正式版的安装路径。
-
-示例使用 Node.js 24、npm 和 Bash。库本身要求 Node.js 20.19+，支持 React 18.3 / 19、Vue 3.3 至 3.x。包内的 `replay.mjs` 会加载 `node:sqlite`，请用 Node.js 24 运行，即使只回放样例。
+示例使用 Node.js 24.9+、npm 和 Bash。库本身要求 Node.js 20.19+，支持 React 18.3 / 19、Vue 3.3 至 3.x。包内的 `replay.mjs` 会加载 `node:sqlite`，即使只回放样例也请使用上述 Node 24 环境。
 
 ## 准备安装包
 
-选择下面一种来源，在同一个 Bash 终端继续。将归档放在项目内的 `vendor/` 并提交匹配的锁文件，其他机器才能用 `npm ci` 重现。示例创建独立应用，已有项目可以跳过 `npm init -y`，在源码路径中把设置 `APP` 的那一行换成自己的项目绝对路径。
+以下三条路径任选其一，然后在同一终端[选择框架并验证](#选择框架并验证)。当前候选版不向 npm 注册表发布。`npm install` 读取本地归档，其余依赖仍需访问 npm 源或使用完整缓存。已有项目跳过 `npm init -y`，在项目内保留 `vendor/` 和匹配的锁文件，确保其他机器能用 `npm ci` 重现。
+
+### 下载候选版
+
+在空目录执行。等 [GitHub Releases](https://github.com/shiluyuan/agent-ui-kit/releases) 列出 `v0.24.0-rc.3` 的 tgz 和 `SHA256SUMS` 后使用。附件尚未就绪时走下方源码路径。示例用 GitHub CLI，也可从同一版本手动下载附件后跳过 `gh` 命令。
+
+```sh
+set -e
+mkdir -p vendor/ui-rc3
+gh release download v0.24.0-rc.3 --repo shiluyuan/agent-ui-kit --dir vendor/ui-rc3
+UI_PACKAGE="./vendor/ui-rc3/shiluyuan-agent-ui-kit-0.24.0-rc.3.tgz"
+test -s "$UI_PACKAGE"
+(cd vendor/ui-rc3 && sha256sum -c SHA256SUMS)
+npm init -y
+```
+
+确认校验输出中包含上述文件名并显示 `OK`。不同 Release 的同名校验清单需分目录保存。macOS 可用 `shasum -a 256 -c SHA256SUMS`。
 
 ### 从当前源码构建 0.24.0-rc.3
 
@@ -35,7 +49,7 @@ npm init -y
 
 ### 使用 GitHub Release 0.13.2
 
-先登录 GitHub CLI 并确认有私有仓库读取权限。在新项目的空目录下载 [v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2) 全部附件并检查校验值。已有归档和校验文件时放入 `vendor/`，跳过下载命令。本路径运行原版 starter，专业档与新版双布局请用上方的源码路径。
+在新项目的空目录下载 [v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2) 全部附件并检查校验值。已有归档和校验文件时放入 `vendor/`，跳过下载命令。本路径运行原版 starter，双布局和项目生成器请使用候选版。
 
 ```sh
 set -e
@@ -103,7 +117,7 @@ Vue 项目将上面的 `react` 换为 `vue`。这个程序只读演示数据库�
 
 ## 用安装包启动本地应用
 
-在已安装 React 和 React DOM 的示例项目中运行。请沿用上节的 `KERNEL_DIR`，默认使用本地回显。
+在已安装 React 和 React DOM 的示例项目中运行。启动前确认本机端口可用。请沿用上节的 `KERNEL_DIR`，默认使用本地回显。
 
 ```sh
 unset KERNEL_BACKEND KERNEL_CONFIG KERNEL_MODEL KERNEL_BIN
@@ -111,7 +125,7 @@ npm install --save-dev esbuild@0.25.12
 KERNEL_DIR="$KERNEL_DIR" node node_modules/@shiluyuan/agent-ui-kit/examples/starter/server.mjs
 ```
 
-浏览器打开终端打印的本地地址，发送一段文字并核对回复。当前源码打出的包可在地址后加 `?mode=side` 验证文档侧栏。此演示保存单个会话，重置或关闭进程会丢弃内存记录。运行真实模型前请先阅读[应用配置与权限边界](starter.md)。
+浏览器打开终端打印的本地地址，发送一段文字并核对回复。候选版可在地址后加 `?mode=side` 验证文档侧栏。此演示保存单个会话，重置或关闭进程会丢弃内存记录。运行真实模型前请先阅读[应用配置与权限边界](starter.md)。
 
 ## 换成业务系统的实时会话
 
@@ -177,3 +191,14 @@ const view = useTimeline(() => live.value.state, { display: { entries: ["message
 - 在服务端的 `commitEvent` 中按执行身份和序号去重，用 `projectKernelEvent` 生成草稿。筛选当前用户可以看到的内容，在事务中分配会话级 `sequence`、持久化并提交，再向 worker 确认。用服务端业务事实发布 `task.linked` 和 `artifact.saved`。
 - 宿主在每次请求中检查授权。界面隐藏字段、折叠卡片、停用按钮都不能替代服务端检查。模型凭据仅保存在服务端。
 - 断开一次 SSE 再恢复，确认已完成回复只出现一次。换账号后不得继续收到旧会话事件。参见[事件协议与重连](protocol.md)和[适配器边界](adapters.md)。
+
+
+## 常见问题
+
+| 现象 | 先检查 |
+| --- | --- |
+| Vue 工程提示缺少 React | 根入口默认加载 React。组件从 `/vue` 导入，状态层从 `/core` 导入 |
+| HTML 有文字，页面没有交互 | `replay.mjs` 只生成静态片段。应用入口加载 `styles.css`，订阅事件并绑定[操作和权限](integration.md#发送和取消) |
+| 切页后同一条消息出现两次 | 检查是否重复创建 `source`，服务端是否只补发游标之后的事件，以及重试是否沿用了请求编号 |
+| 事件在命令行能读到，浏览器没有更新 | 检查响应是否为 `text/event-stream`，SSE 帧末尾有空行，代理及时转发。starter 的 `/run` 使用 NDJSON |
+| 本地版本号正确，换机器却安装失败 | 在锁文件中查找 `file:` 地址，核对归档是否随项目保存、文件名与摘要是否匹配 |

@@ -4,7 +4,7 @@
 
 [按产品和伙伴设置排版](typography.md) · 单 Agent 模板用顶栏 **Aa** 调整字号、行高和间距。主对话默认 14px / 1.55，侧边栏默认 13px / 1.5。支持 React、Vue 3、JSON 导入导出和本地保存。
 
-[单 Agent 持久化接入](single-agent.md) · 给主对话、侧栏、浮窗和编辑助手增加 `--durable` 即可启用会话恢复、记忆和分支。以下单会话说明默认使用轻量模式。
+[单 Agent 持久化接入](single-agent.md) · 给主对话、侧栏、浮窗和编辑助手增加 `--durable` 并提供 `--host`、`--client` 两个归档，即可启用会话恢复、记忆和分支。以下单会话说明默认使用轻量模式。
 
 `create-agent` 随 UI Kit 归档提供。选择 `--template` 决定产品形态，选择 `--framework react` 或 `--framework vue` 决定界面框架。六种模板都支持这两种框架，默认生成 React 主对话。新项目只安装所选框架，生成后可移出原仓库独立开发。
 
@@ -17,23 +17,51 @@
 | `workspace` | 多会话工作台 | 分别编辑草稿，发送消息后重启服务，检查历史是否恢复 |
 | `multi-agent` | 多助手协作 | 给不同成员分派任务，分别查看进度与回复 |
 
-前四种使用 `examples/starter/`，一次执行一个任务。刷新可恢复消息，服务重启后内存会话清空。文档只在当前页面中编辑，刷新前请另存。后两种使用 `examples/workspace/`，依赖 Host SDK 和单独安装的 Node 客户端，使用 SQLite 持久化已受理的消息。
+前四种默认使用 `examples/starter/`，一次执行一个任务。刷新可恢复消息，服务重启后内存会话清空。文档只在当前页面中编辑，刷新前请另存。前四种加 `--durable` 后也可以通过 Host SDK 保存会话。后两种使用 `examples/workspace/`，依赖 Host SDK 和单独安装的 Node 客户端，使用 SQLite 持久化已受理的消息。
 
 创建后可按需接入 [Bot 能力中心](capability-center.md)，让用户检查每个成员在当前会话或任务中可用的模型、工具与依赖。
 
 ## 第一次创建
 
-以下示例用 Vue 3 搭建文档侧栏。准备 Linux x86_64、Node.js 24.9+、npm、tar 和 Bash，在 UI Kit 源码根目录运行。使用具有仓库读取权限的 GitHub CLI 下载已发布的 Linux worker。已有本地发行包及校验文件时，直接指定 `WORKER`。
+以下示例先生成 Vue 3 文档侧栏，再生成 React 工作台。所有模板都支持两种框架。将 `--framework vue` 与 `--framework react` 互换，并给新项目换一个目录名，就能试另一套实现。
+
+使用 Linux x86_64、Node.js 24.9+、npm、tar、Bash 和可下载 Release 附件的 GitHub CLI。在空目录中选下面一种方式准备生成器。首次安装公共依赖需要可用的 npm 源或完整缓存。
+
+**方式 A · 使用 GitHub 附件**。等 [UI Kit Releases](https://github.com/shiluyuan/agent-ui-kit/releases) 列出候选包和校验清单后执行。全程使用同一个 Bash 终端。
 
 ```sh
 set -e
-npm ci
-npm run build
+ASSETS="$PWD/vendor"
+mkdir -p "$ASSETS/ui"
+gh release download v0.24.0-rc.3 --repo shiluyuan/agent-ui-kit --dir "$ASSETS/ui"
+(cd "$ASSETS/ui" && sha256sum -c SHA256SUMS)
+KIT="$ASSETS/ui/shiluyuan-agent-ui-kit-0.24.0-rc.3.tgz"
+npm init -y
+npm install "$KIT"
+CLI="$PWD/node_modules/.bin/create-agent"
+```
+
+**方式 B · 使用源码**。在 UI Kit 源码根目录执行。`npm pack` 的 `prepack` 会构建 CLI 所需的 `dist/`。如要运行文末测试，请选这条路径。
+
+```sh
+set -e
 ASSETS="$(mktemp -d)"
-gh release download v0.6.4 --repo shiluyuan/agent-kernel --dir "$ASSETS"
-(cd "$ASSETS" && sha256sum -c SHA256SUMS)
-WORKER="$ASSETS/agent-kernel-0.6.4-linux-x86_64.tar.gz"
-node cli/create-agent.mjs ../doc-assistant --template sidebar --framework vue --kernel "$WORKER"
+mkdir -p "$ASSETS/ui"
+npm ci
+npm pack --pack-destination "$ASSETS/ui"
+(cd "$ASSETS/ui" && sha256sum *.tgz > SHA256SUMS)
+KIT="$ASSETS/ui/shiluyuan-agent-ui-kit-0.24.0-rc.3.tgz"
+CLI="$PWD/cli/create-agent.mjs"
+```
+
+**两种方式都继续执行以下命令**。从 [Kernel v0.6.4](https://github.com/shiluyuan/agent-kernel/releases/tag/v0.6.4) 取得已有的 Linux worker，保持原始文件名并将校验清单放在同一目录。请核对目标归档的校验结果为 `OK`。
+
+```sh
+mkdir -p "$ASSETS/worker"
+gh release download v0.6.4 --repo shiluyuan/agent-kernel --dir "$ASSETS/worker"
+(cd "$ASSETS/worker" && sha256sum -c SHA256SUMS)
+WORKER="$ASSETS/worker/agent-kernel-0.6.4-linux-x86_64.tar.gz"
+node "$CLI" ../doc-assistant --template sidebar --framework vue --kit "$KIT" --kernel "$WORKER"
 (
   cd ../doc-assistant
   npm install
@@ -42,30 +70,45 @@ node cli/create-agent.mjs ../doc-assistant --template sidebar --framework vue --
 )
 ```
 
-打开[文档侧栏](http://127.0.0.1:4180/)，选中一段文字、引用并发送。切换主对话后检查同一条消息只出现一次。使用 Ctrl+C 停止服务。目标父目录应存在，目标项目目录即使为空也不会被覆盖。端口被占用时用 `PORT=4181 npm start`。
+打开[文档侧栏](http://127.0.0.1:4180/?mode=side)，选中一段文字、引用并发送。切换主对话后检查同一条消息只出现一次。使用 Ctrl+C 停止服务。目标父目录应存在，目标项目目录即使为空也不会被覆盖。端口被占用时用 `PORT=4181 npm start`。
 
 要做浮窗或改写助手，换用新的目录名与对应模板。后续仍在各自目录执行 `npm install`、`npm run check:agent` 和 `npm start`。默认使用本地回显，测试改写时手动编辑预览后再点「应用修改」。检查原文、替换范围及「撤销修改」是否符合预期。
 
 ```sh
-node cli/create-agent.mjs ../floating-helper --template floating --framework react --kernel "$WORKER"
-node cli/create-agent.mjs ../editor-helper --template copilot --framework vue --kernel "$WORKER"
+node "$CLI" ../floating-helper --template floating --framework react --kit "$KIT" --kernel "$WORKER"
+node "$CLI" ../editor-helper --template copilot --framework vue --kit "$KIT" --kernel "$WORKER"
 ```
 
 如果已有当前候选版本的 UI Kit 安装目录，可以从已有应用执行 `./node_modules/.bin/create-agent ../another-app --template chat`。此时会在临时目录离线打包已安装的 Kit，跳过 npm 生命周期脚本。未传入 `--kernel` 时，在新项目运行检查和启动前将 `KERNEL_DIR` 指向[解压后的发行目录](starter.md#准备本地-worker)，必要时用 `KERNEL_BIN` 单独指定 worker。首次安装公共依赖需要 npm 源或完整缓存。
 
 ## 生成多会话工作台或多助手产品
 
-继续在 UI Kit 源码根目录执行。假设同级目录 `../agent-kernel` 已签出与下表匹配的 Host SDK 和客户端源码。沿用上一步的 `WORKER`。若已有对应的三个 npm 归档，直接指定各自的文件路径。
+按 Ctrl+C 停止侧栏，继续使用同一终端中的 `ASSETS`、`CLI`、`KIT` 和 `WORKER`。下面两组命令任选其一准备 Host 和 Client。它们必须按[版本表](../cli/compatibility.json)配套安装。
+
+**从 GitHub 下载**。等 [Kernel Releases](https://github.com/shiluyuan/agent-kernel/releases) 列出 `v0.7.0-rc.4` 的两个 tgz 与校验清单后使用。
 
 ```sh
-set -e
-PACKS="$(mktemp -d)"
-npm pack --ignore-scripts --pack-destination "$PACKS" . ../agent-kernel/bindings/host ../agent-kernel/bindings/node
+PACKS="$ASSETS/sdk"
+mkdir -p "$PACKS"
+gh release download v0.7.0-rc.4 --repo shiluyuan/agent-kernel --dir "$PACKS"
+(cd "$PACKS" && sha256sum -c SHA256SUMS)
+```
+
+**从源码打包**。假设相邻的 `../agent-kernel` 已签出表中配套的 Host 与 Client。
+
+```sh
+PACKS="$ASSETS/sdk"
+mkdir -p "$PACKS"
+npm pack --ignore-scripts --pack-destination "$PACKS" ../agent-kernel/bindings/host ../agent-kernel/bindings/node
 (cd "$PACKS" && sha256sum *.tgz > SHA256SUMS)
-KIT="$PACKS/shiluyuan-agent-ui-kit-0.24.0-rc.3.tgz"
+```
+
+**生成 React 工作台**。下方 `--kernel` 仍然指向 v0.6.4 的 Rust worker。
+
+```sh
 HOST="$PACKS/shiluyuan-agent-host-0.5.0-rc.3.tgz"
 CLIENT="$PACKS/shiluyuan-agent-kernel-client-0.7.0-rc.4.tgz"
-node cli/create-agent.mjs ../agent-workspace --template workspace --framework react \
+node "$CLI" ../agent-workspace --template workspace --framework react \
   --kit "$KIT" --host "$HOST" --client "$CLIENT" \
   --kernel "$WORKER"
 (
@@ -78,10 +121,10 @@ node cli/create-agent.mjs ../agent-workspace --template workspace --framework re
 
 打开[工作台](http://127.0.0.1:4180/)，新建两个会话，各发送一条不同的消息。切换会话并刷新，每条回复应只在原会话中显示一次。停止并重启服务，验证已发送的消息仍可查看。
 
-要并行咨询多位助手，保留上一步的归档变量，在 UI Kit 根目录创建另一个项目。
+要并行咨询多位助手，保留上一步的归档变量，在原目录创建另一个项目。
 
 ```sh
-node cli/create-agent.mjs ../agent-team --template multi-agent --framework vue \
+node "$CLI" ../agent-team --template multi-agent --framework vue \
   --kit "$KIT" --host "$HOST" --client "$CLIENT" --kernel "$WORKER"
 (
   cd ../agent-team
@@ -97,7 +140,22 @@ node cli/create-agent.mjs ../agent-team --template multi-agent --framework vue \
 
 模板演示并行提问和独立回答，不自动转交其他成员的上下文。三名成员默认共用后端与 `project` 工作区。会话隔离无法阻止工具访问同一文件。接入真实项目时按身份和成员分配工作区与权限，设置并发、用量和写入限制。
 
-两种产品都要求同时提供 `--host` 和 `--client`，其他模板不接受这两个参数。默认数据库位于项目的 `.agent-data/`，按模板和后端区分，保持该目录在版本库之外。
+工作台和并行讨论都要求同时提供 `--host` 和 `--client`，它们已启用存储，不能再加 `--durable`。前四种模板只有在启用 `--durable` 时才接受这两个参数。默认数据库位于项目的 `.agent-data/`，按模板和后端区分，保持该目录在版本库之外。
+
+### 让侧栏在服务重启后保留消息
+
+沿用上述四个归档，启动独立的 React 侧栏。发送一条消息后停止服务，再到 `../saved-sidebar` 执行 `npm start`。检查已完成的消息仍可查看。文档正文和未发送草稿需要另外保存，详见[持久化说明](single-agent.md)。
+
+```sh
+node "$CLI" ../saved-sidebar --template sidebar --framework react --durable \
+  --kit "$KIT" --host "$HOST" --client "$CLIENT" --kernel "$WORKER"
+(
+  cd ../saved-sidebar
+  npm install
+  npm run check:agent
+  npm start
+)
+```
 
 ## 修改生成的项目
 
@@ -127,10 +185,10 @@ node cli/create-agent.mjs ../agent-team --template multi-agent --framework vue \
 | 组件 | 已验证的组合 |
 | --- | --- |
 | UI Kit 与 CLI | `0.24.0-rc.3` |
-| 工作台及并行讨论的 Host SDK | `0.5.0-rc.3` |
-| 工作台及并行讨论单独安装的 Node 客户端 | `0.7.0-rc.4` |
+| 持久化单 Agent、工作台及并行讨论的 Host SDK | `0.5.0-rc.3` |
+| 持久化单 Agent、工作台及并行讨论单独安装的 Node 客户端 | `0.7.0-rc.4` |
 | Linux worker | `0.6.4` |
-| 前四种模板从 Kernel 目录加载的客户端 | `0.6.4`、`0.7.0-rc.1` 或 `0.7.0-rc.4` |
+| 前四种模板在轻量模式下从 Kernel 目录加载的客户端 | `0.6.4` 或 `0.7.0-rc.1` 至 `0.7.0-rc.4` |
 
 - [版本清单](../cli/compatibility.json)规定可组合的版本。生成器检查包名、版本和模板文件，工作台和并行讨论还校验 Host SDK 对客户端的精确要求。
 - 仅从可信来源取得代码与归档。Linux 包必须带有同目录的 `.sha256` 校验文件或 `SHA256SUMS` 对应记录，格式与 `sha256sum 文件名` 一致。提供 npm 归档的校验记录时也会核对。使用 `--kit` 可以保留指定归档的原始字节。
