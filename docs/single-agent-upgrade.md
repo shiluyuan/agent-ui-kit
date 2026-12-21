@@ -21,7 +21,7 @@
 
 ## 候选版本验收记录
 
-本次基线为 UI Kit 0.22.0-rc.1、Host 0.4.0-rc.1、Client 0.7.0-rc.3 和 Linux worker 0.6.4。[本机启动与复验](solo-lab.md)提供命令和接入示例。[宿主接口](https://github.com/shiluyuan/agent-kernel/blob/main/docs/agent-turns.md)说明存储、授权和幂等边界。
+本次基线为 UI Kit 0.22.0-rc.1、Host 0.4.0-rc.1、Client 0.7.0-rc.4 和 Linux worker 0.6.4。[本机启动与复验](solo-lab.md)提供命令和接入示例。[宿主接口](https://github.com/shiluyuan/agent-kernel/blob/main/docs/agent-turns.md)说明存储、授权和幂等边界。
 
 | 范围 | 本轮结果 | 证据与限制 |
 | --- | --- | --- |

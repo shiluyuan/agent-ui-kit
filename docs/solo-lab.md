@@ -4,7 +4,7 @@
 
 ## 先跑通两轮
 
-要求 Node.js 24.9+，从 UI Kit 源码根目录运行。配套版本为 UI Kit 0.24.0-rc.2、Host 0.5.0-rc.2、Kernel Client 0.7.0-rc.3。把两个仓库放在同一父目录。用 Host 安装包时，可省略 AGENT_HOST_DIR，需确保已在本项目中安装配套的 Host 和 Client。
+要求 Node.js 24.9+，从 UI Kit 源码根目录运行。配套版本为 UI Kit 0.24.0-rc.3、Host 0.5.0-rc.3、Kernel Client 0.7.0-rc.4。把两个仓库放在同一父目录。用 Host 安装包时，可省略 AGENT_HOST_DIR，需确保已在本项目中安装配套的 Host 和 Client。
 
 ```sh
 npm ci
@@ -19,7 +19,7 @@ npm run demo:solo
 
 ## 断点续接与长期记忆
 
-UI Kit 0.24.0-rc.2 配合 Host 0.5.0-rc.2。默认演练仍使用内存。如需进程重启后恢复，在配置好 AGENT_HOST_DIR 后启用独立目录。
+UI Kit 0.24.0-rc.3 配合 Host 0.5.0-rc.3。默认演练仍使用内存。如需进程重启后恢复，在配置好 AGENT_HOST_DIR 后启用独立目录。
 
 ```sh
 export SOLO_DIRECTORY="$HOME/.local/share/agent-solo"
