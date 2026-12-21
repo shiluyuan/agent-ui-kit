@@ -41,7 +41,13 @@ export function createProvider({ key, session }) {
         }),
       },
     );
-    if (!response.ok) throw Error("OpenCode HTTP " + response.status);
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      throw Object.assign(Error("OpenCode HTTP " + response.status), {
+        status: response.status,
+        retryAfter: response.headers.get("retry-after"),
+      });
+    }
     const json = await response.json(),
       message = json.choices?.[0]?.message,
       usage = json.usage;

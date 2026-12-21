@@ -32,9 +32,12 @@
         <section id="question"></section>
         <div id="trace"></div>
         <div id="progress" hidden role="status"></div>
+        <div id="recovery"></div>
         <div id="action"></div>
         <section id="answer"></section>
         <div id="result"></div>
+        <div id="recalled" hidden></div>
+        <div id="files" hidden></div>
         <footer>
           <span id="status" role="status"></span
           ><button id="start" disabled>开始演练</button>
@@ -89,6 +92,26 @@
           <button id="remember">保存偏好</button>
           <button id="forget">恢复默认</button>
           <p role="status" id="feedback"></p>
+          <h3>工作区记忆</h3>
+          <p id="memory-mode" class="hint"></p>
+          <div id="memory-list"></div>
+          <label class="memo"
+            >约定名称<input
+              id="memo-key"
+              maxlength="64"
+              placeholder="例如，统计口径"
+          /></label>
+          <label class="memo"
+            >约定内容<textarea
+              id="memo-body"
+              rows="2"
+              maxlength="600"
+              placeholder="例如，工单按受理日期汇总"
+            ></textarea>
+          </label>
+          <button id="memo-save">记住</button>
+          <button id="memo-cancel" hidden>取消修改</button>
+          <p id="memo-status" role="status"></p>
         </div>
       </aside>
     </main>

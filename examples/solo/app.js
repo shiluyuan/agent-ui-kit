@@ -1,4 +1,6 @@
 import {
+  mountRunRecovery,
+  mountArtifactSet,
   agentDiagnostics,
   mountArtifactEditor,
   replayEvents,
@@ -90,6 +92,11 @@ function guard() {
   $("enabled").disabled ||= latest.started;
   $("start").disabled ||= latest.started || !$("enabled").checked;
   $("forget").disabled ||= !latest.preferences.value.presentation;
+  $("files").inert = busy && editing !== "files";
+  $("answer").inert = busy && editing !== "answer";
+  $("action").inert = !!editing;
+  $("settings").inert = busy;
+  $("recovery").inert = busy;
 }
 function progress(text = "") {
   $("progress").hidden = !text;
@@ -173,7 +180,7 @@ function show(view, at = view.events.length) {
           title: "",
           history: view.history,
           onEditing(value) {
-            editing = value;
+            editing = value ? "answer" : false;
             guard();
           },
           async save(change, signal) {
@@ -237,10 +244,130 @@ function show(view, at = view.events.length) {
     $("log").append(li);
   }
 }
+let closeRecovery, closeFiles, correction;
+function displayMemory(view) {
+  $("memory-mode").textContent =
+    (view.durable ? "本机保存，跨会话检索。" : "重启后清除。") +
+    "只在本机提示，演练不向模型发送约定。";
+  $("memory-list").replaceChildren();
+  for (const row of view.memory.items) {
+    const line = document.createElement("div"),
+      title = document.createElement("b"),
+      body = document.createElement("p");
+    title.textContent = row.id;
+    body.textContent = row.content;
+    line.append(title, body);
+    for (const action of ["correct", "forget"]) {
+      const b = document.createElement("button");
+      b.textContent = action === "correct" ? "修改" : "忘记";
+      b.onclick = () => {
+        if (action === "forget") {
+          void remember({ action, key: row.id });
+          return;
+        }
+        correction = { id: row.id, revision: latest.memory.revision };
+        $("memo-key").value = row.id;
+        $("memo-key").disabled = true;
+        $("memo-body").value = row.content;
+        $("memo-body").focus();
+        $("memo-save").textContent = "确认修改";
+        $("memo-cancel").hidden = false;
+      };
+      line.append(b);
+    }
+    $("memory-list").append(line);
+  }
+  $("recalled").hidden = !view.recalled.length;
+  $("recalled").textContent =
+    "本轮相关约定　" + view.recalled.map((m) => m.content).join(" · ");
+}
+function resetMemory() {
+  correction = undefined;
+  $("memo-key").disabled = false;
+  $("memo-key").value = $("memo-body").value = "";
+  $("memo-save").textContent = "记住";
+  $("memo-cancel").hidden = true;
+}
+async function remember(change) {
+  if (editing || working) return;
+  working = true;
+  guard();
+  try {
+    const data = await api("memory", {
+      revision:
+        change.action === "correct"
+          ? correction.revision
+          : latest.memory.revision,
+      change,
+    });
+    Object.assign(latest, data);
+    resetMemory();
+    displayMemory(latest);
+    $("memo-status").textContent =
+      change.action === "forget" ? "已忘记" : "已保存";
+  } catch (e) {
+    $("memo-status").textContent =
+      e instanceof AgentStateConflict
+        ? "已有同名约定或版本已变化，请刷新核对后再修改。"
+        : "请输入名称和约定内容。";
+  } finally {
+    working = false;
+    guard();
+  }
+}
+$("memo-cancel").onclick = resetMemory;
+$("memo-save").onclick = () =>
+  remember({
+    action: correction ? "correct" : "remember",
+    key: $("memo-key").value,
+    content: $("memo-body").value,
+  });
 function render(view) {
   dispose?.();
   dispose = undefined;
   latest = view;
+  closeRecovery?.();
+  closeFiles?.();
+  displayMemory(view);
+  const files = view.files.filter((f) => f.id !== view.primary);
+  $("files").hidden = !files.length;
+  if (files.length)
+    closeFiles = mountArtifactSet($("files"), {
+      files,
+      read: async (id, signal) => (await api("file", { id }, signal)).history,
+      save: (documentId, change, signal) =>
+        api("revise", { documentId, ...change }, signal),
+      onEditing: (value) => {
+        editing = value ? "files" : false;
+        guard();
+      },
+    });
+  if (view.recovery)
+    closeRecovery = mountRunRecovery(
+      $("recovery"),
+      view.recovery,
+      async ({ revision, confirmUncertain }) => {
+        if (working || editing) return;
+        working = true;
+        guard();
+        progress("正在接续已保存的进度…");
+        try {
+          render(
+            await api("retry", {
+              stage: view.recovery.stage,
+              attempt: revision,
+              confirmUncertain,
+            }),
+          );
+        } catch {
+          render(await api("view"));
+        } finally {
+          working = false;
+          progress();
+          guard();
+        }
+      },
+    );
   if (view.working) {
     progress("恢复运行状态…");
     setTimeout(() => {
@@ -319,7 +446,9 @@ function render(view) {
         : view.working
           ? "处理中，稍后刷新状态。"
           : view.started
-            ? "本次请求结果未确认，请核对后重启演练。"
+            ? view.recovery?.stage === "two"
+              ? "已保存工具结果，恢复时不重复调用工具。"
+              : "首轮尚未完成。"
             : ready
               ? "选择日期后，由同一个助手继续回答。"
               : "日期工具已停用，请在能力中开启。",

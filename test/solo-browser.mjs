@@ -266,6 +266,29 @@ try {
     );
   }
   await pause(700);
+  await q('[data-tab="settings"]').click();
+  await q("#memo-key").fill("统计口径");
+  await q("#memo-body").fill("本报告按受理日期汇总工单，按渠道核对。");
+  await q("#memo-save").click();
+  await q("#recalled").filter({ hasText: "受理日期" }).waitFor();
+  await pause(1100);
+  await q("#files select[aria-label=选择工作区文件]").selectOption({
+    index: 1,
+  });
+  await q("#files .auk-editor-text").filter({ hasText: "邮件,24" }).waitFor();
+  await pause(900);
+  await q("#files button:text-is('编辑')").click();
+  await q("#files textarea").fill(
+    "渠道,受理工单量\n在线,7\n电话,11\n邮件,24\n合计,42",
+  );
+  await pause(700);
+  await q("#files button:text-is('保存新版本')").click();
+  await q("#files [role=status]").filter({ hasText: "已保存 v2" }).waitFor();
+  await q("#files .auk-editor select").selectOption("1");
+  await q("#files summary").click();
+  assert.match(await q("#files ins").textContent(), /合计,42/);
+  await pause(1200);
+  await q("#files select[aria-label=选择工作区文件]").selectOption("");
   await q('[data-tab="events"]').click();
   await q("#replay").click();
   await page.waitForFunction(() => !document.getElementById("replay").disabled);

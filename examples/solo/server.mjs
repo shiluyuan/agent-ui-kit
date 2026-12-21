@@ -1,13 +1,36 @@
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, mkdir, writeFile, stat } from "node:fs/promises";
 import { randomBytes, randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
-import { reviseTextArtifact } from "@shiluyuan/agent-ui-kit/core";
-import { projectAgUiRun } from "@shiluyuan/agent-ui-kit/adapters/ag-ui";
-import { createProvider, model, question, dataset } from "./model.mjs";
+import { openWorkspace } from "./workspace.mjs";
+import { createProvider, model, dataset } from "./model.mjs";
 
+async function storage(directory) {
+  if (!directory) return { filename: ":memory:", key: randomBytes(32) };
+  await mkdir(directory, { recursive: true, mode: 0o700 });
+  const path = resolve(directory, "workspace.key"),
+    filename = resolve(directory, "workspace.sqlite");
+  try {
+    return { filename, key: await readFile(path) };
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+    if (
+      await stat(filename).then(
+        () => true,
+        (e) => {
+          if (e.code !== "ENOENT") throw e;
+          return false;
+        },
+      )
+    )
+      throw Error("Missing workspace key");
+    const key = randomBytes(32);
+    await writeFile(path, key, { flag: "wx", mode: 0o600 });
+    return { filename, key };
+  }
+}
 const dateOk = (d) =>
   typeof d === "string" &&
   /^20\d\d-\d\d-\d\d$/.test(d) &&
@@ -16,19 +39,26 @@ const dateOk = (d) =>
 export async function serveSolo({
   key,
   port = 0,
-  preferencesPath = ":memory:",
+  directory,
+  threadId = "main",
+  now = Date.now,
+  preferencesPath = directory
+    ? resolve(directory, "preferences.sqlite")
+    : ":memory:",
 } = {}) {
-  const {
-    openAgentTurns,
-    TurnConflict,
-    createAgentPipeline,
-    resolveCapabilities,
-    requireCapabilities,
-    openPreferenceStore,
-    PreferenceConflict,
-  } = await (process.env.AGENT_HOST_DIR
+  const host = await (process.env.AGENT_HOST_DIR
     ? import(pathToFileURL(resolve(process.env.AGENT_HOST_DIR, "index.mjs")))
     : import("@shiluyuan/agent-host"));
+  const {
+    TurnConflict,
+    PreferenceConflict,
+    openPreferenceStore,
+    openAgentTurns,
+    createAgentPipeline,
+  } = host;
+  const disk = await storage(directory);
+  if (typeof threadId !== "string" || !threadId.trim() || threadId.length > 120)
+    throw Error("Invalid thread");
   const base = import.meta.dirname,
     read = (name) => readFile(resolve(base, name), "utf8");
   const bundle = await build({
@@ -60,9 +90,9 @@ export async function serveSolo({
     ownerId: "local",
     agentId: "solo",
     provider: key ? model : "fixture",
-    threadId: randomUUID(),
+    threadId: directory ? "session:" + threadId : randomUUID(),
   };
-  const provider = createProvider({ key, session: scope.threadId });
+  const provider = createProvider({ key, session: randomUUID() });
   const invoke = createAgentPipeline({
     authorize: (ctx) =>
       ctx.threadId === scope.threadId &&
@@ -70,8 +100,7 @@ export async function serveSolo({
       ctx.provider === scope.provider,
   });
   const store = openAgentTurns({
-    filename: ":memory:",
-    key: randomBytes(32),
+    ...disk,
     authorize: (s, op, j) =>
       s.ownerId === scope.ownerId && (!j || j.name === "select_period"),
     validate: (j, reply) => {
@@ -84,8 +113,6 @@ export async function serveSolo({
     },
     validateState: (v) => dateOk(v?.date) && Object.keys(v).length === 1,
   });
-  store.saveState(scope, 0, { date: "2026-06-01" });
-  const identity = { org: "solo", subject: scope.ownerId, scope: "user" };
   const preferences = openPreferenceStore({
     path: preferencesPath,
     validate: (v) =>
@@ -93,210 +120,18 @@ export async function serveSolo({
       (Object.keys(v).length === 1 &&
         ["both", "table", "chart"].includes(v.presentation)),
   });
-  const tool = { kind: "tool", id: "select_period" };
-  const toolScope = {
-    botId: scope.agentId,
-    conversationId: scope.threadId,
-    mode: "chat",
-  };
-  let enabled = true,
-    generation = 1,
-    history = [],
-    waitingSince;
-  const timings = { modelMs: [] };
-  function catalog() {
-    return resolveCapabilities({
-      scope: toolScope,
-      version: String(generation),
-      items: [
-        {
-          ...tool,
-          label: "选择统计日期",
-          issues: enabled
-            ? []
-            : [
-                {
-                  state: "disabled",
-                  code: "DISABLED",
-                  message: "本次演练已停用此工具",
-                },
-              ],
-        },
-      ],
-    });
-  }
-  function admit(revision) {
-    requireCapabilities(catalog(), {
-      scope: toolScope,
-      revision,
-      selected: [tool],
-    });
-  }
-  async function timed(run, fn) {
-    const start = performance.now();
-    try {
-      return await invoke(scope, run, fn);
-    } finally {
-      if (key) timings.modelMs.push(performance.now() - start);
-    }
-  }
-  let events = [],
-    first,
-    finished = false,
-    working = false,
-    result,
-    started = false;
-  const capabilities = {
-    tools: { supported: true, clientProvided: true },
-    state: { snapshots: true },
-    reasoning: { supported: false },
-  };
-  function view(inFlight=false) {
-    return {
-      question,
-      model: scope.provider,
-      capabilities,
-      history,
-      timings,
-      working:inFlight,
-      started,
-      catalog: catalog(),
-      preferences: preferences.read(identity),
-      persistent: preferencesPath !== ":memory:",
-      events,
-      finished,
-      state: store.loadState(scope),
-      result,
-      pending: first && !finished ? store.pending(scope, "one").pending : [],
-    };
-  }
-  function append(drafts) {
-    for (const draft of drafts)
-      events.push({
-        ...draft,
-        id: "e" + (events.length + 1),
-        sequence: events.length + 1,
-        createdAt: new Date().toISOString(),
-        version: 1,
-        sessionId: "demo",
-      });
-  }
-  async function dispatch(op, body) {
-    if (op === "view") return view(working);
-    if (working) throw new TurnConflict("Busy");
-    if (op === "configure") {
-      if (
-        started ||
-        typeof body.enabled !== "boolean" ||
-        body.revision !== catalog().revision
-      )
-        throw new TurnConflict("Policy changed");
-      enabled = body.enabled;
-      generation++;
-      return view();
-    }
-    if (op === "preferences") {
-      preferences.commit(identity, body.revision, { value: body.value });
-      return view();
-    }
-    if (op === "revise") {
-      if (!finished || !history.length) throw Error("No report");
-      const receipt = reviseTextArtifact(history, body);
-      if (receipt.history.length > 50) throw Error("Revision limit");
-      history = receipt.history;
-      return receipt;
-    }
-    if (op === "state" && finished) throw new TurnConflict("Already complete");
-    if (op === "state") return store.saveState(scope, body.version, body.value);
-    if (op === "start") {
-      if (first) return view();
-      if (started) throw new TurnConflict("Start already sent");
-      admit(body.revision);
-      started = true;
-      working = true;
-      try {
-        const turn = await timed("one", () =>
-          provider.start(scope.threadId, "one"),
-        );
-        const drafts = projectAgUiRun(turn.events, { requestRunId: "one" });
-        const data = store.record(scope, turn);
-        first = data.pending[0];
-        waitingSince = performance.now();
-        append(drafts);
-        return view();
-      } finally {
-        working = false;
-      }
-    }
-    if (op !== "answer" || !first) throw Error("Invalid action");
-    if (finished) return view();
-    if (body.version !== store.loadState(scope).version)
-      throw new TurnConflict("Refresh the state");
-    working = true;
-    try {
-      const date = store.loadState(scope).value.date;
-      if (
-        body.id !== first.id ||
-        !(
-          body.status === "cancelled" ||
-          (body.status === "resolved" && body.date === date)
-        )
-      )
-        throw Error("Invalid response");
-      admit(body.revision);
-      const toolStart = performance.now();
-      const base = { id: first.id, kind: "tool", status: body.status };
-      const response =
-        body.status === "cancelled"
-          ? base
-          : {
-              ...base,
-              claim: store.claim(scope, "one", first.id).claim,
-              content: JSON.stringify(dataset(date)),
-            };
-      store.answer(scope, "one", response);
-      const reservation = store.prepare(scope, "one", "two", body.version);
-      if (!reservation.fresh) throw new TurnConflict("Already continued");
-      append([
-        {
-          runId: "one",
-          type: "tool.completed",
-          data: {
-            callId: first.id,
-            status: body.status === "resolved" ? "succeeded" : "cancelled",
-            ...(response.content
-              ? { output: JSON.parse(response.content) }
-              : {}),
-          },
-        },
-      ]);
-      timings.userWaitMs = toolStart - waitingSince;
-      timings.toolMs = performance.now() - toolStart;
-      const finish = () => provider.finish(reservation.input);
-      const next = response.content
-        ? await timed("two", finish)
-        : await invoke(scope, "two", finish);
-      const drafts = projectAgUiRun(next.events, { requestRunId: "two" });
-      store.record(scope, next);
-      append(drafts);
-      finished = true;
-      result = response.content ? JSON.parse(response.content) : null;
-      if (result)
-        history = [
-          {
-            version: 1,
-            text:
-              result.date +
-              " 共受理 " +
-              next.messages.at(-1).content +
-              " 件工单。",
-          },
-        ];
-      return view();
-    } finally {
-      working = false;
-    }
-  }
+  const dispatch = openWorkspace({
+    host,
+    scope,
+    provider,
+    store,
+    preferences,
+    preferencesPath,
+    key,
+    invoke,
+    durable: !!directory,
+    now,
+  });
   const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -327,6 +162,7 @@ export async function serveSolo({
     }
     res.setHeader("Content-Type", "application/json");
     try {
+      req.setEncoding("utf8");
       let body = "";
       for await (const chunk of req) {
         body += chunk;
@@ -342,7 +178,7 @@ export async function serveSolo({
           ? 409
           : 400;
       const code =
-        error instanceof TurnConflict
+        error instanceof TurnConflict || error instanceof PreferenceConflict
           ? "状态已变更，请刷新后重试"
           : /^OpenCode HTTP \d{3}$/.test(error.message)
             ? error.message
@@ -369,6 +205,8 @@ if (
   console.log(
     (
       await serveSolo({
+        directory: process.env.SOLO_DIRECTORY,
+        threadId: process.env.SOLO_THREAD,
         preferencesPath: process.env.SOLO_PREFERENCES,
         key: live ? process.env.ARK_MODEL_API_KEY : undefined,
       })

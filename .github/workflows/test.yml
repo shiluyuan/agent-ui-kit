@@ -53,7 +53,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: shiluyuan/agent-kernel
-          ref: 22f16b879be12738466d725235c40e54ef9e5492
+          ref: 7c7bc880e2e0a38ae49c07a0eb25f7e544504c07
           sparse-checkout: bindings/host
           path: solo-host
           persist-credentials: false

@@ -105,7 +105,11 @@ export function mountArtifactEditor(
   });
   replaceBar.append(replacement, replace);
   bar.append(title, versions, edit, restore, cancel, save);
-  wrap.append(bar, read, remote, draft, replaceBar, notice, review);
+  const diff = create("details"),
+    diffBody = create("div");
+  diff.className = "auk-diff";
+  diff.append(create("summary", "对比最新版"), diffBody);
+  wrap.append(bar, read, diff, remote, draft, replaceBar, notice, review);
   function fill() {
     versions.replaceChildren(
       ...[...history].reverse().map((v) => {
@@ -127,6 +131,38 @@ export function mountArtifactEditor(
   }
   function render() {
     const latest = selected() === current();
+    diff.hidden = latest || editing;
+    if (!diff.hidden) {
+      const before = Array.from(selected().text),
+        after = Array.from(current().text);
+      let a = 0,
+        b = 0;
+      while (
+        a < Math.min(before.length, after.length) &&
+        before[a] === after[a]
+      )
+        a++;
+      while (
+        b < Math.min(before.length, after.length) - a &&
+        before[before.length - 1 - b] === after[after.length - 1 - b]
+      )
+        b++;
+      const left = create("p"),
+        right = create("p");
+      left.append(
+        "v" + selected().version + "　",
+        before.slice(0, a).join(""),
+        create("del", before.slice(a, before.length - b).join("")),
+        before.slice(before.length - b).join(""),
+      );
+      right.append(
+        "v" + current().version + "　",
+        after.slice(0, a).join(""),
+        create("ins", after.slice(a, after.length - b).join("")),
+        after.slice(after.length - b).join(""),
+      );
+      diffBody.replaceChildren(left, right);
+    }
     read.hidden = editing;
     read.textContent = selected().text;
     edit.hidden = editing || !latest;
