@@ -4,7 +4,7 @@
 
 ## 先跑通两轮
 
-要求 Node.js 24.9+，从 UI Kit 源码根目录运行。配套版本为 UI Kit 0.22.0-rc.1、Host 0.4.0-rc.1、Kernel Client 0.7.0-rc.2。把两个仓库放在同一父目录。用 Host 安装包时，可省略 AGENT_HOST_DIR，需确保已在本项目中安装配套的 Host 和 Client。
+要求 Node.js 24.9+，从 UI Kit 源码根目录运行。配套版本为 UI Kit 0.22.0-rc.2、Host 0.4.0-rc.2、Kernel Client 0.7.0-rc.2。把两个仓库放在同一父目录。用 Host 安装包时，可省略 AGENT_HOST_DIR，需确保已在本项目中安装配套的 Host 和 Client。
 
 ```sh
 npm ci
@@ -80,3 +80,17 @@ node test/agent-surfaces.mjs
 ```
 
 设置 KERNEL_REPO 才会加跑官方客户端与 Host 的两条本地 HTTP/SSE 续接测试。设置 ARK_REPO 可再检查真实 ReadingSettings 组件。产品投影测试所需的 LOOM_REPO、MRI_REPO、KERNEL_REPO 和 ANSWER_FILE 见 test/product-projections.mjs，PGLITE_MODULE 可指向 PGlite 入口进行临时表验证。真实模型浏览器验收需显式执行 `node test/solo-browser.mjs --live`。本地业务接入参考 [示例服务](../examples/solo/server.mjs) 和 [浏览器渲染](../examples/solo/app.js)。
+
+## 弱网恢复（0.22.0-rc.2）
+
+httpEventSource 的第三个参数接受 requestTimeoutMs、idleTimeoutMs 和 maxBufferSize。默认请求超时 30 秒，SSE 连续 90 秒未收到任何字节会从已确认游标重连。注释心跳也会重置计时。默认解析缓冲上限为 4,194,304 个字符，溢出或分页游标循环会请求快照。401 和 403 仍走原有认证策略。429 和 503 遵守 Retry-After，支持秒数和 HTTP 日期。
+
+```js
+const source = httpEventSource(urls, "same-origin", {
+  requestTimeoutMs: 30000,
+  idleTimeoutMs: 45000, // 服务端每 15 秒发送心跳
+  maxBufferSize: 8 * 1024 * 1024
+})
+```
+
+已有业务流协议可像 Ark 一样从 core 导入 fetchEventStream(url, init, timeoutMs) 和 retryAfterMs(header)。前者只限制建立连接的时间，读取阶段需由业务处理心跳及取消。后者返回毫秒数。等待限流结束前请勿因网络恢复而提前重发。只用于可重放读取，不用于提交工具或模型请求。

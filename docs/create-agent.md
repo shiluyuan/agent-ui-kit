@@ -62,8 +62,8 @@ set -e
 PACKS="$(mktemp -d)"
 npm pack --ignore-scripts --pack-destination "$PACKS" . ../agent-kernel/bindings/host ../agent-kernel/bindings/node
 (cd "$PACKS" && sha256sum *.tgz > SHA256SUMS)
-KIT="$PACKS/shiluyuan-agent-ui-kit-0.22.0-rc.1.tgz"
-HOST="$PACKS/shiluyuan-agent-host-0.4.0-rc.1.tgz"
+KIT="$PACKS/shiluyuan-agent-ui-kit-0.22.0-rc.2.tgz"
+HOST="$PACKS/shiluyuan-agent-host-0.4.0-rc.2.tgz"
 CLIENT="$PACKS/shiluyuan-agent-kernel-client-0.7.0-rc.2.tgz"
 node cli/create-agent.mjs ../agent-workspace --template workspace --framework react \
   --kit "$KIT" --host "$HOST" --client "$CLIENT" \
@@ -126,8 +126,8 @@ node cli/create-agent.mjs ../agent-team --template multi-agent --framework vue \
 
 | 组件 | 已验证的组合 |
 | --- | --- |
-| UI Kit 与 CLI | `0.22.0-rc.1` |
-| 工作台及并行讨论的 Host SDK | `0.4.0-rc.1` |
+| UI Kit 与 CLI | `0.22.0-rc.2` |
+| 工作台及并行讨论的 Host SDK | `0.4.0-rc.2` |
 | 工作台及并行讨论单独安装的 Node 客户端 | `0.7.0-rc.2` |
 | Linux worker | `0.6.4` |
 | 前四种模板从 Kernel 目录加载的客户端 | `0.6.4`、`0.7.0-rc.1` 或 `0.7.0-rc.2` |

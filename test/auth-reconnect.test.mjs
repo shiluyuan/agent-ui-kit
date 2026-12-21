@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createServer } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
-import { httpEventSource, watchConversation } from "../dist/core/index.js";
+import {
+  httpEventSource,
+  watchConversation,
+  fetchEventStream,
+} from "../dist/core/index.js";
 const until = async (predicate) => {
   for (let n = 0; n < 200; n++) {
     if (predicate()) return;
@@ -20,7 +24,13 @@ const event = (sequence, text) => ({
   type: "message.delta",
   data: { messageId: "m", role: "assistant", text },
 });
-async function harness(t, handler, refresh, initialSnapshot = false) {
+async function harness(
+  t,
+  handler,
+  refresh,
+  initialSnapshot = false,
+  options = {},
+) {
   const requests = [];
   const server = createServer((req, res) => {
     const url = new URL(req.url, "http://localhost");
@@ -37,7 +47,7 @@ async function harness(t, handler, refresh, initialSnapshot = false) {
       stream: (c) => url + "/stream?c=" + c,
     },
     "same-origin",
-    { onUnauthorized: refresh },
+    { onUnauthorized: refresh, ...options },
   );
   let latest;
   const states = [];
@@ -292,4 +302,140 @@ test("resync never exposes a partial rollback from a lagging replica", async (t)
   await until(() => visible.at(-1) === 3);
   assert.equal(snapshots, 2);
   assert.ok(visible.slice(visible.indexOf(2)).every((n) => n >= 2));
+});
+
+test("silent sockets, stalled paged bodies and replayed cursors recover once", async (t) => {
+  let streams = 0,
+    pages = 0;
+  const h = await harness(
+    t,
+    (url, r) => {
+      if (url.pathname === "/page") {
+        if (++pages === 1) {
+          r.write("{");
+          return;
+        }
+        return json(r, {
+          events: pages === 2 ? [event(1, "甲")] : [],
+          nextCursor: "1",
+        });
+      }
+      r.writeHead(200, { "content-type": "text/event-stream" });
+      if (++streams === 1) {
+        r.write(": ping\n\n");
+        return;
+      }
+      r.write(
+        "data: " +
+          JSON.stringify({
+            events: [event(1, "甲"), event(2, "乙")],
+            nextCursor: "2",
+          }) +
+          "\n\n",
+      );
+    },
+    undefined,
+    false,
+    { requestTimeoutMs: 300, idleTimeoutMs: 130 },
+  );
+  await until(() => h.current()?.state.sequence === 2);
+  h.stop();
+  assert.deepEqual(
+    h.requests.map((x) => x[1]),
+    ["0", "0", "1", "1", "1"],
+  );
+  assert.equal([...h.current().state.entries.values()][0].text, "甲乙");
+  assert.equal(h.states.filter((v) => v === "disconnected").length, 2);
+});
+
+test("overflow in a partial SSE frame resyncs from snapshot, not from broken bytes", async (t) => {
+  let opens = 0;
+  const h = await harness(
+    t,
+    (u, r) => {
+      if (u.pathname === "/snapshot")
+        return json(r, { events: [event(1, "restored")], cursor: "1" });
+      if (u.pathname === "/page")
+        return json(r, { events: [], nextCursor: u.searchParams.get("c") });
+      r.writeHead(200, { "content-type": "text/event-stream" });
+      r.write(++opens === 1 ? "data: " + "x".repeat(300) : ": ok\n\n");
+    },
+    undefined,
+    false,
+    { maxBufferSize: 256 },
+  );
+  await until(() => opens === 2 && h.current()?.state.sequence === 1);
+  assert.equal(h.requests.filter((x) => x[0] === "/snapshot").length, 1);
+});
+
+test("503 retry-after suppresses early reconnects", async (t) => {
+  let pages = 0;
+  const h = await harness(t, (u, r) => {
+    if (u.pathname === "/page" && ++pages === 1) {
+      r.writeHead(503, { "Retry-After": "1" });
+      r.end();
+      return;
+    }
+    if (u.pathname === "/page") return json(r, { events: [], nextCursor: "0" });
+    r.writeHead(200, { "content-type": "text/event-stream" });
+    r.write(":ok\n\n");
+  });
+  await until(() => h.states.includes("disconnected"));
+  await sleep(200);
+  assert.equal(pages, 1);
+  await until(() => h.states.includes("connected"));
+  assert.equal(pages, 2);
+});
+test("cycling history pages force a new snapshot instead of spinning", async (t) => {
+  let snapshots = 0,
+    reads = 0,
+    stop;
+  const states = [];
+  stop = watchConversation(
+    "room",
+    {
+      async readPage(c) {
+        reads++;
+        return snapshots
+          ? { events: [], nextCursor: "end" }
+          : { events: [], hasMore: true, nextCursor: c === "a" ? "b" : "a" };
+      },
+      async readSnapshot() {
+        snapshots++;
+        return { events: [], cursor: "end" };
+      },
+      subscribe() {
+        return () => {};
+      },
+    },
+    (x) => states.push(x.connection),
+    2,
+  );
+  t.after(stop);
+  await until(() => states.includes("connected"));
+  assert.equal(snapshots, 1);
+  assert.equal(reads, 4);
+});
+test("handshake deadline releases stalled fetch, but a healthy response stays open", async (t) => {
+  const server = createServer((req, res) => {
+    if (req.url === "/silent") return;
+    assert.equal(req.headers.accept, "text/event-stream");
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.write(": ok\n\n");
+  });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const url = "http://127.0.0.1:" + server.address().port;
+  await assert.rejects(fetchEventStream(url + "/silent", {}, 120), /timeout/);
+  const parent = new AbortController();
+  const response = await fetchEventStream(url, { signal: parent.signal }, 250);
+  const reader = response.body.getReader();
+  await reader.read();
+  await sleep(320);
+  assert.equal(parent.signal.aborted, false);
+  parent.abort();
+  await assert.rejects(reader.read(), /abort/i);
 });

@@ -2,7 +2,7 @@
 
 [组件、配置继承与 --design 生成项目](studio.md) · [AG-UI 一致性与重连](ag-ui-recovery.md)
 
-UI Kit `0.22.0-rc.1`。使用仓库源码和 Node 24，先执行 `npm ci`，再执行 `npm run demo:designer`。访问终端打印的地址。无需模型、数据库或业务凭据。回放在本机使用合成记录，面板中的时间来自样例数据。
+UI Kit `0.22.0-rc.2`。使用仓库源码和 Node 24，先执行 `npm ci`，再执行 `npm run demo:designer`。访问终端打印的地址。无需模型、数据库或业务凭据。回放在本机使用合成记录，面板中的时间来自样例数据。
 
 ## 复现一段回答
 

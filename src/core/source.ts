@@ -1,5 +1,11 @@
-import { SourceAccessError } from "./http-source.js";
-export { httpEventSource, SourceAccessError } from "./http-source.js";
+import { SourceAccessError, SourceRetryError } from "./http-source.js";
+export {
+  httpEventSource,
+  fetchEventStream,
+  retryAfterMs,
+  SourceAccessError,
+  SourceRetryError,
+} from "./http-source.js";
 import {
   restoreCheckpoint,
   type ConversationCheckpoint,
@@ -143,7 +149,10 @@ export function watchConversation(
       if (!stopped)
         timer = setTimeout(
           connect,
-          Math.round(ceiling * (0.5 + Math.random() / 2)),
+          Math.max(
+            reason instanceof SourceRetryError ? reason.retryAfterMs : 0,
+            Math.round(ceiling * (0.5 + Math.random() / 2)),
+          ),
         );
     }
     emit("connecting");
@@ -187,9 +196,13 @@ export function watchConversation(
         needsSnapshot = false;
       }
       let page: Page;
+      const cursors = new Set([cursor]);
       do {
         page = await source.readPage(cursor, controller.signal);
         if (!active()) return;
+        if (page.hasMore && cursors.has(page.nextCursor))
+          throw new ResyncRequired("History cursor cycle");
+        cursors.add(page.nextCursor);
         accept(page);
       } while (page.hasMore);
       if (!source.waitsForOpen) opened();
