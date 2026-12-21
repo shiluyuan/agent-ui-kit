@@ -37,3 +37,6 @@ export * from "./design-layers.js";
 export * from "./agent-runtime.js";
 export * from "../dom/agent-actions.js";
 export * from "../workspace/index.js";
+export * from "./text-artifact.js";
+export * from "./run-diagnostics.js";
+export * from "../dom/artifact-editor.js";

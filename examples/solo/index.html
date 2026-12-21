@@ -9,8 +9,20 @@
   </head>
   <body>
     <header>
-      <span class="mark">✳</span><b>Agent Studio</b
-      ><span class="crumb">单 Agent 演练</span><span id="model"></span>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        width="25"
+        height="25"
+        fill="none"
+        stroke-width="2.4"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+      >
+        <path stroke="#225adc" d="M3 19 11 4a1 1 0 0 1 2 0l8 15M7 12h10" />
+        <path stroke="#0d9f91" d="m8 19 4-3 4 3" /></svg
+      ><b>Agent Studio</b><span class="crumb">单 Agent 演练</span
+      ><span id="model"></span>
     </header>
     <main>
       <article>
@@ -19,6 +31,7 @@
         </div>
         <section id="question"></section>
         <div id="trace"></div>
+        <div id="progress" hidden role="status"></div>
         <div id="action"></div>
         <section id="answer"></section>
         <div id="result"></div>
@@ -31,7 +44,8 @@
         <nav>
           <button data-tab="events" aria-pressed="true">事件流</button
           ><button data-tab="state">共享状态</button
-          ><button data-tab="usage">用量</button>
+          ><button data-tab="usage">用量与耗时</button
+          ><button data-tab="settings">能力</button>
         </nav>
         <div id="events">
           <div class="stats">
@@ -46,7 +60,36 @@
           <pre id="json"></pre>
           <button id="sync">刷新状态</button>
         </div>
-        <div id="usage" hidden></div>
+        <div id="usage" hidden>
+          <div class="stats">
+            <b>运行诊断</b><button id="export">导出 JSON</button>
+          </div>
+          <dl id="metrics"></dl>
+          <div id="tokens"></div>
+          <p class="hint">
+            仅导出调用统计和耗时。消息、工具内容和标识符均不导出。
+          </p>
+        </div>
+        <div id="settings" hidden>
+          <h3>会话工具</h3>
+          <label class="line"
+            ><span>选择统计日期</span
+            ><input id="enabled" type="checkbox" disabled
+          /></label>
+          <p class="hint" id="policy"></p>
+          <h3>个人偏好</h3>
+          <label class="line"
+            >报告内容<select id="presentation">
+              <option value="both">图表与明细</option>
+              <option value="chart">仅图表</option>
+              <option value="table">仅明细</option>
+            </select></label
+          >
+          <p class="hint" id="persistence"></p>
+          <button id="remember">保存偏好</button>
+          <button id="forget">恢复默认</button>
+          <p role="status" id="feedback"></p>
+        </div>
       </aside>
     </main>
     <script src="/app.js"></script>

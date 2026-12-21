@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
+import { reviseTextArtifact } from "@shiluyuan/agent-ui-kit/core";
 import { projectAgUiRun } from "@shiluyuan/agent-ui-kit/adapters/ag-ui";
 import { createProvider, model, question, dataset } from "./model.mjs";
 
@@ -12,9 +13,20 @@ const dateOk = (d) =>
   /^20\d\d-\d\d-\d\d$/.test(d) &&
   Number.isFinite(Date.parse(d)) &&
   new Date(d).toISOString().slice(0, 10) === d;
-export async function serveSolo({ key, port = 0 } = {}) {
-  const { openAgentTurns, TurnConflict, createAgentPipeline } = await (process
-    .env.AGENT_HOST_DIR
+export async function serveSolo({
+  key,
+  port = 0,
+  preferencesPath = ":memory:",
+} = {}) {
+  const {
+    openAgentTurns,
+    TurnConflict,
+    createAgentPipeline,
+    resolveCapabilities,
+    requireCapabilities,
+    openPreferenceStore,
+    PreferenceConflict,
+  } = await (process.env.AGENT_HOST_DIR
     ? import(pathToFileURL(resolve(process.env.AGENT_HOST_DIR, "index.mjs")))
     : import("@shiluyuan/agent-host"));
   const base = import.meta.dirname,
@@ -73,6 +85,61 @@ export async function serveSolo({ key, port = 0 } = {}) {
     validateState: (v) => dateOk(v?.date) && Object.keys(v).length === 1,
   });
   store.saveState(scope, 0, { date: "2026-06-01" });
+  const identity = { org: "solo", subject: scope.ownerId, scope: "user" };
+  const preferences = openPreferenceStore({
+    path: preferencesPath,
+    validate: (v) =>
+      Object.keys(v).length === 0 ||
+      (Object.keys(v).length === 1 &&
+        ["both", "table", "chart"].includes(v.presentation)),
+  });
+  const tool = { kind: "tool", id: "select_period" };
+  const toolScope = {
+    botId: scope.agentId,
+    conversationId: scope.threadId,
+    mode: "chat",
+  };
+  let enabled = true,
+    generation = 1,
+    history = [],
+    waitingSince;
+  const timings = { modelMs: [] };
+  function catalog() {
+    return resolveCapabilities({
+      scope: toolScope,
+      version: String(generation),
+      items: [
+        {
+          ...tool,
+          label: "选择统计日期",
+          issues: enabled
+            ? []
+            : [
+                {
+                  state: "disabled",
+                  code: "DISABLED",
+                  message: "本次演练已停用此工具",
+                },
+              ],
+        },
+      ],
+    });
+  }
+  function admit(revision) {
+    requireCapabilities(catalog(), {
+      scope: toolScope,
+      revision,
+      selected: [tool],
+    });
+  }
+  async function timed(run, fn) {
+    const start = performance.now();
+    try {
+      return await invoke(scope, run, fn);
+    } finally {
+      if (key) timings.modelMs.push(performance.now() - start);
+    }
+  }
   let events = [],
     first,
     finished = false,
@@ -84,11 +151,18 @@ export async function serveSolo({ key, port = 0 } = {}) {
     state: { snapshots: true },
     reasoning: { supported: false },
   };
-  function view() {
+  function view(inFlight=false) {
     return {
       question,
       model: scope.provider,
       capabilities,
+      history,
+      timings,
+      working:inFlight,
+      started,
+      catalog: catalog(),
+      preferences: preferences.read(identity),
+      persistent: preferencesPath !== ":memory:",
       events,
       finished,
       state: store.loadState(scope),
@@ -108,22 +182,46 @@ export async function serveSolo({ key, port = 0 } = {}) {
       });
   }
   async function dispatch(op, body) {
-    if (op === "view") return view();
+    if (op === "view") return view(working);
     if (working) throw new TurnConflict("Busy");
+    if (op === "configure") {
+      if (
+        started ||
+        typeof body.enabled !== "boolean" ||
+        body.revision !== catalog().revision
+      )
+        throw new TurnConflict("Policy changed");
+      enabled = body.enabled;
+      generation++;
+      return view();
+    }
+    if (op === "preferences") {
+      preferences.commit(identity, body.revision, { value: body.value });
+      return view();
+    }
+    if (op === "revise") {
+      if (!finished || !history.length) throw Error("No report");
+      const receipt = reviseTextArtifact(history, body);
+      if (receipt.history.length > 50) throw Error("Revision limit");
+      history = receipt.history;
+      return receipt;
+    }
     if (op === "state" && finished) throw new TurnConflict("Already complete");
     if (op === "state") return store.saveState(scope, body.version, body.value);
     if (op === "start") {
       if (first) return view();
       if (started) throw new TurnConflict("Start already sent");
+      admit(body.revision);
       started = true;
       working = true;
       try {
-        const turn = await invoke(scope, "one", () =>
+        const turn = await timed("one", () =>
           provider.start(scope.threadId, "one"),
         );
         const drafts = projectAgUiRun(turn.events, { requestRunId: "one" });
         const data = store.record(scope, turn);
         first = data.pending[0];
+        waitingSince = performance.now();
         append(drafts);
         return view();
       } finally {
@@ -145,6 +243,8 @@ export async function serveSolo({ key, port = 0 } = {}) {
         )
       )
         throw Error("Invalid response");
+      admit(body.revision);
+      const toolStart = performance.now();
       const base = { id: first.id, kind: "tool", status: body.status };
       const response =
         body.status === "cancelled"
@@ -170,14 +270,28 @@ export async function serveSolo({ key, port = 0 } = {}) {
           },
         },
       ]);
-      const next = await invoke(scope, "two", () =>
-        provider.finish(reservation.input),
-      );
+      timings.userWaitMs = toolStart - waitingSince;
+      timings.toolMs = performance.now() - toolStart;
+      const finish = () => provider.finish(reservation.input);
+      const next = response.content
+        ? await timed("two", finish)
+        : await invoke(scope, "two", finish);
       const drafts = projectAgUiRun(next.events, { requestRunId: "two" });
       store.record(scope, next);
       append(drafts);
       finished = true;
       result = response.content ? JSON.parse(response.content) : null;
+      if (result)
+        history = [
+          {
+            version: 1,
+            text:
+              result.date +
+              " 共受理 " +
+              next.messages.at(-1).content +
+              " 件工单。",
+          },
+        ];
       return view();
     } finally {
       working = false;
@@ -216,13 +330,17 @@ export async function serveSolo({ key, port = 0 } = {}) {
       let body = "";
       for await (const chunk of req) {
         body += chunk;
-        if (body.length > 4096) throw Error("Size");
+        if (body.length > (req.url === "/revise" ? 200000 : 4096))
+          throw Error("Size");
       }
       res.end(
         JSON.stringify(await dispatch(req.url.slice(1), JSON.parse(body))),
       );
     } catch (error) {
-      res.statusCode = error instanceof TurnConflict ? 409 : 400;
+      res.statusCode =
+        error instanceof TurnConflict || error instanceof PreferenceConflict
+          ? 409
+          : 400;
       const code =
         error instanceof TurnConflict
           ? "状态已变更，请刷新后重试"
@@ -232,7 +350,10 @@ export async function serveSolo({ key, port = 0 } = {}) {
       res.end(JSON.stringify({ error: code }));
     }
   });
-  server.once("close", () => store.close());
+  server.once("close", () => {
+    store.close();
+    preferences.close();
+  });
   await new Promise((ok, fail) =>
     server.once("error", fail).listen(port, "127.0.0.1", ok),
   );
@@ -246,7 +367,11 @@ if (
   if (live && !process.env.ARK_MODEL_API_KEY)
     throw Error("Missing ARK_MODEL_API_KEY");
   console.log(
-    (await serveSolo({ key: live ? process.env.ARK_MODEL_API_KEY : undefined }))
-      .url,
+    (
+      await serveSolo({
+        preferencesPath: process.env.SOLO_PREFERENCES,
+        key: live ? process.env.ARK_MODEL_API_KEY : undefined,
+      })
+    ).url,
   );
 }

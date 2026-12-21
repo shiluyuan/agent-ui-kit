@@ -1,0 +1,80 @@
+.auk-editor {
+  font: inherit;
+  min-width: 0;
+  color: inherit;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.auk-editor [hidden] {
+  display: none !important;
+}
+.auk-editor-bar,
+.auk-editor-replace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.auk-editor-bar strong {
+  margin-right: auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+.auk-editor :is(button, select, input, textarea) {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--auk-border, #ced9e7);
+  border-radius: 5px;
+  padding: 3px 8px;
+  line-height: 1.55;
+  min-width: 0;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.auk-editor :is(select, button, input) {
+  font-size: 12.2px;
+  min-height: 28px;
+}
+.auk-editor button:not(:disabled),
+.auk-editor select {
+  cursor: pointer;
+}
+.auk-editor button:not(:disabled):hover {
+  color: var(--auk-accent, #245ed0);
+  border-color: currentColor;
+}
+.auk-editor :disabled {
+  opacity: 0.55;
+}
+.auk-editor textarea {
+  display: block;
+  width: 100%;
+  font-size: 14px;
+  padding: 7px 10px;
+  margin: 6px 0;
+  resize: vertical;
+}
+.auk-editor .auk-editor-replace input {
+  flex: 1 1 120px;
+}
+.auk-editor-text,
+.auk-editor-remote {
+  white-space: pre-wrap;
+  margin: 6px 0;
+  font-size: 14px;
+}
+.auk-editor-remote {
+  padding-left: 10px;
+  border-left: 2px solid #cf8616;
+  font-size: 13px;
+}
+.auk-editor [role="status"]:not(:empty) {
+  font-size: 12.2px;
+  margin: 4px 0;
+  color: var(--auk-muted, #50627b);
+}
+.auk-editor :focus-visible {
+  outline: 2px solid var(--auk-accent, #245ed0);
+  outline-offset: 2px;
+}

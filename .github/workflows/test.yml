@@ -48,6 +48,20 @@ jobs:
         with:
           name: ui-candidate
       - run: sha256sum -c SHA256SUMS && node test/packed-surfaces.mjs ./*.tgz ${{ matrix.react }}
+      - name: Check out the public Host for single-agent browser tests
+        if: matrix.react == '19.2.0'
+        uses: actions/checkout@v4
+        with:
+          repository: shiluyuan/agent-kernel
+          ref: 22f16b879be12738466d725235c40e54ef9e5492
+          sparse-checkout: bindings/host
+          path: solo-host
+          persist-credentials: false
+      - name: Test tool policies, preference storage, editing and replay without model credentials
+        if: matrix.react == '19.2.0'
+        env:
+          AGENT_HOST_DIR: ${{ github.workspace }}/solo-host/bindings/host
+        run: CHROMIUM_PATH="$(node --input-type=module -e "import {chromium} from 'playwright-core';console.log(chromium.executablePath())")" npm run test:solo
       - uses: actions/upload-artifact@v4
         with:
           name: agent-ui-kit-react-${{ matrix.react }}

@@ -1,4 +1,6 @@
 import {
+  agentDiagnostics,
+  mountArtifactEditor,
   replayEvents,
   createSharedAgentState,
   AgentStateConflict,
@@ -11,8 +13,9 @@ import {
 const $ = (id) => document.getElementById(id);
 const status = (text) => ($("status").textContent = text);
 const stringify = (v) => JSON.stringify(v, null, 2);
-async function api(op, value = {}) {
+async function api(op, value = {}, signal) {
   const res = await fetch("/" + op, {
+    signal,
     method: "POST",
     headers: {
       "X-Demo-Token": document.querySelector('meta[name="demo"]').content,
@@ -46,7 +49,10 @@ surfaces.register("report", 1, {
   mount: (root, data) =>
     mountDataWorkspace(root, {
       design: createAgentDesign("workbench", {
-        components: ["chart", "table"],
+        components:
+          data.presentation && data.presentation !== "both"
+            ? [data.presentation]
+            : ["chart", "table"],
       }),
       chart: "bar",
       data: {
@@ -55,6 +61,68 @@ surfaces.register("report", 1, {
       },
     }),
 });
+let unmount,
+  editing = false,
+  latest;
+const time = (ms) =>
+  ms == null
+    ? "—"
+    : ms < 1
+      ? "< 1 ms"
+      : ms < 1000
+        ? Math.round(ms) + " ms"
+        : (ms / 1000).toFixed(2) + " 秒";
+function guard() {
+  const busy = working || editing || !!latest?.working;
+  for (const id of [
+    "replay",
+    "sync",
+    "recover",
+    "remember",
+    "forget",
+    "presentation",
+    "enabled",
+    "start",
+  ])
+    $(id).disabled = busy || !latest;
+  if (!latest) return;
+  $("replay").disabled ||= !latest.events.length;
+  $("enabled").disabled ||= latest.started;
+  $("start").disabled ||= latest.started || !$("enabled").checked;
+  $("forget").disabled ||= !latest.preferences.value.presentation;
+}
+function progress(text = "") {
+  $("progress").hidden = !text;
+  $("progress").textContent = text;
+}
+function diagnostics(state, view, live) {
+  const info = agentDiagnostics(state, live ? view.timings : {});
+  $("metrics").replaceChildren();
+  function row(title, value) {
+    const dt = document.createElement("dt"),
+      dd = document.createElement("dd");
+    dt.textContent = title;
+    dd.textContent = value;
+    $("metrics").append(dt, dd);
+  }
+  info.timings.modelMs.forEach((v, i) =>
+    row("模型请求 · 第 " + (i + 1) + " 轮", time(v)),
+  );
+  if (info.timings.userWaitMs != null)
+    row("等待用户确认", time(info.timings.userWaitMs));
+  if (info.timings.toolMs != null) row("工具处理", time(info.timings.toolMs));
+  $("export").disabled = !live || !info.sequence;
+  $("export").onclick = () => {
+    const a = document.createElement("a");
+    a.download = "agent-diagnostics.json";
+    const url = URL.createObjectURL(
+      new Blob([stringify(info)], { type: "application/json" }),
+    );
+    a.href = url;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+}
 let dispose,
   working = false,
   revision = 0;
@@ -65,7 +133,10 @@ function show(view, at = view.events.length) {
   $("count").textContent = at + " / " + view.events.length + " 条事件";
   $("trace").replaceChildren();
   $("answer").textContent = "";
-  $("usage").replaceChildren();
+  unmount?.();
+  unmount = undefined;
+  $("tokens").replaceChildren();
+  diagnostics(state, view, live);
   surfaces.delete("report", ++revision);
   for (const entry of state.entries.values()) {
     if (entry.kind === "tool") {
@@ -77,6 +148,15 @@ function show(view, at = view.events.length) {
         ({ ready: "等待操作", succeeded: "已完成", cancelled: "已取消" }[
           entry.status
         ] ?? "准备中");
+      if (
+        view.timings.toolMs != null &&
+        ["succeeded", "cancelled"].includes(entry.status)
+      )
+        label.textContent +=
+          "　·　处理 " +
+          time(view.timings.toolMs) +
+          "　·　等待确认 " +
+          time(view.timings.userWaitMs);
       details.textContent = stringify({
         input: entry.input,
         output: entry.output,
@@ -88,22 +168,56 @@ function show(view, at = view.events.length) {
       $("answer").textContent = view.result
         ? view.result.date + " 共受理 " + entry.text + " 件工单。"
         : entry.text;
+      if (live && view.history?.length) {
+        unmount = mountArtifactEditor($("answer"), {
+          title: "",
+          history: view.history,
+          onEditing(value) {
+            editing = value;
+            guard();
+          },
+          async save(change, signal) {
+            const receipt = await api("revise", change, signal);
+            if (!signal.aborted) view.history = receipt.history;
+            return receipt;
+          },
+        });
+      }
       if (view.result)
         surfaces.render($("result"), {
           surfaceId: "report",
           type: "report",
           revision: ++revision,
           version: 1,
-          data: view.result,
+          data: {
+            ...view.result,
+            presentation: view.preferences.value.presentation,
+          },
         });
     }
     if (entry.kind === "usage") {
       const p = document.createElement("pre");
       p.textContent = stringify({ runId: entry.runId, ...entry.value });
-      $("usage").append(p);
+      const usage = document.createElement("details"),
+        label = document.createElement("summary");
+      label.textContent =
+        "第 " +
+        ($("tokens").childElementCount + 1) +
+        " 轮　" +
+        (entry.value.counts.total ?? "—") +
+        " tokens";
+      const sizes = document.createElement("small");
+      sizes.textContent =
+        "输入 " +
+        (entry.value.counts.input ?? "—") +
+        "　输出 " +
+        (entry.value.counts.output ?? "—");
+      label.append(sizes);
+      usage.append(label, p);
+      $("tokens").append(usage);
     }
   }
-  if (!$("usage").childElementCount) $("usage").textContent = "暂无模型用量";
+  if (!$("tokens").childElementCount) $("tokens").textContent = "暂无模型用量";
   $("action").hidden = !live;
   $("start").hidden = !!view.events.length;
   $("log").replaceChildren();
@@ -125,15 +239,34 @@ function show(view, at = view.events.length) {
 }
 function render(view) {
   dispose?.();
+  dispose = undefined;
+  latest = view;
+  if (view.working) {
+    progress("恢复运行状态…");
+    setTimeout(() => {
+      if (latest === view) void load();
+    }, 600);
+  }
+  const ready = view.catalog.items[0].state === "ready";
+  $("enabled").checked = ready;
+  $("policy").textContent = view.started
+    ? "演练已开始，本轮工具已锁定。"
+    : ready
+      ? "由宿主校验，开始演练后锁定。"
+      : "请启用工具后再开始演练。";
+  $("presentation").value = view.preferences.value.presentation ?? "both";
+  $("persistence").textContent = view.persistent
+    ? "仅将显示偏好写入本机数据库。"
+    : "显示偏好仅在本次服务运行期间保留。";
+  guard();
   const features = discoverAgent(view.capabilities);
   $("model").textContent =
     view.model === "fixture" ? "本地模拟" : view.model + " · OpenCode Go";
   $("question").textContent = view.question;
   show(view);
-  $("start").disabled = false;
-  $("replay").disabled = !view.events.length;
+
   const job = view.pending[0];
-  if (job && features.visible("frontendTools")) {
+  if (job && !view.working && features.visible("frontendTools")) {
     status("第 1 轮已完成，等待选择日期。");
     const snapshot = shared.snapshot();
     dispose = mountActionForm($("action"), {
@@ -148,12 +281,16 @@ function render(view) {
       ],
       submitLabel: "确认并继续",
       async onAnswer(data) {
+        if (working || editing) throw Error("请稍候");
         working = true;
+        guard();
+        progress(data ? "正在汇总三个渠道的工单…" : "正在取消…");
         try {
           if (data) await shared.update(data);
           status("正在回传选择结果…");
           const updated = await api("answer", {
             id: job.id,
+            revision: view.catalog.revision,
             status: data ? "resolved" : "cancelled",
             date: data?.date,
             version: shared.snapshot().head.version,
@@ -168,6 +305,8 @@ function render(view) {
           throw e;
         } finally {
           working = false;
+          progress();
+          guard();
         }
       },
     });
@@ -177,13 +316,19 @@ function render(view) {
         ? view.result
           ? "已完成 · 2 轮 · 1 次工具调用"
           : "已取消"
-        : "选择日期后，由同一个助手继续回答。",
+        : view.working
+          ? "处理中，稍后刷新状态。"
+          : view.started
+            ? "本次请求结果未确认，请核对后重启演练。"
+            : ready
+              ? "选择日期后，由同一个助手继续回答。"
+              : "日期工具已停用，请在能力中开启。",
     );
   $("replay").onclick = async () => {
-    if (working) return;
+    if (working || editing) return;
     working = true;
-    $("replay").disabled = true;
-    $("recover").disabled = true;
+    guard();
+    progress("回放已记录事件…");
     try {
       for (let i = 0; i <= view.events.length; i++) {
         show(view, i);
@@ -191,29 +336,41 @@ function render(view) {
       }
     } finally {
       working = false;
-      $("replay").disabled = false;
-      $("recover").disabled = false;
+      progress();
+      guard();
     }
   };
 }
 async function load(start = false) {
-  if (working) return;
+  if (working || editing) return;
   working = true;
-  $("start").disabled = true;
+  guard();
   try {
-    if (start) status("正在请求工具…");
+    if (start) progress("正在请求日期工具…");
     await shared.refresh();
-    render(await api(start ? "start" : "view"));
+    render(
+      await api(
+        start ? "start" : "view",
+        start ? { revision: latest.catalog.revision } : {},
+      ),
+    );
   } catch (e) {
+    if (start)
+      try {
+        render(await api("view"));
+      } catch {}
     status(e.message);
+    if (latest?.working) latest = { ...latest, working: false };
   } finally {
     working = false;
+    if (!latest?.working) progress();
+    guard();
   }
 }
 $("start").onclick = () => load(true);
 $("sync").onclick = () => load();
 $("recover").onclick = () => {
-  if (!working) location.reload();
+  if (!working && !editing) location.reload();
 };
 for (const b of document.querySelectorAll("[data-tab]"))
   b.onclick = () => {
@@ -222,4 +379,40 @@ for (const b of document.querySelectorAll("[data-tab]"))
       $(tab.dataset.tab).hidden = tab !== b;
     }
   };
+async function configure(op, change) {
+  if (!latest || working || editing) return;
+  working = true;
+  guard();
+  $("feedback").textContent = "";
+  try {
+    const v = await api(op, change);
+    if (latest.pending.length && v.pending.length) {
+      latest.preferences = v.preferences;
+      $("presentation").value = v.preferences.value.presentation ?? "both";
+    } else render(v);
+    $("feedback").textContent = "已更新";
+  } catch (err) {
+    $("enabled").checked = latest.catalog.items[0].state === "ready";
+    $("feedback").textContent = err.message;
+  } finally {
+    working = false;
+    guard();
+  }
+}
+$("enabled").onchange = () =>
+  configure("configure", {
+    enabled: $("enabled").checked,
+    revision: latest.catalog.revision,
+  });
+$("remember").onclick = () =>
+  configure("preferences", {
+    revision: latest.preferences.revision,
+    value: { presentation: $("presentation").value },
+  });
+$("forget").onclick = () =>
+  configure("preferences", {
+    revision: latest.preferences.revision,
+    value: {},
+  });
+guard();
 void load();

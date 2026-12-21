@@ -47,9 +47,66 @@ header {
   padding: 0 22px;
   border-bottom: 1px solid #dfe6f0;
 }
-.mark {
-  font-size: 24px;
-  color: #285bdd;
+#result {
+  container-type: inline-size;
+}
+#result .auk-data > section {
+  border-top: 0;
+}
+#result .dw-tools input {
+  width: 135px;
+}
+#result .dw-tools button {
+  margin-left: auto;
+}
+@container (min-width: 644px) {
+  #result .auk-data:has(section + section) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.28fr) minmax(274px, 1fr);
+    gap: 22px;
+  }
+  #result .auk-data:has(section + section) svg {
+    font-size: 16px;
+  }
+  #result .dw-legend {
+    margin: 6px 0 12px;
+  }
+}
+#answer:has(.auk-editor-text:not([hidden])) .auk-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 4px 12px;
+  border-bottom: 1px solid #e8edf5;
+  padding-bottom: 8px;
+}
+#answer:has(.auk-editor-text:not([hidden])) .auk-editor-bar {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+#answer:has(.auk-editor-text:not([hidden])) [role="status"] {
+  grid-column: 1/-1;
+}
+@media (max-width: 600px) {
+  #answer:has(.auk-editor-text:not([hidden])) .auk-editor {
+    display: flex;
+    align-items: stretch;
+  }
+}
+#tokens small {
+  display: block;
+  margin: 2px 0 0 14px;
+  color: #526581;
+  font-size: 12px;
+}
+#tokens summary {
+  font-variant-numeric: tabular-nums;
+}
+#trace summary::marker {
+  color: #6281ac;
+}
+#trace details[open] summary {
+  color: #245ac8;
 }
 .crumb {
   border-left: 1px solid #dfe6f0;
@@ -128,7 +185,7 @@ summary {
   font-weight: 600;
 }
 #result {
-  max-width: 680px;
+  max-width: 100%;
 }
 footer {
   margin-top: 15px;
@@ -224,4 +281,143 @@ pre {
   article {
     padding-top: 16px;
   }
+}
+#answer:has(.auk-editor) {
+  font-weight: 400;
+}
+#answer .auk-editor {
+  display: flex;
+  flex-direction: column;
+  margin: 10px 0;
+}
+#answer .auk-editor-text {
+  order: -1;
+  font-weight: 600;
+  font-size: 14px;
+}
+#answer .auk-editor-bar {
+  margin: 2px 0;
+  border-bottom: 1px solid #e8edf5;
+  padding-bottom: 6px;
+}
+#answer .auk-editor-bar strong {
+  display: none;
+}
+#answer .auk-editor-bar :is(select, button) {
+  color: #345683;
+  border: 0;
+  background: #f0f5fc;
+}
+#answer .auk-editor-bar button:not(:disabled):hover {
+  background: #e3edff;
+  color: #1259d9;
+}
+#progress {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 12.2px;
+  color: #285ac2;
+  margin: 8px 0;
+}
+#progress:before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: 2px solid #d0def8;
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin 900ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #progress:before {
+    animation: none;
+  }
+}
+#trace summary {
+  min-height: 28px;
+  line-height: 1.55;
+}
+#action:empty {
+  margin: 0;
+}
+#metrics {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+#metrics dd {
+  font-weight: 600;
+  color: #2455aa;
+  margin: 0;
+}
+#metrics dt,
+.hint,
+#feedback {
+  color: #546985;
+  font-size: 12.2px;
+}
+#tokens details {
+  border-top: 1px solid #dbe4f0;
+  padding: 5px 0;
+}
+#tokens summary {
+  font-size: 13px;
+}
+#settings h3 {
+  font-size: 13px;
+  margin: 18px 0 6px;
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 30px;
+}
+.line select {
+  font: inherit;
+  padding: 4px 6px;
+  border: 1px solid #d9e1ee;
+  background: white;
+  border-radius: 4px;
+  color: inherit;
+}
+.line input {
+  width: 16px;
+  height: 16px;
+  accent-color: #245ed0;
+}
+.hint {
+  margin: 6px 0 12px;
+}
+nav {
+  justify-content: space-between;
+  gap: 4px;
+}
+nav button {
+  white-space: nowrap;
+  padding: 12px 1px;
+}
+#settings button {
+  font-size: 12.2px;
+}
+#remember {
+  background: #255ecb;
+  color: white;
+}
+#usage .stats b {
+  margin-right: auto;
+}
+#log {
+  font-variant-numeric: tabular-nums;
+}
+#log button[data-index] {
+  overflow-wrap: anywhere;
 }

@@ -27,7 +27,7 @@ npm run check:agent
 npm start
 ```
 
-组合为 UI Kit 0.22.0-rc.2、Host SDK 0.4.0-rc.2、Node 客户端 0.7.0-rc.2 和 worker 0.6.4。生成器只复制选用的框架。把新目录的锁文件和校验过的 vendor 一起保存到私有仓库。不要提交 .agent-data、模型密钥和私有配置。
+组合为 UI Kit 0.23.0-rc.1、Host SDK 0.4.0-rc.2、Node 客户端 0.7.0-rc.2 和 worker 0.6.4。生成器只复制选用的框架。把新目录的锁文件和校验过的 vendor 一起保存到私有仓库。不要提交 .agent-data、模型密钥和私有配置。
 
 ## 检查操作
 
