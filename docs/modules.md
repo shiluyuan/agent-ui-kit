@@ -29,6 +29,7 @@
 | --- | --- | --- |
 | `src/adapters/` | `kernel.ts`、`workflow.ts`、`ag-ui.ts`、`draft.ts` | 将各运行时的事件映射成统一草稿。不要把运行时判断分散到组件 |
 | `src/core/` | `validation.ts`、`reducer.ts`、`entry-reducer.ts`、`checkpoint.ts` | 公共状态、重复事件处理、重放和恢复 |
+| `src/core/` | `draft-sync.ts`、`draft-protocol.ts`、`draft-view.ts` | [跨设备草稿同步、断网恢复和冲突决策](draft-sync.md) |
 | `src/core/` | `source.ts`、`http-source.ts`、`history-pages.ts`、`live-buffer.ts` | 订阅、重连、分页和流式绘制 |
 | `src/core/` | `presentation.ts`、`work-details.ts`、`work-graph.ts` | 两个框架共享的筛选、步骤分组和依赖图数据 |
 | `src/dom/` | `reading-position.ts`、`agent-panel.ts`、`markdown.ts` | 框架共用的阅读位置、界面行为和 Markdown 处理 |

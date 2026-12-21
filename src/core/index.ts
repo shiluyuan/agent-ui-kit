@@ -42,3 +42,9 @@ export * from "./run-diagnostics.js";
 export * from "../dom/artifact-editor.js";
 export * from "../dom/run-recovery.js";
 export * from "../dom/artifact-set.js";
+export type {
+  DraftClock, DraftLocal, DraftMutation, DraftSnapshot, DraftSync,
+  DraftSyncOptions, DraftSyncState, DraftSyncStatus,
+} from "./draft-protocol.js";
+export { createDraftSync } from "./draft-sync.js";
+export * from "./draft-view.js";

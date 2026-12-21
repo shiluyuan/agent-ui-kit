@@ -74,3 +74,4 @@ await import("./tool-cards-browser.mjs");
 await import("./work-details-browser.mjs");
 await import("./decisions-browser.mjs");
 await import("./capabilities-browser.mjs");
+await import("./draft-sync-browser.mjs");

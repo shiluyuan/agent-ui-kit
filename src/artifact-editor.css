@@ -128,3 +128,49 @@
   background: #ffe4e4;
   color: #953537;
 }
+.auk-draft-sync {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font: inherit;
+  font-size: 12.2px;
+  color: var(--auk-muted, #475569);
+  overflow-wrap: anywhere;
+}
+.auk-draft-sync > span::before {
+  content: "";
+  display: inline-block;
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline-end: 5px;
+  border-radius: 50%;
+  vertical-align: 0.12em;
+  background: currentColor;
+}
+.auk-draft-sync[data-status="synced"] > span::before {
+  background: var(--auk-success, #12826c);
+}
+.auk-draft-sync:is([data-status="loading"], [data-status="saving"]) > span::before {
+  background: var(--auk-accent, #245ed0);
+}
+.auk-draft-sync:is([data-status="conflict"], [data-status="denied"], [data-status="error"]) > span::before {
+  background: var(--auk-warning, #bf6204);
+}
+.auk-draft-sync > button {
+  color: var(--auk-accent, #245ed0);
+  background: transparent;
+  font: inherit;
+  border: 1px solid var(--auk-border, #ced9e7);
+  border-radius: 4px;
+  max-width: 100%;
+  cursor: pointer;
+  min-height: 26px;
+  padding: 1px 6px;
+  overflow-wrap: anywhere;
+}
+.auk-draft-sync > button:is(:hover, :focus-visible) {
+  border-color: currentColor;
+}
