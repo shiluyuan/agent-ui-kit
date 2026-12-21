@@ -34,10 +34,18 @@ try {
     join(dir, "consumer.mts"),
     `import {createSSRApp,h} from "vue";
 import {renderToString} from "vue/server-renderer";
-import {AgentUI,AgentShell,Message,useTimeline,InteractionCard,useConversation,ArtifactCard,ArtifactComparisonCard,UsageCard,ReasoningCard,ToolCallCard} from "@shiluyuan/agent-ui-kit/vue";
+import {DecisionFields,ChangeReview,TeamPlan,SqlCode,ProcessTimeline,DataWorkspace,TypographyEditor,SingleAgentBar,ExecutionEvidence,AgentUI,AgentShell,Message,useTimeline,InteractionCard,useConversation,ArtifactCard,ArtifactComparisonCard,UsageCard,ReasoningCard,ToolCallCard} from "@shiluyuan/agent-ui-kit/vue";
 import {Markdown} from "@shiluyuan/agent-ui-kit/vue/markdown";
 import type {Entry,EventSourceAdapter} from "@shiluyuan/agent-ui-kit/core";
 import {appearancePresets} from "@shiluyuan/agent-ui-kit/core";
+type PublicProps<T extends abstract new (...a:any[])=>any> = InstanceType<T>["$props"];
+const sql: PublicProps<typeof SqlCode> = {sql:"SELECT 1"};
+// @ts-expect-error SQL cannot be numeric
+const invalidSql: PublicProps<typeof SqlCode> = {sql:1};
+// @ts-expect-error decisions must provide a change callback
+const invalidDecision: PublicProps<typeof DecisionFields> = {fields:[],answers:{}};
+const review: PublicProps<typeof ChangeReview> = {changes:[],selected:[], onChange(lines){lines.map(n=>n.toFixed())}};
+const components=[ProcessTimeline,ExecutionEvidence,TeamPlan,DataWorkspace,TypographyEditor,SingleAgentBar];
 function row(entry:Entry){
   if(entry.kind==="message")return h(Message,{entry},()=>h(Markdown,{text:entry.text}));
   if(entry.kind==="interaction")return h(InteractionCard,{entry,sessionId:"example",answer(req){if(!req.requestId)throw Error()}});
