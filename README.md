@@ -1,10 +1,10 @@
 # Agent UI Kit
 
-[![CI](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml) [![RC](https://img.shields.io/badge/RC-v0.24.0-rc.3-0969da)](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.24.0-rc.3) [![MIT](https://img.shields.io/badge/license-MIT-18794e)](LICENSE)
+[![CI](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml) [![v0.24.0](https://img.shields.io/badge/release-v0.24.0-0969da)](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.24.0) [![MIT](https://img.shields.io/badge/license-MIT-18794e)](LICENSE)
 
-[English](README.en.md) · [快速接入](docs/first-run.md) · [六种项目模板](docs/create-agent.md) · [文档索引](docs/README.md) · [v0.24.0-rc.3 候选版](docs/releases/v0.24.0-rc.3.md) · [MIT](LICENSE)
+[English](README.en.md) · [Ark 离线演示](demo/ark/README.md) · [快速接入](docs/first-run.md) · [六种项目模板](docs/create-agent.md) · [文档索引](docs/README.md) · [v0.24.0 正式版](docs/releases/v0.24.0.md) · [MIT](LICENSE)
 
-[分组会话、回执与单轮分享（当前源码）](docs/conversation-workspace.md) · [个人记忆与回答版本](docs/conversation-workspace.md#个人记忆与回答版本) · [过程粒度与结果组件](docs/turn-display.md)
+[分组会话、回执与单轮分享](docs/conversation-workspace.md) · [个人记忆与回答版本](docs/conversation-workspace.md#个人记忆与回答版本) · [过程粒度与结果组件](docs/turn-display.md)
 
 用 React 或 Vue 3 给产品加一个能处理任务的助手。用户可以在文档旁引用选区、在工作台批准工具调用，也可以离开页面后回来继续查看同一次执行。两个框架共用事件协议和回放逻辑。已有设计系统可以只用 `/core`。
 
@@ -14,14 +14,24 @@
 
 *自定义 React 宿主页，使用合成工单数据。* 左侧列出近四周的趋势和明细。右侧助手先核对字段、查询记录，再汇总出 120 件工单中有 36 件正式投诉，占 30%。
 
-## 先试一次审批
+## 离线体验 Ark 工作台
 
-使用 Node.js 24.9+、Git 和 npm。这个预览在浏览器中回放仓库里的[示例会话](docs/examples/conversation.jsonl)，无需模型密钥、数据库或 worker。
+用 Node.js 24.9+、Git、Bash 和 npm 构建[单文件演示](demo/ark/README.md#离线回放)。首次安装依赖需要访问 npm 源或使用完整缓存。已有 v0.24.0 源码时，在仓库根目录从 `npm ci` 开始。
 
 ```sh
-git clone https://github.com/shiluyuan/agent-ui-kit.git
+git clone --branch v0.24.0 https://github.com/shiluyuan/agent-ui-kit.git
 cd agent-ui-kit
 npm ci
+npm run demo:ark
+```
+
+用浏览器直接打开 `demo/ark/build/Ark-Workspace.html`。在渠道周报里选一个渠道看走势，打开「源数据」核对明细，再点输入区的「播放」回放预算追问。页面使用合成数据和两轮预录对话，可离线筛选图表、导出 CSV 和 Markdown，无需启动服务或调用模型。要输入新问题，请按[演示说明](demo/ark/README.md#启动实时对话)启动服务端。
+
+## 先试一次审批
+
+在同一源码目录运行以下命令，回放带工具审批的[示例会话](docs/examples/conversation.jsonl)。无需模型密钥、数据库或 worker。
+
+```sh
 npm run demo
 ```
 
@@ -57,12 +67,12 @@ npm run demo
 
 | 用途 | 版本与来源 |
 | --- | --- |
-| 试用候选版 | UI Kit `0.24.0-rc.3`，按[安装说明](docs/first-run.md#准备安装包)校验 GitHub Release 附件或从源码打包。本次不向 npm 注册表发布 |
-| 使用 Host SDK | `@shiluyuan/agent-host@0.5.0-rc.3` 配套 `@shiluyuan/agent-kernel-client@0.7.0-rc.4`，详见[兼容性清单](cli/compatibility.json) |
-| 本地执行 | 继续使用 [Agent Kernel v0.6.4](https://github.com/shiluyuan/agent-kernel/releases/tag/v0.6.4) 的 Linux x86_64 Rust worker。轻量示例可直接用发行包内的客户端 |
-| 保留原版单页应用 | [v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2) · [旧版启动方式](docs/starter.md#路线-b--使用原版单页示例) · [升级与回退](docs/releases/v0.24.0-rc.3.md#升级与回退) |
+| 安装正式版 | UI Kit `0.24.0`，按[安装说明](docs/first-run.md#准备安装包)校验 GitHub Release 附件或从源码打包 |
+| 使用 Host SDK | `@shiluyuan/agent-host@0.5.0` 配套 `@shiluyuan/agent-kernel-client@0.7.0`，详见[兼容性清单](cli/compatibility.json) |
+| 本地执行 | 使用 [Agent Kernel v0.7.0](https://github.com/shiluyuan/agent-kernel/releases/tag/v0.7.0) 的 Linux x86_64 Rust worker。轻量示例可直接用发行包内的客户端 |
+| 保留原版单页应用 | [v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2) · [旧版启动方式](docs/starter.md#路线-b--使用原版单页示例) · [升级与回退](docs/releases/v0.24.0.md#升级与回退) |
 
-要还原 [Ark](https://github.com/shiluyuan/ark-ai) 的行为，请在对应提交执行 `npm ci`，保留其 `vendor/agent` 和锁文件。源码、候选包和产品中锁定的归档可能不同，复现时记录提交和 SHA-256。
+要还原 [Ark](https://github.com/shiluyuan/ark-ai) 的行为，请在对应提交执行 `npm ci`，保留其 `vendor/agent` 和锁文件。源码、发行包和产品中锁定的归档可能不同，复现时记录提交和 SHA-256。
 
 ## 在页面中显示会话
 
@@ -110,6 +120,7 @@ export function Chat({ sessionId, source }: { sessionId: string; source: EventSo
 
 ```sh
 npm test
+CHROMIUM_PATH=/usr/bin/chromium npm run test:ark
 CHROMIUM_PATH=/usr/bin/chromium node test/browser.mjs
 CHROMIUM_PATH=/usr/bin/chromium node test/presentation-browser.mjs
 ```

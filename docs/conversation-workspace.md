@@ -167,7 +167,7 @@ await workspace.send();
 
 ## 个人记忆与回答版本
 
-使用两仓当前源码安装，参见[可运行示例](../examples/workspace/sessions/)。现有候选版清单仍为 UI Kit 0.24.0-rc.3、Host 0.5.0-rc.3、Client 0.7.0-rc.4 和 Rust worker 0.6.4。已经发布的同名附件没有本次工作台接口。接入项目时固定源码提交并保留本次包的校验值。
+按[项目生成器](create-agent.md#版本与升级)准备 UI Kit 0.24.0、Host 0.5.0、Client 0.7.0 和 Rust worker 0.7.0。要运行 [React 与 Vue 分组会话示例](../examples/workspace/sessions/README.md)，请使用对应版本的两仓源码。
 
 ### 管理个人记忆
 

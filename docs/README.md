@@ -1,5 +1,7 @@
 # Agent UI Kit 开发文档
 
+[Ark 离线工作台](../demo/ark/README.md) · 用 Bash 在 UI Kit 源码根目录执行 `npm ci` 和 `npm run demo:ark`，用浏览器打开 `demo/ark/build/Ark-Workspace.html`。可回放两轮对话、筛选渠道数据、导出周报。浏览器验证见[开发与验证](contributing.md)。
+
 [分组会话、回执与单轮分享](conversation-workspace.md) · [过程粒度和专业结果组件](turn-display.md)
 
 [跨设备草稿同步](draft-sync.md) · [产物编辑、工具权限与运行诊断](solo-lab.md#工作台与侧栏接入) · [单 Agent 两轮演练](solo-lab.md) · [升级计划与验收](single-agent-upgrade.md)
@@ -16,7 +18,7 @@
 
 **[用 React 或 Vue 3 创建独立项目](create-agent.md)**。选择主对话、侧栏、浮窗、Copilot 改写、多会话工作台或多 Agent 并行讨论。生成器随 UI Kit 提供，无需安装 Ark。用 `npm run dev:inspect` 打开[本地事件调试器](devtools.md)。
 
-本文档对应[候选版 0.24.0-rc.3](releases/v0.24.0-rc.3.md)。下载了 [v0.13.2](releases/v0.13.2.md) 的用户请按归档内的说明运行单页示例。要体验双布局、选区引用和专业档，请使用[匹配当前版本的安装包](first-run.md#准备安装包)。
+本文档对应[正式版 0.24.0](releases/v0.24.0.md)。下载了 [v0.13.2](releases/v0.13.2.md) 的用户请按归档内的说明运行单页示例。要体验双布局、选区引用和专业档，请使用[匹配当前版本的安装包](first-run.md#准备安装包)。
 
 ## 选一条接入路径
 
@@ -27,7 +29,7 @@
 | 还没有 Agent 服务 | [运行带 Kernel 的应用](starter.md) → [了解模块边界](modules.md) → [接入自己的业务操作](integration.md) |
 | 已有 React 或 Vue 页面 | [打包、安装与回放](first-run.md) → [接上实时事件](first-run.md#换成业务系统的实时会话) → [定制界面](appearance.md) |
 | 已有运行时或私有设计系统 | [事件目录](events.md) → [适配来源](adapters.md) → [状态、重放和重连](protocol.md) |
-| 准备更新已部署的应用 | [归档和版本核对](first-run.md#准备安装包) → [正式版变更与回退](releases/v0.13.2.md) → [验证命令](contributing.md) → [验收记录](acceptance.md) |
+| 准备更新已部署的应用 | [归档和版本核对](first-run.md#准备安装包) → [正式版变更与回退](releases/v0.24.0.md#升级与回退) → [验证命令](contributing.md) → [验收记录](acceptance.md) |
 
 ## 组件与展示
 

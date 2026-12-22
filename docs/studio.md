@@ -1,12 +1,12 @@
 # 从界面配置到可运行项目
 
-适用于 UI Kit 0.24.0-rc.3、Host SDK 0.5.0-rc.3、Node 客户端 0.7.0-rc.4 和 worker 0.6.4。使用 Node 24.9+。候选版本用本地归档安装。
+适用于 UI Kit 0.24.0、Host SDK 0.5.0、Node 客户端 0.7.0 和 worker 0.7.0。使用 Node 24.9+。按[生成器说明](create-agent.md#第一次创建)准备本地归档。
 
 ## 第一个应用
 
 1. 在 UI Kit 根目录运行 `npm ci` 和 `npm run demo:designer`。选择中文数据工作台、普通助手、侧边栏或代码助手。
 2. 在事件页勾选要展示的事件。用「回放」检查准备、公开摘要、工具耗时与自动折叠。切到「组件」勾选需要的视图，用上下箭头排序。导出 agent-design.json。配置不包含对话、文件、SQL 凭据和权限。
-3. 在同一个仓库根目录生成应用。下面的命令使用已安装的本地 worker。需要嵌入 worker 或生成持久化工作台时，按[项目生成指南](create-agent.md)补充归档参数。
+3. 在同一个仓库根目录生成应用。下面的命令通过 [`KERNEL_DIR`](starter.md#准备本地-worker) 使用已解压的本地 worker。需要嵌入 worker 或生成持久化工作台时，按[项目生成指南](create-agent.md)补充归档参数。
 
 ```sh
 npm run build

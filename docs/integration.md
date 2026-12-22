@@ -2,7 +2,7 @@
 
 [分组会话与可靠发送](conversation-workspace.md) · 将会话目录、按轮历史、待办和分享接到同一个控制器。
 
-想先跑通网页，可直接启动[主对话和文档侧栏](starter.md)。以下示例面向已安装源码版 0.24.0-rc.3 的业务应用。宿主提供真实 API，前端通过公开的类型和组件接入。工作台、内嵌聊天和浮动侧栏可以复用同一套服务。
+想先跑通网页，可直接启动[主对话和文档侧栏](starter.md)。以下示例面向已安装 UI Kit 0.24.0 的业务应用。宿主提供真实 API，前端通过公开的类型和组件接入。工作台、内嵌聊天和浮动侧栏可以复用同一套服务。
 
 | 需求 | 入口 | 接入位置 |
 | --- | --- | --- |
@@ -154,7 +154,7 @@ const view = useTimeline(() => live.value.state, () => ({ preset: preset.value, 
 | 详细 | `detailed` | 工作台排查任务，展开工具和公开摘要 |
 | 专业 | `professional` | 复盘调用顺序，工具和公开摘要增加首次记录的 UTC 毫秒时间 |
 
-`density` 单独控制间距。显式设置 `display.tools` 会覆盖预设。Vue 只显示模板有对应组件的行。自绘进度条可以使用 [processVisibility](presentation.md#自定义对话界面)。专业档及此函数请用当前源码打出的包。
+`density` 单独控制间距。显式设置 `display.tools` 会覆盖预设。Vue 只显示模板有对应组件的行。自绘进度条可以使用 [processVisibility](presentation.md#自定义对话界面)。
 
 ## 回调契约
 

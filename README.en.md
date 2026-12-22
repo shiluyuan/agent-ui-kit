@@ -1,10 +1,10 @@
 # Agent UI Kit
 
-[![CI](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml) [![RC](https://img.shields.io/badge/RC-v0.24.0-rc.3-0969da)](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.24.0-rc.3) [![MIT](https://img.shields.io/badge/license-MIT-18794e)](LICENSE)
+[![CI](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml) [![v0.24.0](https://img.shields.io/badge/release-v0.24.0-0969da)](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.24.0) [![MIT](https://img.shields.io/badge/license-MIT-18794e)](LICENSE)
 
-[简体中文](README.md) · [Quick start](#try-an-approval-in-the-browser) · [Release notes](docs/releases/v0.24.0-rc.3.md) · [API map](docs/modules.md) · [MIT](LICENSE)
+[简体中文](README.md) · [Offline Ark demo](demo/ark/README.md) · [Quick start](#explore-the-ark-workspace-offline) · [Release notes](docs/releases/v0.24.0.md) · [API map](docs/modules.md) · [MIT](LICENSE)
 
-[Conversation workspaces, receipts and sharing (source build)](docs/conversation-workspace.md) · [Personal memory and answer versions](docs/conversation-workspace.md) · [Process preferences and results](docs/turn-display.md)
+[Conversation workspaces, receipts and sharing](docs/conversation-workspace.md) · [Personal memory and answer versions](docs/conversation-workspace.md#个人记忆与回答版本) · [Process preferences and results](docs/turn-display.md)
 
 Build a chat, a document assistant, or a multi-session workspace in **React or Vue 3**. Give users a way to inspect tool calls, approve a request, and return to a task after a disconnect. Both frameworks replay the same events. If you have your own design system, use the framework-independent `/core` entry point.
 
@@ -12,14 +12,24 @@ Build a chat, a document assistant, or a multi-session workspace in **React or V
 
 *Custom React integration with synthetic support tickets.* The dashboard shows four weeks of data. The sidebar shows how the assistant checked the schema and queried the records before reporting that 36 of 120 tickets were formal complaints.
 
-## Try an approval in the browser
+## Explore the Ark workspace offline
 
-Use Git, npm, and Node.js 24.9 or later for the examples. The playground runs locally with [sample events](docs/examples/conversation.jsonl). It needs no model key, database, or worker.
+Build the [single-file demo](demo/ark/README.md#离线回放) with Git, Bash, npm, and Node.js 24.9 or later. The first build needs access to the npm registry or a complete local cache. If you already have the v0.24.0 source, start at `npm ci` in the repository root.
 
 ```sh
-git clone https://github.com/shiluyuan/agent-ui-kit.git
+git clone --branch v0.24.0 https://github.com/shiluyuan/agent-ui-kit.git
 cd agent-ui-kit
 npm ci
+npm run demo:ark
+```
+
+Open `demo/ark/build/Ark-Workspace.html` directly in a browser. Select a channel in the weekly report, check **源数据** (source data), then click **播放** (play) to replay the budget follow-up. The page uses synthetic data and two recorded turns. You can filter the charts and export CSV or Markdown offline. To ask new questions, follow the [server setup](demo/ark/README.md#启动实时对话).
+
+## Try an approval in the browser
+
+Run the playground in the same checkout. It uses [sample events](docs/examples/conversation.jsonl) and needs no model key, database, or worker.
+
+```sh
 npm run demo
 ```
 
@@ -27,16 +37,16 @@ Open [127.0.0.1:4173](http://127.0.0.1:4173). The sample pauses before reading a
 
 To compare React and Vue, stop the demo with Ctrl+C and run `npm run demo:designer`. Open the address printed in the terminal. The [designer](docs/designer.md) lets you adjust spacing, colors, and event visibility, then [export a configuration](docs/studio.md) for a generated project.
 
-## Install the release candidate
+## Install the stable release
 
-This candidate uses GitHub Release assets. It will not be published to the npm registry. Once [v0.24.0-rc.3](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.24.0-rc.3) lists the archive and `SHA256SUMS`, run the following in a fresh directory with Bash, the GitHub CLI, and `sha256sum`.
+Download the archive and `SHA256SUMS` from [v0.24.0](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.24.0). Run these commands in a fresh directory with Bash, the GitHub CLI, and `sha256sum`.
 
 ```sh
 set -e
 mkdir -p vendor/ui
-gh release download v0.24.0-rc.3 --repo shiluyuan/agent-ui-kit --dir vendor/ui
+gh release download v0.24.0 --repo shiluyuan/agent-ui-kit --dir vendor/ui
 (cd vendor/ui && sha256sum -c SHA256SUMS)
-KIT="$PWD/vendor/ui/shiluyuan-agent-ui-kit-0.24.0-rc.3.tgz"
+KIT="$PWD/vendor/ui/shiluyuan-agent-ui-kit-0.24.0.tgz"
 test -s "$KIT"
 npm init -y
 npm install "$KIT" react@19 react-dom@19
@@ -50,13 +60,13 @@ If the assets are unavailable, run `npm ci` and `npm pack` in the source checkou
 
 ## Start a working sidebar
 
-On Linux x86_64, continue in the same project and terminal. This example uses the existing [v0.6.4 Rust worker](https://github.com/shiluyuan/agent-kernel/releases/tag/v0.6.4) and its bundled Node client. The target directory must be new.
+On Linux x86_64, continue in the same project and terminal. This example uses the [v0.7.0 Rust worker](https://github.com/shiluyuan/agent-kernel/releases/tag/v0.7.0) and its bundled Node client. The target directory must be new.
 
 ```sh
-mkdir -p vendor/worker
-gh release download v0.6.4 --repo shiluyuan/agent-kernel --dir vendor/worker
-(cd vendor/worker && sha256sum -c SHA256SUMS)
-WORKER="$PWD/vendor/worker/agent-kernel-0.6.4-linux-x86_64.tar.gz"
+mkdir -p vendor/kernel
+gh release download v0.7.0 --repo shiluyuan/agent-kernel --dir vendor/kernel
+(cd vendor/kernel && sha256sum -c SHA256SUMS)
+WORKER="$PWD/vendor/kernel/agent-kernel-0.7.0-linux-x86_64.tar.gz"
 ./node_modules/.bin/create-agent ../doc-assistant --template sidebar --framework vue \
   --kit "$KIT" --kernel "$WORKER"
 cd ../doc-assistant
@@ -78,10 +88,10 @@ Open the [document sidebar](http://127.0.0.1:4180/?mode=side), select some text,
 
 Import components from `@shiluyuan/agent-ui-kit/react` or `@shiluyuan/agent-ui-kit/vue` and load `@shiluyuan/agent-ui-kit/styles.css` once. The root export uses React.
 
-For `workspace`, `multi-agent`, or [`--durable` single-agent sessions](docs/single-agent.md), provide both Host SDK `0.5.0-rc.3` and Client `0.7.0-rc.4` from [Kernel v0.7.0-rc.4](https://github.com/shiluyuan/agent-kernel/releases/tag/v0.7.0-rc.4). Keep the same v0.6.4 worker. See the [version manifest](cli/compatibility.json) and [generator commands](docs/create-agent.md#生成多会话工作台或多助手产品).
+For `workspace`, `multi-agent`, or [`--durable` single-agent sessions](docs/single-agent.md), provide both Host SDK `0.5.0` and Client `0.7.0` from [Kernel v0.7.0](https://github.com/shiluyuan/agent-kernel/releases/tag/v0.7.0). Both archives are included in the `vendor/kernel` download above. See the [version manifest](cli/compatibility.json) and [generator commands](docs/create-agent.md#生成多会话工作台或多助手产品).
 
 ## Verify before deploying
 
 The examples assume a trusted local user. Your server must authorize each request, filter events before sending them to the browser, and deduplicate retries. Keep model credentials on the server.
 
-Run `npm test` from the source checkout. See the [browser tests](docs/contributing.md), [visual regression guide](docs/template-visuals.md), and [upgrade and rollback checks](docs/releases/v0.24.0-rc.3.md#升级与回退). All 12 template and framework combinations passed local echo tests. HTTP 429 prevented the external model retest. For the original single-page app, see [v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2).
+Run `npm test` from the source checkout. To check the offline demo, run `CHROMIUM_PATH=/usr/bin/chromium npm run test:ark` with the path to your Chromium executable. See the [browser tests](docs/contributing.md), [visual regression guide](docs/template-visuals.md), and [upgrade and rollback checks](docs/releases/v0.24.0.md#升级与回退). For the original single-page app, see [v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2).

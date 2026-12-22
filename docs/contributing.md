@@ -5,6 +5,7 @@
 | 场景 | 源码目录的验证入口 |
 | --- | --- |
 | 乱序、重传、快照、401/403、断线退避 | npm test |
+| [Ark 工作台](../demo/ark/README.md)离线回放、图表筛选、导出与多种屏宽 | `npm run demo:ark` 构建单文件，`npm run test:ark` 运行浏览器测试 |
 | 小屏、字体主题、卡片操作 | node test/browser.mjs |
 | React / Vue 切换预设、问答重试和子执行待办 | node test/presentation-browser.mjs |
 | Rust worker 经 SQLite、SSE 到审批卡，刷新后重放 | node test/interop.mjs 和 node test/vue-group.mjs |

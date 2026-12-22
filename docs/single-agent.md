@@ -6,28 +6,18 @@
 
 ## 快速启动
 
-在有 Ark 锁定归档的仓库根目录执行以下命令。使用 Linux x86_64、Node 24.9+ 和 npm 11。每次生成都要使用新目录。
+使用 Linux x86_64、Node 24.9+ 和 npm 11。按[项目生成器](create-agent.md#第一次创建)准备 `CLI`、`KIT` 和 `WORKER`，再按[工作台说明](create-agent.md#生成多会话工作台或多助手产品)设置 `HOST` 和 `CLIENT`。保留归档同目录的 `SHA256SUMS`。在同一终端执行以下命令，每次生成都要使用新目录。
 
 ```sh
-npm run create:agent -- ../my-agent --template sidebar --framework vue --durable
-cd ../my-agent
-npm ci
-npm run check:agent
-npm start
-```
-
-没有 Ark 时，按[项目生成器](create-agent.md)准备同一组归档。在 UI Kit 目录执行以下命令，四个变量填写对应的绝对路径。保留 worker 的 SHA256SUMS 或同名 .sha256 文件。
-
-```sh
-node cli/create-agent.mjs ../my-agent --template chat --framework react --durable \
-  --kit "$UI" --host "$HOST" --client "$CLIENT" --kernel "$WORKER"
+node "$CLI" ../my-agent --template chat --framework react --durable \
+  --kit "$KIT" --host "$HOST" --client "$CLIENT" --kernel "$WORKER"
 cd ../my-agent
 npm install
 npm run check:agent
 npm start
 ```
 
-组合为 UI Kit 0.24.0-rc.3、Host SDK 0.5.0-rc.3、Node 客户端 0.7.0-rc.4 和 worker 0.6.4。生成器只复制选用的框架。把新目录的锁文件和校验过的 vendor 一起保存到私有仓库。不要提交 .agent-data、模型密钥和私有配置。
+组合为 UI Kit 0.24.0、Host SDK 0.5.0、Node 客户端 0.7.0 和 worker 0.7.0。生成器只复制选用的框架。把新目录的锁文件和校验过的 vendor 一起保存到私有仓库。不要提交 .agent-data、模型密钥和私有配置。
 
 ## 检查操作
 

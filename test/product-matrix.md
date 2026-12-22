@@ -10,13 +10,13 @@
 set -e
 export CHROMIUM_PATH=/usr/bin/chromium
 CANDIDATE=/absolute/path/to/candidate
-WORKER=/absolute/path/to/agent-kernel-0.6.4-linux-x86_64.tar.gz
-PREVIOUS_UI=/absolute/path/to/previous/shiluyuan-agent-ui-kit-0.18.0-rc.1.tgz
+WORKER=/absolute/path/to/agent-kernel-0.7.0-linux-x86_64.tar.gz
+PREVIOUS_UI=/absolute/path/to/previous/shiluyuan-agent-ui-kit-0.13.2.tgz
 (cd "$CANDIDATE" && sha256sum -c SHA256SUMS)
 node test/product-matrix.mjs \
-  "$CANDIDATE/shiluyuan-agent-ui-kit-0.19.0-rc.1.tgz" \
-  "$CANDIDATE/shiluyuan-agent-kernel-client-0.7.0-rc.1.tgz" \
-  "$CANDIDATE/shiluyuan-agent-host-0.3.0-rc.1.tgz" \
+  "$CANDIDATE/shiluyuan-agent-ui-kit-0.24.0.tgz" \
+  "$CANDIDATE/shiluyuan-agent-kernel-client-0.7.0.tgz" \
+  "$CANDIDATE/shiluyuan-agent-host-0.5.0.tgz" \
   "$WORKER" "$PREVIOUS_UI"
 ```
 
@@ -37,20 +37,20 @@ node test/product-matrix.mjs \
 
 ```sh
 node test/template-matrix.mjs \
-  "$CANDIDATE/shiluyuan-agent-ui-kit-0.19.0-rc.1.tgz" \
-  "$CANDIDATE/shiluyuan-agent-kernel-client-0.7.0-rc.1.tgz" \
-  "$CANDIDATE/shiluyuan-agent-host-0.3.0-rc.1.tgz" "$WORKER"
+  "$CANDIDATE/shiluyuan-agent-ui-kit-0.24.0.tgz" \
+  "$CANDIDATE/shiluyuan-agent-kernel-client-0.7.0.tgz" \
+  "$CANDIDATE/shiluyuan-agent-host-0.5.0.tgz" "$WORKER"
 ```
 
 检查并行讨论时，使用已解压的 worker 与相邻的 Kernel 源码。安装的 Host SDK 和客户端来自同一批归档。下列命令在 UI Kit 源码根目录运行，建议使用一次性干净检出。
 
 ```sh
-export KERNEL_DIR=/absolute/path/to/agent-kernel-0.6.4-linux-x86_64
+export KERNEL_DIR=/absolute/path/to/agent-kernel-0.7.0-linux-x86_64
 export KERNEL_BIN="$KERNEL_DIR/bin/agent-kernel"
 export KERNEL_SOURCE="$(cd ../agent-kernel && pwd)"
 npm install --no-save --package-lock=false --ignore-scripts \
-  "$CANDIDATE/shiluyuan-agent-host-0.3.0-rc.1.tgz" \
-  "$CANDIDATE/shiluyuan-agent-kernel-client-0.7.0-rc.1.tgz"
+  "$CANDIDATE/shiluyuan-agent-host-0.5.0.tgz" \
+  "$CANDIDATE/shiluyuan-agent-kernel-client-0.7.0.tgz"
 npm run build
 node test/team-decisions.mjs
 node test/team-roles.mjs

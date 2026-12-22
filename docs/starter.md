@@ -12,22 +12,24 @@
 
 | 来源 | UI Kit | 浏览器入口 | Kernel |
 | --- | --- | --- | --- |
-| 候选版归档或匹配源码 | 0.24.0-rc.3 | 主对话和文档侧栏，可在同一页切换 | 0.6.4 Linux worker，使用 `KERNEL_DIR/bindings/node` 下的客户端 |
+| 正式版归档或匹配源码 | 0.24.0 | 主对话和文档侧栏，可在同一页切换 | 0.7.0 Linux worker，使用 `KERNEL_DIR/bindings/node` 下的客户端 |
 | GitHub Release | 0.13.2 | 原版单页对话 | 0.6.4 Linux 包，随包客户端 0.6.4 |
 
-这里的 worker 是 Rust 可执行文件。starter 从 `KERNEL_DIR` 动态导入 Node 客户端，随 Linux 发行包运行时不需要再安装客户端 tgz。若指向 Kernel 源码，读到的是该提交的 `bindings/node`。使用 `--durable`、工作台或并行讨论时，请按[生成器说明](create-agent.md)另备 Host SDK `0.5.0-rc.3` 和 Client `0.7.0-rc.4`。还原 Ark 产品应在 Ark 仓库运行 `npm ci`，其锁文件、部署的 worker 与 starter 的解压目录分别管理。
+这里的 worker 是 Rust 可执行文件。starter 从 `KERNEL_DIR` 动态导入 Node 客户端，随 Linux 发行包运行时不需要再安装客户端 tgz。若指向 Kernel 源码，读到的是该提交的 `bindings/node`。使用 `--durable`、工作台或并行讨论时，请按[生成器说明](create-agent.md)另备 Host SDK `0.5.0` 和 Client `0.7.0`。还原 Ark 产品应在 Ark 仓库运行 `npm ci`，其锁文件、部署的 worker 与 starter 的解压目录分别管理。
 
 ### 准备本地 worker
 
-准备 Linux x86_64、Node.js 24.9+、npm 和已登录的 GitHub CLI。在空目录打开 Bash，执行下面的命令。若已有 worker 解压目录，直接把 `KERNEL_DIR` 设为绝对路径，跳过下载和解压。配置了自定义模型时请在独立终端验证回显。
+准备 Linux x86_64、Node.js 24.9+、npm 和已登录的 GitHub CLI。在空目录打开 Bash，执行下面的命令。若已有 worker 解压目录，直接把 `KERNEL_DIR` 设为绝对路径，跳过下载和解压。配置了自定义模型时请在独立终端验证回显。路线 A 使用 [Kernel v0.7.0](https://github.com/shiluyuan/agent-kernel/releases/tag/v0.7.0)。如需路线 B 的原版单页示例，请先将下方 `KERNEL_VERSION` 改为 `0.6.4`。
 
 ```sh
 set -e
+KERNEL_VERSION=0.7.0
+ARCHIVE="agent-kernel-${KERNEL_VERSION}-linux-x86_64"
 mkdir -p kernel
-gh release download v0.6.4 --repo shiluyuan/agent-kernel --dir kernel
+gh release download "v$KERNEL_VERSION" --repo shiluyuan/agent-kernel --dir kernel
 (cd kernel && sha256sum -c SHA256SUMS)
-tar -xzf kernel/agent-kernel-0.6.4-linux-x86_64.tar.gz -C kernel
-export KERNEL_DIR="$PWD/kernel/agent-kernel-0.6.4-linux-x86_64"
+tar -xzf "kernel/$ARCHIVE.tar.gz" -C kernel
+export KERNEL_DIR="$PWD/kernel/$ARCHIVE"
 unset KERNEL_BACKEND KERNEL_CONFIG KERNEL_MODEL KERNEL_BIN
 node "$KERNEL_DIR/examples/quickstart.mjs"
 ```
@@ -39,7 +41,7 @@ node "$KERNEL_DIR/examples/quickstart.mjs"
 已有仓库时进入 UI Kit 源码根目录，从 `npm ci` 开始执行。已在[首次接入](first-run.md#用安装包启动本地应用)创建 React 应用时，可直接使用其中的安装包启动命令。
 
 ```sh
-git clone https://github.com/shiluyuan/agent-ui-kit.git
+git clone --branch v0.24.0 https://github.com/shiluyuan/agent-ui-kit.git
 cd agent-ui-kit
 npm ci
 npm run starter
@@ -65,7 +67,7 @@ KERNEL_BIN="$KERNEL_DIR/bin/agent-kernel" KERNEL_DIR="$(realpath ../agent-kernel
 
 ### 路线 B · 使用原版单页示例
 
-在准备 worker 的目录执行。已有发行包和校验文件时放进 `ui/` 并跳过下载。两套 `SHA256SUMS` 放在不同目录中，避免覆盖。
+在准备了 Kernel 0.6.4 的目录执行。已有发行包和校验文件时放进 `ui/` 并跳过下载。两套 `SHA256SUMS` 放在不同目录中，避免覆盖。
 
 ```sh
 mkdir -p ui
@@ -84,7 +86,7 @@ npm start
 
 ## 2. 改成自己的产品
 
-先停止服务器。源码路线请先按[本地打包和 React 安装](first-run.md)创建单独应用，保留上面的 `KERNEL_DIR` 环境变量。以下命令在**安装了 UI Kit 的独立 React 应用根目录**执行。先检查 `examples/` 和 `scripts.start` 是否已有业务代码，已有项目请另选目标位置和命令名。完整复制目录并保留 SQLite 适配器的相对位置。
+先停止服务器。以下以 0.24.0 为例。源码路线请先按[本地打包和 React 安装](first-run.md)创建单独应用，保留上面的 `KERNEL_DIR` 环境变量。以下命令在**安装了 UI Kit 的独立 React 应用根目录**执行。先检查 `examples/` 和 `scripts.start` 是否已有业务代码，已有项目请另选目标位置和命令名。完整复制目录并保留 SQLite 适配器的相对位置。
 
 ```sh
 npm install --save-dev esbuild@0.25.12
@@ -112,7 +114,7 @@ npm start
 
 ## 3. 换成真实模型
 
-使用账号前先确认模型、用量与工作区授权。按照 [Kernel 真实引擎配置](https://github.com/shiluyuan/agent-kernel/blob/v0.6.4/docs/first-run.md#配置真实引擎) 安装所需引擎并创建私有的 kernel.json。策略名为 `default`、工作区名为 `project`，需要 `stream` 和 `native-resume` 两项能力。多 Agent 模板还需允许 `system-prompt`，供服务端为三位成员指定角色。将引擎所需的环境变量按配置逐项传给服务进程。密钥不要进入前端、Git 或命令历史。
+使用账号前先确认模型、用量与工作区授权。按照 [Kernel 真实引擎配置](https://github.com/shiluyuan/agent-kernel/blob/v0.7.0/docs/first-run.md#配置真实引擎) 安装所需引擎并创建私有的 kernel.json。策略名为 `default`、工作区名为 `project`，需要 `stream` 和 `native-resume` 两项能力。多 Agent 模板还需允许 `system-prompt`，供服务端为三位成员指定角色。将引擎所需的环境变量按配置逐项传给服务进程。密钥不要进入前端、Git 或命令历史。
 
 在上节手动复制的独立示例应用目录执行以下命令。使用 `create-agent` 生成项目时，最后一行请改为 `npm run start:configured`，生成项目的普通 `npm start` 强制使用回显。把路径和模型名替换成当前部署的实际值。若在 UI Kit 源码根目录启动，请将最后一行换成 `npm run starter`。
 

@@ -25,17 +25,17 @@
 
 以下示例先生成 Vue 3 文档侧栏，再生成 React 工作台。所有模板都支持两种框架。将 `--framework vue` 与 `--framework react` 互换，并给新项目换一个目录名，就能试另一套实现。
 
-使用 Linux x86_64、Node.js 24.9+、npm、tar、Bash 和可下载 Release 附件的 GitHub CLI。在空目录中选下面一种方式准备生成器。首次安装公共依赖需要可用的 npm 源或完整缓存。
+使用 Linux x86_64、Node.js 24.9+、npm、tar、Bash 和可下载 Release 附件的 GitHub CLI。选下面一种方式准备生成器。首次安装公共依赖需要可用的 npm 源或完整缓存。
 
-**方式 A · 使用 GitHub 附件**。等 [UI Kit Releases](https://github.com/shiluyuan/agent-ui-kit/releases) 列出候选包和校验清单后执行。全程使用同一个 Bash 终端。
+**方式 A · 使用 GitHub 附件**。在空目录下载 [UI Kit v0.24.0](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.24.0) 的安装包和校验清单。全程使用同一个 Bash 终端。
 
 ```sh
 set -e
 ASSETS="$PWD/vendor"
 mkdir -p "$ASSETS/ui"
-gh release download v0.24.0-rc.3 --repo shiluyuan/agent-ui-kit --dir "$ASSETS/ui"
+gh release download v0.24.0 --repo shiluyuan/agent-ui-kit --dir "$ASSETS/ui"
 (cd "$ASSETS/ui" && sha256sum -c SHA256SUMS)
-KIT="$ASSETS/ui/shiluyuan-agent-ui-kit-0.24.0-rc.3.tgz"
+KIT="$ASSETS/ui/shiluyuan-agent-ui-kit-0.24.0.tgz"
 npm init -y
 npm install "$KIT"
 CLI="$PWD/node_modules/.bin/create-agent"
@@ -50,17 +50,17 @@ mkdir -p "$ASSETS/ui"
 npm ci
 npm pack --pack-destination "$ASSETS/ui"
 (cd "$ASSETS/ui" && sha256sum *.tgz > SHA256SUMS)
-KIT="$ASSETS/ui/shiluyuan-agent-ui-kit-0.24.0-rc.3.tgz"
+KIT="$ASSETS/ui/shiluyuan-agent-ui-kit-0.24.0.tgz"
 CLI="$PWD/cli/create-agent.mjs"
 ```
 
-**两种方式都继续执行以下命令**。从 [Kernel v0.6.4](https://github.com/shiluyuan/agent-kernel/releases/tag/v0.6.4) 取得已有的 Linux worker，保持原始文件名并将校验清单放在同一目录。请核对目标归档的校验结果为 `OK`。
+**两种方式都继续执行以下命令**。从 [Kernel v0.7.0](https://github.com/shiluyuan/agent-kernel/releases/tag/v0.7.0) 下载 Linux x86_64 worker、Host SDK、Node 客户端和 `SHA256SUMS`。保持原始文件名，确认三个归档的校验结果均为 `OK`。轻量侧栏使用 worker 随附的客户端，另外两个 tgz 留给持久化模板。
 
 ```sh
-mkdir -p "$ASSETS/worker"
-gh release download v0.6.4 --repo shiluyuan/agent-kernel --dir "$ASSETS/worker"
-(cd "$ASSETS/worker" && sha256sum -c SHA256SUMS)
-WORKER="$ASSETS/worker/agent-kernel-0.6.4-linux-x86_64.tar.gz"
+mkdir -p "$ASSETS/kernel"
+gh release download v0.7.0 --repo shiluyuan/agent-kernel --dir "$ASSETS/kernel"
+(cd "$ASSETS/kernel" && sha256sum -c SHA256SUMS)
+WORKER="$ASSETS/kernel/agent-kernel-0.7.0-linux-x86_64.tar.gz"
 node "$CLI" ../doc-assistant --template sidebar --framework vue --kit "$KIT" --kernel "$WORKER"
 (
   cd ../doc-assistant
@@ -79,19 +79,16 @@ node "$CLI" ../floating-helper --template floating --framework react --kit "$KIT
 node "$CLI" ../editor-helper --template copilot --framework vue --kit "$KIT" --kernel "$WORKER"
 ```
 
-如果已有当前候选版本的 UI Kit 安装目录，可以从已有应用执行 `./node_modules/.bin/create-agent ../another-app --template chat`。此时会在临时目录离线打包已安装的 Kit，跳过 npm 生命周期脚本。未传入 `--kernel` 时，在新项目运行检查和启动前将 `KERNEL_DIR` 指向[解压后的发行目录](starter.md#准备本地-worker)，必要时用 `KERNEL_BIN` 单独指定 worker。首次安装公共依赖需要 npm 源或完整缓存。
+如果应用已安装 UI Kit 0.24.0，可以在应用目录执行 `./node_modules/.bin/create-agent ../another-app --template chat`。此时会在临时目录离线打包已安装的 Kit，跳过 npm 生命周期脚本。未传入 `--kernel` 时，在新项目运行检查和启动前将 `KERNEL_DIR` 指向[解压后的发行目录](starter.md#准备本地-worker)，必要时用 `KERNEL_BIN` 单独指定 worker。首次安装公共依赖需要 npm 源或完整缓存。
 
 ## 生成多会话工作台或多助手产品
 
 按 Ctrl+C 停止侧栏，继续使用同一终端中的 `ASSETS`、`CLI`、`KIT` 和 `WORKER`。下面两组命令任选其一准备 Host 和 Client。它们必须按[版本表](../cli/compatibility.json)配套安装。
 
-**从 GitHub 下载**。等 [Kernel Releases](https://github.com/shiluyuan/agent-kernel/releases) 列出 `v0.7.0-rc.4` 的两个 tgz 与校验清单后使用。
+**使用 GitHub 附件**。复用上一步已校验的 Kernel v0.7.0 归档。
 
 ```sh
-PACKS="$ASSETS/sdk"
-mkdir -p "$PACKS"
-gh release download v0.7.0-rc.4 --repo shiluyuan/agent-kernel --dir "$PACKS"
-(cd "$PACKS" && sha256sum -c SHA256SUMS)
+PACKS="$ASSETS/kernel"
 ```
 
 **从源码打包**。假设相邻的 `../agent-kernel` 已签出表中配套的 Host 与 Client。
@@ -103,11 +100,11 @@ npm pack --ignore-scripts --pack-destination "$PACKS" ../agent-kernel/bindings/h
 (cd "$PACKS" && sha256sum *.tgz > SHA256SUMS)
 ```
 
-**生成 React 工作台**。下方 `--kernel` 仍然指向 v0.6.4 的 Rust worker。
+**生成 React 工作台**。下方 `--kernel` 指向 v0.7.0 的 Rust worker 归档。
 
 ```sh
-HOST="$PACKS/shiluyuan-agent-host-0.5.0-rc.3.tgz"
-CLIENT="$PACKS/shiluyuan-agent-kernel-client-0.7.0-rc.4.tgz"
+HOST="$PACKS/shiluyuan-agent-host-0.5.0.tgz"
+CLIENT="$PACKS/shiluyuan-agent-kernel-client-0.7.0.tgz"
 node "$CLI" ../agent-workspace --template workspace --framework react \
   --kit "$KIT" --host "$HOST" --client "$CLIENT" \
   --kernel "$WORKER"
@@ -182,13 +179,13 @@ node "$CLI" ../saved-sidebar --template sidebar --framework react --durable \
 
 ## 版本与升级
 
-| 组件 | 已验证的组合 |
+| 组件 | 版本 |
 | --- | --- |
-| UI Kit 与 CLI | `0.24.0-rc.3` |
-| 持久化单 Agent、工作台及并行讨论的 Host SDK | `0.5.0-rc.3` |
-| 持久化单 Agent、工作台及并行讨论单独安装的 Node 客户端 | `0.7.0-rc.4` |
-| Linux worker | `0.6.4` |
-| 前四种模板在轻量模式下从 Kernel 目录加载的客户端 | `0.6.4` 或 `0.7.0-rc.1` 至 `0.7.0-rc.4` |
+| UI Kit 与 CLI | `0.24.0` |
+| 持久化单 Agent、工作台及并行讨论的 Host SDK | `0.5.0` |
+| 持久化单 Agent、工作台及并行讨论单独安装的 Node 客户端 | `0.7.0` |
+| Linux worker | `0.7.0` |
+| 前四种模板在轻量模式下从 Kernel 目录加载的客户端 | `0.7.0` |
 
 - [版本清单](../cli/compatibility.json)规定可组合的版本。生成器检查包名、版本和模板文件，工作台和并行讨论还校验 Host SDK 对客户端的精确要求。
 - 仅从可信来源取得代码与归档。Linux 包必须带有同目录的 `.sha256` 校验文件或 `SHA256SUMS` 对应记录，格式与 `sha256sum 文件名` 一致。提供 npm 归档的校验记录时也会核对。使用 `--kit` 可以保留指定归档的原始字节。

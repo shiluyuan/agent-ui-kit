@@ -1,0 +1,8 @@
+{
+  "name": "ark-workspace-icons",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "lucide-react": "0.577.0"
+  }
+}

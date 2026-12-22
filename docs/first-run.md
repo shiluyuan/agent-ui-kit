@@ -6,25 +6,25 @@
 
 ## 准备安装包
 
-以下三条路径任选其一，然后在同一终端[选择框架并验证](#选择框架并验证)。当前候选版不向 npm 注册表发布。`npm install` 读取本地归档，其余依赖仍需访问 npm 源或使用完整缓存。已有项目跳过 `npm init -y`，在项目内保留 `vendor/` 和匹配的锁文件，确保其他机器能用 `npm ci` 重现。
+以下三条路径任选其一，然后在同一终端[选择框架并验证](#选择框架并验证)。`npm install` 读取本地归档，其余依赖仍需访问 npm 源或使用完整缓存。已有项目跳过 `npm init -y`，在项目内保留 `vendor/` 和匹配的锁文件，确保其他机器能用 `npm ci` 重现。
 
-### 下载候选版
+### 下载正式版 0.24.0
 
-在空目录执行。等 [GitHub Releases](https://github.com/shiluyuan/agent-ui-kit/releases) 列出 `v0.24.0-rc.3` 的 tgz 和 `SHA256SUMS` 后使用。附件尚未就绪时走下方源码路径。示例用 GitHub CLI，也可从同一版本手动下载附件后跳过 `gh` 命令。
+在空目录中用 GitHub CLI 下载 [UI Kit v0.24.0](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.24.0) 的 tgz 和 `SHA256SUMS`。也可将同一版本的全部附件手动保存到 `vendor/ui` 后跳过 `gh` 命令。
 
 ```sh
 set -e
-mkdir -p vendor/ui-rc3
-gh release download v0.24.0-rc.3 --repo shiluyuan/agent-ui-kit --dir vendor/ui-rc3
-UI_PACKAGE="./vendor/ui-rc3/shiluyuan-agent-ui-kit-0.24.0-rc.3.tgz"
+mkdir -p vendor/ui
+gh release download v0.24.0 --repo shiluyuan/agent-ui-kit --dir vendor/ui
+UI_PACKAGE="./vendor/ui/shiluyuan-agent-ui-kit-0.24.0.tgz"
 test -s "$UI_PACKAGE"
-(cd vendor/ui-rc3 && sha256sum -c SHA256SUMS)
+(cd vendor/ui && sha256sum -c SHA256SUMS)
 npm init -y
 ```
 
 确认校验输出中包含上述文件名并显示 `OK`。不同 Release 的同名校验清单需分目录保存。macOS 可用 `shasum -a 256 -c SHA256SUMS`。
 
-### 从当前源码构建 0.24.0-rc.3
+### 从源码构建 0.24.0
 
 在 UI Kit 源码根目录执行。这里先构建再用 `--ignore-scripts` 跳过重复构建。若没有先执行 `npm run build`，请直接使用 `npm pack`，由 `prepack` 负责构建。
 
@@ -35,7 +35,7 @@ mkdir -p "$APP/vendor"
 npm ci
 npm run build
 VERSION="$(node -p 'require("./package.json").version')"
-test "$VERSION" = 0.24.0-rc.3
+test "$VERSION" = 0.24.0
 if [ -d .git ] || [ -f .git ]; then git rev-parse HEAD; fi
 npm pack --ignore-scripts --pack-destination "$APP/vendor"
 cd "$APP"
@@ -49,7 +49,7 @@ npm init -y
 
 ### 使用 GitHub Release 0.13.2
 
-在新项目的空目录下载 [v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2) 全部附件并检查校验值。已有归档和校验文件时放入 `vendor/`，跳过下载命令。本路径运行原版 starter，双布局和项目生成器请使用候选版。
+在新项目的空目录下载 [v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2) 全部附件并检查校验值。已有归档和校验文件时放入 `vendor/`，跳过下载命令。本路径仅用于[原版单页示例](starter.md#路线-b--使用原版单页示例)，配套 Kernel 0.6.4。双布局和项目生成器请使用 0.24.0。
 
 ```sh
 set -e
@@ -102,9 +102,9 @@ JS
 
 预期输出为 `12 提交时附上运行记录。`。接收下一批数据时调用 `applyEvents(state, events)`，将返回的新状态交给视图。组件和数据模块的边界见[模块地图](modules.md)。
 
-## 回放 Agent Kernel 0.6.4 的执行日志
+## 回放 Agent Kernel 0.7.0 的执行日志
 
-在已安装 React 或 Vue 的示例项目中，把 `KERNEL_DIR` 设为 Linux 发行包解压后的根目录，或已运行 `cargo build --release --locked` 的 Kernel 源码目录。连接真实的本地 worker 和随附回显 Agent，无需模型密钥。
+在已安装 UI Kit 0.24.0 和 React 或 Vue 的示例项目中，把 `KERNEL_DIR` 设为[Linux 发行包解压后的根目录](starter.md#准备本地-worker)，或已运行 `cargo build --release --locked` 的 Kernel 源码目录。连接真实的本地 worker 和随附回显 Agent，无需模型密钥。
 
 ```sh
 KERNEL_DIR=/absolute/path/to/agent-kernel
@@ -125,7 +125,7 @@ npm install --save-dev esbuild@0.25.12
 KERNEL_DIR="$KERNEL_DIR" node node_modules/@shiluyuan/agent-ui-kit/examples/starter/server.mjs
 ```
 
-浏览器打开终端打印的本地地址，发送一段文字并核对回复。候选版可在地址后加 `?mode=side` 验证文档侧栏。此演示保存单个会话，重置或关闭进程会丢弃内存记录。运行真实模型前请先阅读[应用配置与权限边界](starter.md)。
+浏览器打开终端打印的本地地址，发送一段文字并核对回复。使用 0.24.0 时，可在地址后加 `?mode=side` 验证文档侧栏。此演示保存单个会话，重置或关闭进程会丢弃内存记录。运行真实模型前请先阅读[应用配置与权限边界](starter.md)。
 
 ## 换成业务系统的实时会话
 

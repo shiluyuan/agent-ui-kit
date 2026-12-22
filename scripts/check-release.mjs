@@ -44,6 +44,21 @@ for (const [i, manifest] of packages.entries()) {
   ]) {
     assert(files.has("package/" + entry.replace(/^\.\//, "")), "Missing " + entry);
   }
+  // The archive should ship the working example without local builds or model data.
+  for (const path of [
+    "demo/README.md", "demo/ark/README.md", "demo/ark/app.jsx", "demo/ark/recording.json",
+    "demo/ark/build.mjs", "demo/ark/setup.sh", "demo/ark/icons/package-lock.json",
+    "demo/ark/backend/index.mjs", "demo/ark/backend/bridge.mjs", "demo/ark/backend/local.mjs",
+    "demo/ark/presets/ark-day.json", "demo/ark/presets/ark-night.json",
+    "examples/workspace/sessions/public-process.mjs",
+  ]) {
+    assert(files.has("package/" + path), "Missing " + path);
+    assert.equal(extract(path), readFileSync(path, "utf8"), "Stale " + path);
+  }
+  for (const path of files) {
+    if (path.startsWith("package/demo/"))
+      assert(!/(?:^|\/)(?:build|node_modules|\.env[^/]*)(?:\/|$)|\.(?:gguf|sqlite|log)$/i.test(path), path);
+  }
   const digest = createHash("sha256").update(readFileSync(path)).digest("hex");
   expected.push(digest + "  " + file);
   console.log(name, version, digest);

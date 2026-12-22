@@ -1,0 +1,190 @@
+.ark-mascot {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  overflow: visible;
+  pointer-events: none;
+  --am-phase: 0s;
+}
+.ark-mascot[data-kind="cat"] {
+  --am-phase: -1.2s;
+}
+.ark-mascot[data-kind="dj"] {
+  --am-phase: -2.6s;
+}
+.ark-mascot[data-kind="sprout"] {
+  --am-phase: -3.3s;
+}
+.ark-mascot[data-kind="bunny"] {
+  --am-phase: -4.1s;
+}
+.ark-mascot[data-kind="chick"] {
+  --am-phase: -5.3s;
+}
+
+.ark-mascot .am-pose {
+  transform-origin: 50px 60px;
+}
+.ark-mascot .am-blink {
+  transform-origin: 50px 54px;
+}
+.ark-mascot .am-crown {
+  transform-origin: 50px 22px;
+}
+
+.ark-mascot[data-state="thinking"] .am-pose {
+  transform: rotate(-7deg);
+}
+.ark-mascot[data-state="thinking"] .am-gaze {
+  transform: translate(3px, -4px);
+}
+.ark-mascot[data-state="writing"] .am-pose {
+  transform: rotate(4deg);
+}
+.ark-mascot[data-state="writing"] .am-gaze {
+  transform: translate(-2px, 3px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ark-mascot:not([data-state="happy"]) .am-blink {
+    animation: am-blink calc(6.4s + var(--am-phase) * 0.26) var(--am-phase) ease-in-out infinite;
+  }
+  .ark-mascot[data-state="idle"] .am-pose {
+    animation: am-curious 11s var(--am-phase) ease-in-out infinite;
+  }
+  .ark-mascot[data-state="idle"] .am-gaze {
+    animation: am-glance 11s var(--am-phase) ease-in-out infinite;
+  }
+  .ark-mascot[data-state="thinking"] .am-crown {
+    animation: am-listen 2.4s ease-in-out infinite;
+  }
+  .ark-mascot[data-state="working"] .am-pose {
+    animation: am-nod 1.7s ease-in-out infinite;
+  }
+  .ark-mascot[data-state="working"] .am-gaze {
+    animation: am-read 1.7s ease-in-out infinite;
+  }
+  .ark-mascot[data-state="writing"] .am-gaze {
+    animation: am-type 1.3s ease-in-out infinite;
+  }
+  .ark-mascot[data-state="error"] .am-pose {
+    animation: am-shake 0.5s ease-out;
+  }
+  .ark-mascot[data-state="happy"] .am-pose {
+    animation: am-hop 2.6s ease-in-out infinite;
+  }
+}
+
+@keyframes am-blink {
+  0%,
+  28%,
+  31%,
+  86%,
+  89%,
+  100% {
+    transform: scaleY(1);
+  }
+  29.5%,
+  87.5% {
+    transform: scaleY(0.16);
+  }
+}
+@keyframes am-curious {
+  0%,
+  34%,
+  48%,
+  100% {
+    transform: none;
+  }
+  38%,
+  44% {
+    transform: translateY(-2px) rotate(4deg);
+  }
+}
+@keyframes am-glance {
+  0%,
+  34%,
+  46%,
+  80%,
+  88%,
+  100% {
+    transform: none;
+  }
+  36%,
+  44% {
+    transform: translate(3px, -2px);
+  }
+  82%,
+  86% {
+    transform: translateX(-3px);
+  }
+}
+@keyframes am-listen {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  72% {
+    transform: rotate(-7deg);
+  }
+  85% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes am-nod {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  75% {
+    transform: translateY(3px) scaleY(0.95);
+  }
+}
+@keyframes am-read {
+  0%,
+  100% {
+    transform: translate(-3px, 1px);
+  }
+  55% {
+    transform: translate(3px, 1px);
+  }
+}
+@keyframes am-type {
+  0%,
+  100% {
+    transform: translate(-3px, 3px);
+  }
+  26% {
+    transform: translate(-1px, 2px);
+  }
+  48% {
+    transform: translate(1px, 3px);
+  }
+  74% {
+    transform: translate(3px, 2px);
+  }
+}
+@keyframes am-shake {
+  25%,
+  75% {
+    transform: translateX(3px) rotate(4deg);
+  }
+  50% {
+    transform: translateX(-3px) rotate(-4deg);
+  }
+}
+@keyframes am-hop {
+  0%,
+  30%,
+  100% {
+    transform: none;
+  }
+  10% {
+    transform: translateY(-5px) rotate(5deg);
+  }
+  18% {
+    transform: translateY(2px) scaleY(0.97);
+  }
+}
