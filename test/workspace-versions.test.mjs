@@ -175,3 +175,35 @@ test("an older answer can only be branched while that version is selected", asyn
   assert.equal(work.getSnapshot().versions, undefined);
   work.dispose();
 });
+
+test("restoring a message preserves memory opt-out from either draft without rewriting receipts", async () => {
+  for (const queued of [false, true]) {
+    for (const skipOriginal of [false, true]) {
+      const submitted = [];
+      const host = {
+        submitTurn: async (input) => {
+          submitted.push(input);
+          return receipt(
+            input,
+            submitted.length > 1 ? "accepted" : queued ? "queued" : "rejected",
+          );
+        },
+        getReceipt: async (input) => receipt(input, "expired"),
+      };
+      const editor = createSubmission({ sessionId: "A", host });
+      editor.edit({ text: "original", ...(skipOriginal ? { useMemory: false } : {}) });
+      await editor.send(queued ? "queue" : "send");
+      if (queued) await editor.reconcileQueue();
+      editor.edit({ text: "", useMemory: skipOriginal ? undefined : false });
+      const key = submitted[0].clientRequestId;
+      assert.ok(queued ? editor.restoreQueued(key) : editor.restore());
+      assert.equal(editor.getSnapshot().draft.useMemory, false);
+      assert.ok(await editor.send());
+      assert.equal(submitted[1].text, "original");
+      assert.equal(submitted[1].useMemory, false);
+      assert.notEqual(submitted[1].clientRequestId, key);
+      assert.equal(submitted[0].useMemory, skipOriginal ? false : undefined);
+      editor.dispose();
+    }
+  }
+});

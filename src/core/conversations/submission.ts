@@ -237,12 +237,18 @@ export function createSubmission(options: SubmissionOptions) {
     }
     return confirmed;
   }
+  function restoreDraft(input: Readonly<TurnInput>): Readonly<TurnDraft> {
+    const { sessionId: _, clientRequestId: _key, mode: _mode, ...draft } = input;
+    // Restoring text cannot silently re-enable memory. Frozen retries keep
+    // their original payload and never pass through this draft helper.
+    if (get().draft.useMemory === false) draft.useMemory = false;
+    return copy(draft);
+  }
   function restoreQueued(key: string) {
     const entry = get().queued?.find((row) => row.input.clientRequestId === key);
     if (closed || !entry || !["rejected", "expired"].includes(entry.state)) return false;
-    const { sessionId: _, clientRequestId: _key, mode: _mode, ...draft } = entry.input;
     view.set({
-      draft: copy(draft),
+      draft: restoreDraft(entry.input),
       draftRevision: get().draftRevision + 1,
       queued: Object.freeze(get().queued?.filter((item) => item !== entry) ?? []),
     });
@@ -266,8 +272,7 @@ export function createSubmission(options: SubmissionOptions) {
       unsettled(get().submission?.state)
     )
       return false;
-    const { sessionId: _, clientRequestId: _key, mode: _mode, ...draft } = input;
-    view.set({ draft: copy(draft), draftRevision: get().draftRevision + 1 });
+    view.set({ draft: restoreDraft(input), draftRevision: get().draftRevision + 1 });
     return true;
   }
   async function deliver(input: Readonly<TurnInput>, revision: number, lookup: boolean) {
