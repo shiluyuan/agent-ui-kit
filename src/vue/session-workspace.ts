@@ -15,6 +15,7 @@ import {
   shallowRef,
   watch,
   type DefineComponent,
+  type ShallowRef,
   type PropType,
   type VNode,
 } from "vue";
@@ -33,7 +34,9 @@ import {
 } from "../core/conversations/render.js";
 
 export type { ConversationWorkspaceProps } from "../core/conversations/workspace.js";
-export function useConversationWorkspace(source: () => ConversationWorkspace) {
+export function useConversationWorkspace(
+  source: () => ConversationWorkspace,
+): ShallowRef<Readonly<ConversationWorkspaceView>> {
   const state = shallowRef(source().getSnapshot());
   watch(
     source,

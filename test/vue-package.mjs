@@ -34,6 +34,12 @@ try {
     join(dir, "consumer.mts"),
     `import {createSSRApp,h} from "vue";
 import {renderToString} from "vue/server-renderer";
+import {useConversationWorkspace,TurnHistory,WorkspaceComposer} from "@shiluyuan/agent-ui-kit/vue";
+import type {ConversationWorkspace,ConversationWorkspaceView} from "@shiluyuan/agent-ui-kit/core";
+function renderWorkspace(workspace:ConversationWorkspace){
+  const current:import("vue").ShallowRef<Readonly<ConversationWorkspaceView>>=useConversationWorkspace(()=>workspace);
+  return ()=>h("main",{"data-session":current.value.sessionId},[h(TurnHistory,{workspace}),h(WorkspaceComposer,{workspace})]);
+}
 import {DecisionFields,ChangeReview,TeamPlan,SqlCode,ProcessTimeline,DataWorkspace,TypographyEditor,SingleAgentBar,ExecutionEvidence,AgentUI,AgentShell,Message,useTimeline,InteractionCard,useConversation,ArtifactCard,ArtifactComparisonCard,UsageCard,ReasoningCard,ToolCallCard} from "@shiluyuan/agent-ui-kit/vue";
 import {Markdown} from "@shiluyuan/agent-ui-kit/vue/markdown";
 import type {Entry,EventSourceAdapter} from "@shiluyuan/agent-ui-kit/core";
