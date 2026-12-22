@@ -62,6 +62,8 @@ export function processView<T>(
   p: ProcessProps,
   opened: Expansion,
   toggle: (key: string, value: boolean) => void,
+  // A history row already owns the process disclosure and tool count.
+  embedded = false,
 ) {
   const { state, runId } = p;
   const visible = (p.entries ?? [...state.entries.values()]).filter(
@@ -244,7 +246,7 @@ export function processView<T>(
       return disclosure(e.key, name, false, sections, tail, "", "tool");
     });
   const children: T[] = [];
-  if (!tools.length) {
+  if (!tools.length || embedded) {
     if (!visible.length && live && p.preparing)
       children.push(h("span", { role: "status" }, "正在准备回复"));
     else children.push(...rows());

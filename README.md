@@ -4,6 +4,8 @@
 
 [English](README.en.md) · [快速接入](docs/first-run.md) · [六种项目模板](docs/create-agent.md) · [文档索引](docs/README.md) · [v0.24.0-rc.3 候选版](docs/releases/v0.24.0-rc.3.md) · [MIT](LICENSE)
 
+[分组会话、回执与单轮分享（当前源码）](docs/conversation-workspace.md) · [个人记忆与回答版本](docs/conversation-workspace.md#个人记忆与回答版本) · [过程粒度与结果组件](docs/turn-display.md)
+
 用 React 或 Vue 3 给产品加一个能处理任务的助手。用户可以在文档旁引用选区、在工作台批准工具调用，也可以离开页面后回来继续查看同一次执行。两个框架共用事件协议和回放逻辑。已有设计系统可以只用 `/core`。
 
 **Agent UI Kit** turns an authorized event stream into a chat, a document sidebar, or a multi-session workspace. Replay a session locally without a model key, then connect your own backend or [Agent Kernel](https://github.com/shiluyuan/agent-kernel). Your server owns access control, persistence, and tool execution.

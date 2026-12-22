@@ -48,3 +48,16 @@ export type {
 } from "./draft-protocol.js";
 export { createDraftSync } from "./draft-sync.js";
 export * from "./draft-view.js";
+export type { WorkspaceScope, WorkspaceCall } from "./conversations/common.js";
+export * from "./conversations/directory.js";
+export * from "./conversations/window.js";
+export * from "./conversations/submission.js";
+export type { AnswerRevision, AnswerVersionHost, VersionView } from "./conversations/versions.js";
+export type { ControlAction, ControlRecord, ControlTicket, ControlPersistence } from "./conversations/controls.js";
+export type { ShareSelection, AnswerPreview, CreatedShare, ShareRecipient, SharingView } from "./conversations/share.js";
+export * from "./conversations/workspace.js";
+export * from "./conversations/http.js";
+export type { PersonalMemory, PersonalMemories, PersonalMemoryEdit, PersonalMemoryHost, PersonalMemoryView } from "./conversations/memory.js";
+export { projectTurnProcess, type ProcessGranularity } from "./conversations/turn-process.js";
+export type { TurnHistoryProps, TurnHistoryOptions } from "./conversations/turn-display.js";
+export { resultWorkspaceOptions, type ResultActions, type ResultIdentity } from "./conversations/turn-result.js";

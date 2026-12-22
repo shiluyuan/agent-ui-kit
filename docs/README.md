@@ -1,5 +1,7 @@
 # Agent UI Kit 开发文档
 
+[分组会话、回执与单轮分享](conversation-workspace.md) · [过程粒度和专业结果组件](turn-display.md)
+
 [跨设备草稿同步](draft-sync.md) · [产物编辑、工具权限与运行诊断](solo-lab.md#工作台与侧栏接入) · [单 Agent 两轮演练](solo-lab.md) · [升级计划与验收](single-agent-upgrade.md)
 
 [组件、配置继承与 --design 生成项目](studio.md) · [AG-UI 一致性与重连](ag-ui-recovery.md)

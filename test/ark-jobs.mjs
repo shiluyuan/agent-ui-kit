@@ -93,12 +93,19 @@ try {
           epoch: "1",
           sessionId,
           runId,
-          backend: useModel ? "codex" : "acp-v1",
+          backend: useModel
+            ? process.env.KERNEL_E2E_AGENT_REF
+              ? "bridge-v1"
+              : "codex"
+            : "acp-v1",
+          ...(useModel && process.env.KERNEL_E2E_AGENT_REF
+            ? { agentRef: process.env.KERNEL_E2E_AGENT_REF }
+            : {}),
           model: useModel ? process.env.KERNEL_MODEL : undefined,
           input: req.input,
           workspaceRef: "project",
           policyRef: "default",
-          requiredCapabilities: useModel ? [] : ["approval"],
+          requiredCapabilities: useModel ? ["stream"] : ["approval"],
         });
         req.signal.addEventListener("abort", cancel, { once: true });
         if (req.signal.aborted) cancel();
@@ -264,13 +271,10 @@ try {
     .all()
     .map((x) => JSON.parse(x.frame))
     .filter((f) => f.type === "run.closed");
-  assert.deepEqual(
-    terminal.map((f) => [f.data.outcome, f.data.cleanup]).sort(),
-    [
-      ["cancelled", "confirmed"],
-      ["succeeded", "confirmed"],
-    ],
-  );
+  assert.deepEqual(terminal.map((f) => [f.data.outcome, f.data.cleanup]).sort(), [
+    ["cancelled", "confirmed"],
+    ["succeeded", "confirmed"],
+  ]);
   assert.deepEqual(errors, []);
   console.log(
     "Passed Ark HTTP jobs, cancellation, cards after reload, one artifact and two confirmed cleanups (" +

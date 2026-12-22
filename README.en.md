@@ -4,6 +4,8 @@
 
 [简体中文](README.md) · [Quick start](#try-an-approval-in-the-browser) · [Release notes](docs/releases/v0.24.0-rc.3.md) · [API map](docs/modules.md) · [MIT](LICENSE)
 
+[Conversation workspaces, receipts and sharing (source build)](docs/conversation-workspace.md) · [Personal memory and answer versions](docs/conversation-workspace.md) · [Process preferences and results](docs/turn-display.md)
+
 Build a chat, a document assistant, or a multi-session workspace in **React or Vue 3**. Give users a way to inspect tool calls, approve a request, and return to a task after a disconnect. Both frameworks replay the same events. If you have your own design system, use the framework-independent `/core` entry point.
 
 ![An analytics dashboard with four weeks of ticket data on the left and a tool trace and answer in the assistant sidebar on the right](docs/images/sidebar.png)

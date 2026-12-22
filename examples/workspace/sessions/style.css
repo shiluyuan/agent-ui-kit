@@ -1,0 +1,260 @@
+body {
+  margin: 0;
+  background: #f4f7fb;
+}
+.session-screen {
+  color: var(--auk-fg);
+  font:
+    13px/1.55 system-ui,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  background: var(--auk-bg);
+  display: grid;
+  grid-template-columns: minmax(238px, 22%) minmax(0, 1fr);
+  grid-template-rows: 44px minmax(0, 1fr) auto;
+  height: 100dvh;
+  margin-left: auto;
+  overflow: hidden;
+}
+.session-screen header {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--auk-border);
+  padding-inline: 14px;
+}
+.session-screen header strong:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--auk-accent);
+  margin-right: 9px;
+}
+.session-screen header button {
+  margin-left: auto;
+  color: var(--auk-accent);
+  border: 0;
+  background: var(--auk-surface);
+  font: inherit;
+  padding: 4px 9px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.session-screen header small {
+  color: var(--auk-muted);
+}
+.session-screen > aside,
+.session-screen > main,
+.session-screen > footer {
+  min-width: 0;
+  overflow: auto;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.session-screen > aside {
+  grid-row: 2/4;
+  background: #f7f9fc;
+  border-right: 1px solid var(--auk-border);
+}
+.session-screen > main,
+.session-screen > footer {
+  grid-column: 2;
+  padding-inline: clamp(12px, 3vw, 44px);
+}
+.session-screen > main {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.session-screen > footer {
+  border-top: 1px solid var(--auk-border);
+  max-height: 40dvh;
+}
+.session-screen[data-side="true"] {
+  width: min(100%, 400px);
+  box-shadow: -1px 0 var(--auk-border);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 44px minmax(68px, 22vh) minmax(0, 1fr) auto;
+}
+.session-screen[data-side="true"] > :is(aside, main, footer) {
+  grid-row: auto;
+  grid-column: 1;
+  padding: 9px;
+  border-right: none;
+}
+@media (max-width: 680px) {
+  .session-screen {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 44px minmax(68px, 22vh) minmax(0, 1fr) auto;
+  }
+  .session-screen > :is(aside, main, footer) {
+    grid-row: auto;
+    grid-column: 1;
+    padding: 9px;
+  }
+}
+/* The sample uses the same compact reading layout in the panel and main view. */
+.auk .session-screen {
+  --auk-accent: #205bc9;
+  --auk-fg: #182c48;
+  --auk-muted: #576c85;
+  --auk-border: #dbe3ee;
+  --auk-surface: #eff5ff;
+  --auk-radius: 5px;
+  --auk-text-control: 13px;
+  --auk-text-caption: 12px;
+}
+.session-screen header {
+  background: linear-gradient(90deg, #f7faff, #fff 55%);
+}
+.session-screen header strong {
+  display: flex;
+  align-items: center;
+  letter-spacing: 0.03em;
+  font-weight: 650;
+  font-size: 14px;
+}
+.session-screen header strong::before {
+  height: 14px;
+  width: 14px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #2d71ed 48%, #88b9fc 49%);
+  transform: rotate(12deg);
+}
+.session-screen header small:before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #15957c;
+  margin: 0 5px 2px 0;
+}
+.auk .session-screen :is(input, select, button, textarea) {
+  transition:
+    border-color 0.12s,
+    background-color 0.12s;
+}
+.auk .session-screen :is(input, select, textarea):focus {
+  outline: 0;
+  border-color: #78a9ff;
+  box-shadow: 0 0 0 2px #2f73ed14;
+}
+.auk .session-screen .auk-cws-nav [aria-pressed] {
+  padding-inline: 4px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--auk-muted);
+}
+.auk .session-screen .auk-cws-nav button[aria-pressed="true"],
+.auk .session-screen .auk-cws-nav button[aria-current] {
+  color: #134fae;
+  background: #e4efff;
+  border-color: transparent;
+}
+.auk .session-screen .auk-cws-nav .auk-cws-title {
+  padding: 7px 8px;
+}
+.auk .session-screen main > :is(section, nav),
+.auk .session-screen footer > section {
+  margin-inline: auto;
+  max-width: 880px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.auk .session-screen .auk-cws-turn {
+  padding: 10px 4px 14px;
+  line-height: 1.65;
+}
+.auk .session-screen .auk-cws-turn > strong {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+}
+.auk .session-screen .auk-cws-turn > .auk-cws-row {
+  margin-block: 5px;
+  gap: 8px;
+}
+.auk
+  .session-screen
+  .auk-cws-turn
+  :is([data-state="succeeded"], [data-state="running"])::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 2px 0;
+  border-radius: 50%;
+  background: #15957c;
+}
+.auk .session-screen .auk-cws-turn [data-state="running"]::before {
+  background: #2968e5;
+}
+.auk .session-screen .auk-cws-turn > .auk-cws-row button,
+.auk .session-screen .auk-cws-turn > button {
+  border: 0;
+  color: #315e9b;
+  background: #f3f7fc;
+  padding: 3px 6px;
+  font-size: 12px;
+}
+.auk .session-screen .auk-cws-turn button:hover {
+  color: #034bbd;
+  background: #e6f0ff;
+}
+.auk .session-screen .auk-cws-turn > p {
+  font-size: var(--auk-text-body);
+  line-height: var(--auk-leading);
+  color: var(--auk-fg);
+  margin: var(--auk-paragraph-gap, 6px) 0;
+}
+.auk .session-screen .auk-cws-turn[aria-current] {
+  padding-inline-start: 10px;
+}
+.auk .session-screen [aria-label="问答历史"] > button {
+  justify-self: start;
+  border: none;
+  color: var(--auk-muted);
+  background: transparent;
+  font-size: 12px;
+  padding: 1px;
+}
+.auk .session-screen footer {
+  border: none;
+  padding-bottom: 16px;
+}
+.auk .session-screen footer section {
+  border: 1px solid #cedced;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px #1747930c;
+  padding: 9px 12px;
+}
+.auk .session-screen footer section:focus-within {
+  border-color: #6a9ef5;
+  box-shadow: 0 2px 10px #17479313;
+}
+.auk .session-screen footer section textarea {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  min-height: 44px;
+}
+.auk .session-screen footer section button {
+  padding-inline: 12px;
+}
+.auk .session-screen footer .auk-cws-primary {
+  background: #205bc9;
+  color: white;
+}
+.auk .session-screen footer .auk-cws-primary:hover {
+  background: #124dbd;
+  color: white;
+}
+.auk .session-screen[data-side="true"] > aside {
+  border-bottom: 1px solid var(--auk-border);
+}
