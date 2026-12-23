@@ -54,3 +54,10 @@ export function connectQueue(host: FollowupQueueOptions) {
 5. 提交前持久化 `queue.getSnapshot().pending`，刷新后通过 `unconfirmed` 选项恢复。网络异常、`unconfirmed` 或逾时（默认 30 秒）都保留待核对状态。此时所有变更操作锁定。可配置 `check(key)` 仅读取原回执，或等待有相同标识的权威回执。刷新快照本身不会解除锁定。会话层销毁时调用 `queue.dispose()`，服务端记录继续保留。
 
 本地验证可在 `npm run build` 后执行 `node --test test/followup-queue.test.mjs`。设置 `CHROMIUM_PATH` 后运行 `node test/followup-queue-browser.mjs`，检查两套框架在窄屏中的编辑冲突、暂停、排序、撤回、单发、合并和回执核对。
+
+
+## 运行中的对话如何接收新消息
+
+宿主在当前执行仍处于 running 时，将新的用户消息作为 `enqueue` 命令提交。默认 `position: "back"` 追加到队尾。用户选择“立即插入”时使用 `position: "next"`，消息进入当前队列首位，当前模型调用继续运行，完成后由宿主按队列头取出。这个操作不会取消当前执行，也不会直接绕过服务端授权和幂等事务。
+
+React 和 Vue 的队列行支持原生拖动排序。拖动只对 `availability: "ready"` 且没有未确认回执或编辑冲突的行开放，落点转换为带 `expectedRevision` 的 `move` 命令。键盘和无拖动设备继续使用“上移”“下移”“立即插入”按钮，保证可访问降级。宿主确认后的快照才是最终顺序，拖动过程中的本地顺序不会直接持久化。
