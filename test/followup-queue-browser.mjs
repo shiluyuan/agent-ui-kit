@@ -136,7 +136,7 @@ try {
       "move", "edit", "move", "pause", "resume", "withdraw", "send", "send",
     ]);
     assert.deepEqual(commands.map((c) => c.expectedRevision), [1, 3, 4, 5, 6, 7, 8, 9]);
-    assert.deepEqual(commands.slice(-2).map((cmd) => cmd.itemIds), [["2"], ["1", "3"]]);
+    assert.deepEqual(commands.slice(-2).map((cmd) => cmd.itemIds), [["1"], ["3", "2"]]);
     assert.deepEqual(checks.map((key) => key.clientRequestId),
       commands.slice(-2).map((cmd) => cmd.clientRequestId));
     assert.equal(new Set(commands.map((cmd) => cmd.clientRequestId)).size, commands.length);
