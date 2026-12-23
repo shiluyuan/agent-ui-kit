@@ -261,6 +261,7 @@ export function createMriTurnAdapter(context: MriContext) {
   let meta: { agentId?: string; model?: string } = {};
   const messages = new Map<string, Reply>();
   const calls = new Map<string, string>();
+  const toolNames = new Map<string, string>();
   const ready = new Set<string>();
   const executing = new Set<string>();
   const finished = new Set<string>();
@@ -367,6 +368,9 @@ export function createMriTurnAdapter(context: MriContext) {
     if (typeof id !== "string" || finished.has(id)) return [];
     if (kind.startsWith("tool.input.") && executing.has(id)) return [];
     if (kind === "tool.input.delta" && ready.has(id)) return [];
+    // A provider and its executor can use different aliases for one call.
+    // The reducer binds the name on the first visible event, not a hidden input.
+    const name = toolNames.get(id);
     const useStdout =
       context.includeToolDetails &&
       kind === "tool.progress" &&
@@ -379,11 +383,16 @@ export function createMriTurnAdapter(context: MriContext) {
         data: {
           ...d,
           runtimeCall: id,
+          ...(name && typeof d.name === "string" ? { name } : {}),
           ...(useStdout ? { message: d.stdout } : {}),
         },
       },
       context,
     );
+    if (!name && out.length) {
+      const first = out[0].data;
+      toolNames.set(id, "name" in first && first.name ? first.name : id);
+    }
     if (call) calls.set(call, id);
     if (kind === "tool.input.completed" && out.length) ready.add(id);
     if (kind === "tool.started" || kind === "tool.progress") executing.add(id);

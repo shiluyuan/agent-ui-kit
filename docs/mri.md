@@ -22,7 +22,7 @@ const drafts = rows.flatMap(convert);
 | `turn.failed`、`turn.idle` | 区分取消、超时中断和失败。保留已经公开的片段。空闲通知只用于释放宿主的忙碌状态。 |
 | `agent.plan` | 以原生事件 ID 为版本更新同一计划。步骤完成后才显示完成。 |
 | `reasoning.*` | 只选择标为 `summary` 的公开摘要，过滤 `provider-visible` 和私有内容。 |
-| `tool.*` | 关联 `runtimeCall` 与执行回执的 `call`。重启后只带 `call` 的失败回执仍能关闭原工具卡。 |
+| `tool.*` | 关联 `runtimeCall` 与执行回执的 `call`。当模型和执行端使用不同的工具名称时，同一卡片保留首次公开的名称。重启后只带 `call` 的失败回执仍能关闭原工具卡。 |
 | `artifact.published` | 另查档案中的项目、会话与轮次。文档初始版本为 1，其他可修订类型由宿主提供已可读取的 `artifactVersion`。 |
 
 宿主先审查问题、答案、工具名称、进度、模型名和计划是否可公开。仅在整轮的参数、标准输出、结果及工具报错都获准展示时才开启 `includeToolDetails`。原有 `projectMriEvent` 保留单条事件的映射方式。整轮转换、单条转换和 Kernel 投影对同一事实只使用一种，避免重复写入。
@@ -57,7 +57,7 @@ MRI 的 `revision` 在继续任务时才递增。同一轮的运行、等待补�
 在安装依赖并构建完成的 UI Kit 源码目录中，以 Node 24 运行以下命令。
 
 ```sh
-node --test test/mri-events.test.mjs test/host-cards.test.mjs
+node --test test/mri-events.test.mjs test/host-cards.test.mjs test/product-adapter-recovery.test.mjs
 MRI_REPO=/path/to/mri-data-agent node test/mri-native.mjs
 MRI_REPO=/path/to/mri-data-agent KERNEL_REPO=/path/to/agent-kernel \
   node test/mri-native.mjs

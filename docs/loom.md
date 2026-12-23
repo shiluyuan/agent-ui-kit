@@ -51,10 +51,12 @@ const drafts = projectLoomEvent(row, {
 | `native.child`、`plan.updated` | 使用来源序号更新子任务和计划。仅在提供 `planTitle` 并允许公开步骤时展示计划。 |
 | `tool.started`、`tool.completed` | 沿用 `projectLoomTool` 及公开摘要规则。按单次调用传入已筛选的 `publicInput` 和 `publicOutput`。不重复展示 Codex 的用户消息、计划或协作条目。 |
 
+原生权限请求的 `interaction.resolved` 只携带请求 ID，允许和拒绝都可能产生这条回执。宿主须从已授权的交互记录中核对具体决定，适配器不会凭回执生成审批结果。收到 `task.cancel_requested` 后继续读取运行事件。只有 `run.cancelled` 才确认本次运行已取消，回放时仍在等待的审批会随运行关闭而失效。
+
 产物仍使用授权后的 `projectLoomArtifact` 和按版本打开的 `openArtifact`。未映射的事件保留在 Loom，原生会话标识、子任务摘要、文件补丁与工具原文不会自动公开。
 
 ## 前端与复验
 
 React 与 Vue 可使用 `Conversation` 的 `display.inputReceipts = "summary"` 显示回执。仅在该运行允许当前轮补充时启用 `Composer` 的 `capabilities.steer`，同时提供 `steerTarget = { runId, expectedTurnId }` 和 `actions.steer`。服务端应在入队时核对目标运行和轮次，防止旧界面的补充误入新一轮。Loom 原生消息接口只接收 `{ id, content, mode }`，其中 `mode` 为 `steer` 或 `next`。仅传这三个字段无法校验客户端的预期轮次。
 
-在仓库根目录执行 `npm run build && node --test test/loom-events.test.mjs test/host-cards.test.mjs`。原生 HTML 预览的浏览器测试见[宿主场景](host-scenarios.md#用原宿主复验浏览器)。
+在仓库根目录执行 `npm run build && node --test test/loom-events.test.mjs test/host-cards.test.mjs test/product-adapter-recovery.test.mjs`。原生 HTML 预览的浏览器测试见[宿主场景](host-scenarios.md#用原宿主复验浏览器)。
