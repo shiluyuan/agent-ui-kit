@@ -15,6 +15,7 @@ export const FollowupQueue: DefineComponent<FollowupQueueProps> = defineComponen
       state.value = queue.getSnapshot();
       cleanup(queue.subscribe(() => { state.value = queue.getSnapshot(); }));
     }, { immediate: true, flush: "sync" });
+    let draggedId: string | null = null;
     return () => {
       const { queue, labels } = props;
       const { title, noItems, controls, rows, message, editor, edit } =
@@ -30,13 +31,42 @@ export const FollowupQueue: DefineComponent<FollowupQueueProps> = defineComponen
             onInput: (e: Event) => queue.changeDraft((e.currentTarget as HTMLTextAreaElement).value) }),
           buttons(editor.actions),
         ]),
-        !rows.length ? h("small", noItems) : h("ol", rows.map(({ item, note, actions }) =>
-          h("li", { key: item.id }, [
+        !rows.length ? h("small", noItems) : h("ol", rows.map(({ item, note, actions }) => {
+          const canDrag = queue.writable && !state.value.pending && !state.value.draft &&
+            item.availability === "ready";
+          return h("li", {
+            key: item.id,
+            draggable: canDrag,
+            "data-draggable": canDrag ? "true" : "false",
+            onDragstart: (event: DragEvent) => {
+              if (!canDrag) { event.preventDefault(); return; }
+              draggedId = item.id;
+              event.dataTransfer?.setData("text/plain", item.id);
+              if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+            },
+            onDragover: (event: DragEvent) => {
+              if (draggedId && canDrag) {
+                event.preventDefault();
+                if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+              }
+            },
+            onDrop: (event: DragEvent) => {
+              event.preventDefault();
+              const sourceId = draggedId;
+              draggedId = null;
+              if (!sourceId || sourceId === item.id) return;
+              const toIndex = rows.findIndex((row) => row.item.id === item.id);
+              if (toIndex >= 0)
+                queue.dispatch({ type: "move", itemId: sourceId, toIndex }, state.value.snapshot.revision);
+            },
+            onDragend: () => { draggedId = null; },
+          }, [
             h("div", item.text),
             ...item.attachments?.map((a) => h("small", a.label)) ?? [],
             note && h("small", note),
             buttons(actions),
-          ]))),
+          ]);
+        })),
       ]);
     };
   },
