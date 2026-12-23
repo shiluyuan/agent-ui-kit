@@ -214,3 +214,19 @@ test("partial queue upgrades require unchanged pause state, row details and rela
   assert.throws(() => queue.replace({ ...partial, items: [c, a] }), /Conflicting/);
   assert.deepEqual(queue.getSnapshot().snapshot.items.map(item => item.id), ["a", "b", "c"]);
 });
+
+
+test("enqueue appends by default and can insert the next turn atomically", () => {
+  const item = {
+    id: "d", text: "Draft d", workspaceRef: "w", model: "model",
+    attachmentScope: "private-grant", batchKey: "private-policy",
+  };
+  const appended = next(source(), { type: "enqueue", item });
+  assert.equal(appended.status, "ready");
+  assert.deepEqual(appended.snapshot.items.map((row) => row.id), ["a", "b", "c", "d"]);
+  const inserted = next(source(), { type: "enqueue", item, position: "next" });
+  assert.equal(inserted.status, "ready");
+  assert.deepEqual(inserted.snapshot.items.map((row) => row.id), ["d", "a", "b", "c"]);
+  assert.equal(next(source(), { type: "enqueue", item: source().items[0] }).reason, "duplicate");
+  assert.equal(next(source(), { type: "enqueue", item: { ...item, text: " " } }).reason, "empty");
+});
