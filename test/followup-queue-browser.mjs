@@ -88,6 +88,9 @@ try {
     );
     await rows.nth(3).waitFor();
     await fits();
+    await rows.nth(2).dragTo(rows.first());
+    await rows.first().getByText("Third").waitFor();
+    await fits();
     await button("edit", rows.first()).click();
     const editor = page.getByRole("textbox");
     await editor.fill("Local draft");
@@ -130,9 +133,9 @@ try {
     await rows.first().waitFor({ state: "detached" });
     const { commands, checks } = await page.evaluate(() => window.log);
     assert.deepEqual(commands.map((c) => c.type), [
-      "edit", "move", "pause", "resume", "withdraw", "send", "send",
+      "move", "edit", "move", "pause", "resume", "withdraw", "send", "send",
     ]);
-    assert.deepEqual(commands.map((c) => c.expectedRevision), [2, 3, 4, 5, 6, 7, 8]);
+    assert.deepEqual(commands.map((c) => c.expectedRevision), [1, 2, 3, 4, 5, 6, 7, 8]);
     assert.deepEqual(commands.slice(-2).map((cmd) => cmd.itemIds), [["2"], ["1", "3"]]);
     assert.deepEqual(checks.map((key) => key.clientRequestId),
       commands.slice(-2).map((cmd) => cmd.clientRequestId));
