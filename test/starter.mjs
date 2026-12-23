@@ -221,7 +221,7 @@ async function checkDraft(page, url) {
   });
   await input.fill("被拒绝的内容");
   await submit();
-  await page.getByText("正在执行另一条消息").waitFor();
+  await page.getByText("会话已更新或正在执行，请核对后重试").waitFor();
   await send.waitFor();
   assert.equal(await input.inputValue(), "被拒绝的内容");
 

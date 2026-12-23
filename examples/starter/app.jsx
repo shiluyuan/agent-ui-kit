@@ -322,7 +322,7 @@ function App() {
             />
             <textarea
               ref={area}
-              readOnly={resetting}
+              readOnly={Boolean(single) && resetting}
               autoFocus={work.visible}
               rows={2}
               maxLength={4000}

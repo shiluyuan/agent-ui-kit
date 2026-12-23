@@ -15,7 +15,13 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { copyPackage, copyWorker, readMember, versions } from "./archives.mjs";
+import {
+  copyPackage,
+  copyWorker,
+  readMember,
+  kernelCandidate,
+  versions as stable,
+} from "./archives.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const guides = {
@@ -38,6 +44,7 @@ const usage = `Usage: create-agent NEW_DIRECTORY [options]
   --framework     ${frameworks.join("|")} (default: react)
   --design FILE   Apply exported agent-design.json to the generated app
   --kit PATH      UI Kit .tgz (default: pack the installed kit)
+  --kernel-rc     Use Worker and Client 0.8.0-rc.2 with Host 0.6.0-rc.2
   --kernel PATH   Linux worker .tar.gz with a .sha256 file or SHA256SUMS
                   Otherwise set KERNEL_DIR before starting the project.
   --durable       Single-agent SQLite sessions, requires --host and --client
@@ -100,23 +107,32 @@ function installedKit(temp) {
 }
 
 function generate(dest, args, temp) {
+  const versions = args["kernel-rc"] ? kernelCandidate : stable;
   const vendor = join(dest, "vendor");
   mkdirSync(vendor);
   const save = (path, bytes) => writeFileSync(join(dest, path), bytes);
   const json = (path, data) => save(path, JSON.stringify(data, null, 2) + "\n");
   const { template, framework } = args;
   const { folder, entry, paths } = templateFiles(template, framework);
-  const kit = copyPackage("kit", args.kit || installedKit(temp), vendor, [
-    "dist/" + framework + "/index.js",
-    "dist/styles.css",
-    ...paths,
-  ]);
+  const kit = copyPackage(
+    "kit",
+    args.kit || installedKit(temp),
+    vendor,
+    ["dist/" + framework + "/index.js", "dist/styles.css", ...paths],
+    versions,
+  );
   const archives = { kit: kit.copy };
   if (hosted.includes(template) || args.durable) {
     for (const key of ["host", "client"])
-      archives[key] = copyPackage(key, args[key], vendor, ["index.mjs"]).copy;
+      archives[key] = copyPackage(
+        key,
+        args[key],
+        vendor,
+        ["index.mjs"],
+        versions,
+      ).copy;
   }
-  if (args.kernel) archives.worker = copyWorker(args.kernel, vendor);
+  if (args.kernel) archives.worker = copyWorker(args.kernel, vendor, versions);
 
   // Read the same archive the new app will install. Never copy an arbitrary
   // examples directory, local credentials, state databases or node_modules.
@@ -213,6 +229,7 @@ function main() {
       design: { type: "string" },
       kit: { type: "string" },
       kernel: { type: "string" },
+      "kernel-rc": { type: "boolean" },
       host: { type: "string" },
       client: { type: "string" },
     },

@@ -361,7 +361,7 @@ createApp({
             h("textarea", {
               ref: area,
               rows: 2,
-              readonly: resetting.value,
+              readonly: Boolean(single.value) && resetting.value,
               maxlength: 4000,
               "aria-label": "消息",
               placeholder: echo.value ? "输入要回显的内容" : "输入消息",

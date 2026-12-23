@@ -14,7 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { after, test } from "node:test";
-import { names, versions } from "../cli/archives.mjs";
+import { names, versions, kernelCandidate } from "../cli/archives.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const dir = mkdtempSync(join(tmpdir(), "agent constructor "));
@@ -59,22 +59,26 @@ function archive(name, prefix, files) {
   return output;
 }
 
-function hostArchives() {
-  const host = archive("host.tgz", "package", {
+function hostArchives(versionsForTest = versions) {
+  const host = archive("host-" + versionsForTest.host + ".tgz", "package", {
     "index.mjs": "fixture",
     "package.json": JSON.stringify({
       name: names.host,
-      version: versions.host,
-      peerDependencies: { [names.client]: versions.client },
+      version: versionsForTest.host,
+      peerDependencies: { [names.client]: versionsForTest.client },
     }),
   });
-  const client = archive("client.tgz", "package", {
-    "index.mjs": "fixture",
-    "package.json": JSON.stringify({
-      name: names.client,
-      version: versions.client,
-    }),
-  });
+  const client = archive(
+    "client-" + versionsForTest.client + ".tgz",
+    "package",
+    {
+      "index.mjs": "fixture",
+      "package.json": JSON.stringify({
+        name: names.client,
+        version: versionsForTest.client,
+      }),
+    },
+  );
   return { host, client };
 }
 
@@ -425,4 +429,61 @@ test("scaffolds all twelve template and framework pairs from one packaged UI Kit
       });
     }
   }
+});
+
+test("Kernel preview is opt-in, pins the full stack and rejects mixed packages", () => {
+  const stable = hostArchives();
+  const { host, client } = hostArchives(kernelCandidate);
+  const flags = ["--template", "sidebar", "--framework", "vue", "--durable"];
+  const src = join(dir, "preview");
+  const prefix = "agent-kernel-" + kernelCandidate.worker + "-linux-x86_64";
+  const worker = archive(prefix + ".tar.gz", prefix, {
+    "bin/agent-kernel": "fixture",
+    "examples/echo-bridge.mjs": "fixture",
+    "bindings/node/index.mjs": "fixture",
+    "bindings/node/package.json": JSON.stringify({
+      name: names.client,
+      version: kernelCandidate.client,
+    }),
+  });
+  writeFileSync(
+    worker + ".sha256",
+    sha(worker) + "  " + basename(worker) + "\n",
+  );
+  const stack = [
+    ...flags,
+    "--host",
+    host,
+    "--client",
+    client,
+    "--kernel",
+    worker,
+  ];
+  successful(create(src, "--kernel-rc", ...stack));
+  const result = read(join(src, "agent.json"));
+  assert.deepEqual(result.versions, kernelCandidate);
+  for (const name of ["host", "client", "worker"])
+    assert.equal(result.archives[name].version, kernelCandidate[name]);
+  const kit = join(src, "vendor", result.archives.kit.filename);
+  reject("rc-default", /Expected .*agent-host/, ...stack, "--kit", kit);
+  reject(
+    "rc-mixed",
+    /Expected .*kernel-client/,
+    ...flags,
+    "--kernel-rc",
+    "--kit",
+    kit,
+    "--host",
+    host,
+    "--client",
+    stable.client,
+  );
+  reject(
+    "stable-rc-worker",
+    /Expected agent-kernel-/,
+    "--kit",
+    kit,
+    "--kernel",
+    worker,
+  );
 });

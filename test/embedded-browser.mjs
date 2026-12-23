@@ -302,7 +302,7 @@ async function copilot({ page, run, requests, button, mobile, input, editor }) {
     times: 1,
   });
   await input.press("Enter");
-  await page.getByText("正在执行另一条消息").waitFor();
+  await page.getByText("会话已更新或正在执行，请核对后重试").waitFor();
   assert.equal(await input.inputValue(), "再简洁一点");
   assert(!(await preview.isVisible()));
   assert(requests[0].includes(selected) && requests[0].includes("再简洁一点"));

@@ -9,6 +9,15 @@ export const versions = JSON.parse(
   readFileSync(new URL("./compatibility.json", import.meta.url), "utf8"),
 );
 
+// The stable profile remains the default for generated applications.
+export const kernelCandidate = {
+  ...versions,
+  worker: "0.8.0-rc.2",
+  client: "0.8.0-rc.2",
+  bundledClients: ["0.8.0-rc.2"],
+  host: "0.6.0-rc.2",
+};
+
 export const names = {
   kit: "@shiluyuan/agent-ui-kit",
   client: "@shiluyuan/agent-kernel-client",
@@ -80,9 +89,9 @@ function copyArchive(source, vendor, filename, requireDigest) {
   return { filename, sha256 };
 }
 
-export function copyPackage(key, source, vendor, required) {
+export function copyPackage(key, source, vendor, required, profile = versions) {
   const name = names[key];
-  const version = versions[key];
+  const version = profile[key];
   const filename = name.slice(1).replace("/", "-") + "-" + version + ".tgz";
   const copy = copyArchive(source, vendor, filename, false);
   const path = join(vendor, filename);
@@ -99,22 +108,19 @@ export function copyPackage(key, source, vendor, required) {
         "@" +
         pkg.version,
     );
-  if (
-    key === "host" &&
-    pkg.peerDependencies?.[names.client] !== versions.client
-  )
-    throw Error("Host SDK must declare Kernel client " + versions.client);
+  if (key === "host" && pkg.peerDependencies?.[names.client] !== profile.client)
+    throw Error("Host SDK must declare Kernel client " + profile.client);
   return { copy: { ...copy, name, version }, pkg, path };
 }
 
-export function copyWorker(source, vendor) {
+export function copyWorker(source, vendor, profile = versions) {
   const filename = basename(source);
   const match = filename.match(
     /^agent-kernel-([\w.+-]+)-linux-(x86_64|aarch64)\.tar\.gz$/,
   );
-  if (!match || match[1] !== versions.worker)
+  if (!match || match[1] !== profile.worker)
     throw Error(
-      "Expected agent-kernel-" + versions.worker + "-linux-ARCH.tar.gz",
+      "Expected agent-kernel-" + profile.worker + "-linux-ARCH.tar.gz",
     );
   const copy = copyArchive(source, vendor, filename, true);
   const path = join(vendor, filename);
@@ -130,12 +136,12 @@ export function copyWorker(source, vendor) {
   );
   if (
     bundled.name !== names.client ||
-    !versions.bundledClients.includes(bundled.version)
+    !profile.bundledClients.includes(bundled.version)
   )
     throw Error("Incompatible bundled Kernel client " + bundled.version);
   return {
     ...copy,
-    version: versions.worker,
+    version: profile.worker,
     bundledClient: bundled.version,
     arch: match[2],
   };

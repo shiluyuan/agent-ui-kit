@@ -81,6 +81,27 @@ node "$CLI" ../editor-helper --template copilot --framework vue --kit "$KIT" --k
 
 如果应用已安装 UI Kit 0.24.0，可以在应用目录执行 `./node_modules/.bin/create-agent ../another-app --template chat`。此时会在临时目录离线打包已安装的 Kit，跳过 npm 生命周期脚本。未传入 `--kernel` 时，在新项目运行检查和启动前将 `KERNEL_DIR` 指向[解压后的发行目录](starter.md#准备本地-worker)，必要时用 `KERNEL_BIN` 单独指定 worker。首次安装公共依赖需要 npm 源或完整缓存。
 
+## 试用 Kernel v0.8.0-rc.2
+
+使用包含 `--kernel-rc` 的源码版生成器。已发布的 UI Kit 0.24.0 安装包仍使用稳定版组合。先在本仓库根目录运行 `npm ci` 和 `npm run build`，再执行以下命令。
+
+```bash
+set -eu
+RC="$(mktemp -d)"
+gh release download v0.8.0-rc.2 --repo shiluyuan/agent-kernel --dir "$RC"
+(cd "$RC" && sha256sum -c SHA256SUMS)
+node cli/create-agent.mjs ../candidate-chat --template chat --framework react --durable --kernel-rc \
+  --kernel "$RC/agent-kernel-0.8.0-rc.2-linux-x86_64.tar.gz" \
+  --host "$RC/shiluyuan-agent-host-0.6.0-rc.2.tgz" \
+  --client "$RC/shiluyuan-agent-kernel-client-0.8.0-rc.2.tgz"
+cd ../candidate-chat
+npm install
+npm run check:agent
+npm start
+```
+
+默认版本保持 Worker 和 Client 0.7.0、Host 0.5.0。只有显式添加 `--kernel-rc` 时才使用 Worker 和 Client 0.8.0-rc.2、Host 0.6.0-rc.2。稳定版与候选版不能混装。若改用外部 `KERNEL_DIR`，运行前仍会核对版本。模板默认使用本地回显，进程复用需在应用服务端单独配置。已有存储升级或回退前请排空旧实例、备份数据，并阅读[迁移说明](https://github.com/shiluyuan/agent-kernel/blob/v0.8.0-rc.2/docs/host-store.md)。
+
 ## 生成多会话工作台或多助手产品
 
 按 Ctrl+C 停止侧栏，继续使用同一终端中的 `ASSETS`、`CLI`、`KIT` 和 `WORKER`。下面两组命令任选其一准备 Host 和 Client。它们必须按[版本表](../cli/compatibility.json)配套安装。
