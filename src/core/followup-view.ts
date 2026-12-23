@@ -3,7 +3,7 @@ import { followupBatchBlock, type FollowupQueueController, type FollowupQueueSta
 const labels = {
   title: "Follow-ups", pause: "Pause queue", resume: "Resume queue",
   batch: "Send together", edit: "Edit", save: "Save", cancel: "Cancel edit",
-  earlier: "Move up", later: "Move down", withdraw: "Withdraw", send: "Send",
+  earlier: "Move up", later: "Move down", insert: "Insert next", withdraw: "Withdraw", send: "Send",
   check: "Check status", paused: "Queue paused", noItems: "No queued messages",
   pending: "Waiting for confirmation", unconfirmed: "Delivery unconfirmed. Check the original request.",
   conflict: "Queue changed. Review the latest version.", rejected: "Request declined",
@@ -55,6 +55,8 @@ export function followupQueueView(queue: FollowupQueueController, state: Followu
         !available || items[index - 1]?.availability !== "ready"),
       control("later", { type: "move", itemId, toIndex: index + 1 },
         !available || items[index + 1]?.availability !== "ready"),
+      control("insert", { type: "move", itemId, toIndex: 0 },
+        !available || index === 0),
       control("withdraw", { type: "withdraw", itemId }, !available),
       control("send", { type: "send", itemIds: [itemId] },
         !available || paused || (!item.text.trim() && !item.attachments?.length)),
