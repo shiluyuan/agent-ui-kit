@@ -124,7 +124,7 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "npm run build && node --test test/*.test.mjs",
+    "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs",
     "test:solo": "node test/solo-persistence.mjs && node test/solo-browser.mjs && node test/solo-recovery.mjs",
     "dev": "node examples/designer/serve.mjs",
     "demo:solo": "npm run build && node examples/solo/server.mjs",

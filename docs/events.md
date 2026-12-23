@@ -29,6 +29,9 @@
 
 **后台任务。** `task.linked` 在宿主真正接单后创建。一次任务可以经历多次执行；`task.updated` 在会话作用域发布完整的最新任务摘要。`revision` 表示状态版本，不等同于尝试次数。任务重试时 revision 前进并更换 currentRunId；旧 Run 的消息、审批、工具仍留在原尝试。关闭聊天页或前台 Run 不改变任务状态。
 
+适配器可以使用 `projectTaskSnapshot` 生成这两类事件。它只接受宿主已经授权的任务快照，统一把 `pending`、`completed`、`canceled` 等来源状态归一化为公共状态，并校验任务 ID、标题和修订号。首次接单必须提供 `originRunId` 或 `originMessageId`；后续 `task.updated` 使用会话级 `runId: null`。MRI 的研究任务和 Loom 的后台任务都应沿用这一层，产品适配器只保留自己的可见性和归属校验。
+
+
 **产物和引用。** 正文中链接某个文件、工具返回路径、宿主确认保存版本是三个不同事实。只有最后一种产生 `artifact.saved`。消息的可选 parts 支持 text、citation 和 attachment；资源通过 resourceId 交宿主读取。客户端显示的是经过该用户授权的引用，保存版本不会自动加载任意外部 URL。
 
 ## 选用示例

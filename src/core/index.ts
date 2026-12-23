@@ -11,6 +11,7 @@ export * from "./flow.js";
 export * from "./extension-selection.js";
 export * from "./model-cards.js";
 export * from "./artifact-comparison.js";
+export * from "./task-events.js";
 export * from "./run-tree.js";
 export { createAction, type ActionState } from "./actions.js";
 export * from "./tool-cards.js";

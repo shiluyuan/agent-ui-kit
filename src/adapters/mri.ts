@@ -1,5 +1,6 @@
 import type { DraftEvent } from "../core/types.js";
 import { validatedDraft } from "./draft.js";
+import { projectTaskSnapshot } from "../core/task-events.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 function fields(v: unknown): Fields {
@@ -183,21 +184,12 @@ export function projectMriTask(
       task.session !== context.sessionId)
   )
     return [];
-  if (!context.linked && !context.originRunId && !context.originMessageId)
-    throw Error("Missing MRI task origin");
-  const origin = context.linked ? null : (context.originRunId ?? null);
-  return [
-    validatedDraft(origin, context.linked ? "task.updated" : "task.linked", {
-      ...(origin ? { originRunId: origin } : {}),
-      ...(!context.linked && context.originMessageId
-        ? { originMessageId: context.originMessageId }
-        : {}),
-      taskId: task.id,
-      title: task.title,
-      revision: context.revision,
-      status: task.status === "completed" ? "succeeded" : task.status,
-    }),
-  ];
+  return projectTaskSnapshot({ ...task, taskId: task.id, revision: context.revision }, {
+    runId: context.linked ? null : context.originRunId ?? null,
+    linked: context.linked,
+    originRunId: context.originRunId,
+    originMessageId: context.originMessageId,
+  });
 }
 
 export interface MriEvent {
