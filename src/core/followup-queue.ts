@@ -22,12 +22,20 @@ export interface FollowupQueueSnapshot {
   readonly items: readonly FollowupItem[];
 }
 
+export type FollowupInsertPosition = "back" | "next";
+
 export type FollowupIntent =
   | { readonly type: "pause" | "resume" }
   | { readonly type: "edit"; readonly itemId: string; readonly text: string }
   | { readonly type: "move"; readonly itemId: string; readonly toIndex: number }
   | { readonly type: "withdraw"; readonly itemId: string }
-  | { readonly type: "send"; readonly itemIds: readonly string[] };
+  | { readonly type: "send"; readonly itemIds: readonly string[] }
+  | {
+      readonly type: "enqueue";
+      readonly item: FollowupItem;
+      /** back appends after existing items, next inserts before the current head. */
+      readonly position?: FollowupInsertPosition;
+    };
 
 export interface FollowupRequestKey {
   readonly sessionId: string;
@@ -162,6 +170,25 @@ export function planFollowupCommand(source: FollowupQueueSnapshot, command: Foll
           return blocked("selection");
         sending = items.splice(0);
       }
+      break;
+    }
+    case "enqueue": {
+      if (!command.item || typeof command.item !== "object" ||
+          (command.position !== undefined && command.position !== "back" && command.position !== "next"))
+        return blocked("invalid");
+      if (items.some((item) => item.id === command.item.id)) return blocked("duplicate");
+      let item: FollowupItem;
+      try {
+        item = copySnapshot({
+          ...snapshot,
+          items: [command.item],
+        }).items[0];
+      } catch {
+        return blocked("invalid");
+      }
+      if (item.availability !== "ready") return blocked("unavailable");
+      if (!item.text.trim() && !item.attachments?.length) return blocked("empty");
+      items.splice(command.position === "next" ? 0 : items.length, 0, item);
       break;
     }
     default:
