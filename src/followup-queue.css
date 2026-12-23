@@ -52,3 +52,6 @@
   color: var(--auk-accent);
   border-color: currentColor;
 }
+
+.auk-followups li[data-draggable="true"] { cursor: grab; }
+.auk-followups li[data-draggable="true"]:active { cursor: grabbing; }
