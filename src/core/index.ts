@@ -63,3 +63,4 @@ export type { PersonalMemory, PersonalMemories, PersonalMemoryEdit, PersonalMemo
 export { projectTurnProcess, type ProcessGranularity } from "./conversations/turn-process.js";
 export type { TurnHistoryProps, TurnHistoryOptions } from "./conversations/turn-display.js";
 export { resultWorkspaceOptions, type ResultActions, type ResultIdentity } from "./conversations/turn-result.js";
+export * from "./coding-surface.js";
