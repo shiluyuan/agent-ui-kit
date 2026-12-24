@@ -41,6 +41,7 @@ export * from "./tool-cards.js";
 export * from "./activity.js";
 export * from "./agent-presence.js";
 export * from "./followup-queue.js";
+export * from "./prompt-injection.js";
 export * from "./account-inbox.js";
 export * from "./agent-panel.js";
 export * from "./work-details.js";

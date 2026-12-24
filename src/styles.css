@@ -388,3 +388,11 @@
 .auk details[data-output-slot] small[data-status="failed"] {
   color: var(--auk-danger);
 }
+
+.auk .auk-prompt-injection { display: grid; gap: var(--auk-row-gap); padding: var(--auk-card-padding); border: 1px solid var(--auk-border); border-radius: var(--auk-card-radius); background: var(--auk-surface); }
+.auk .auk-prompt-injection label { display: grid; gap: var(--auk-space); }
+.auk .auk-prompt-injection-actions { display: flex; gap: var(--auk-row-gap); align-items: center; flex-wrap: wrap; }
+.auk .auk-prompt-injection[data-status="accepted"] small { color: var(--auk-success); }
+.auk .auk-prompt-injection[data-status="unconfirmed"] small { color: var(--auk-warning); }
+.auk .auk-prompt-injection[data-status="error"] small,
+.auk .auk-prompt-injection[data-status="rejected"] small { color: var(--auk-danger); }
