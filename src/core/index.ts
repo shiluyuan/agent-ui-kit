@@ -64,3 +64,4 @@ export { projectTurnProcess, type ProcessGranularity } from "./conversations/tur
 export type { TurnHistoryProps, TurnHistoryOptions } from "./conversations/turn-display.js";
 export { resultWorkspaceOptions, type ResultActions, type ResultIdentity } from "./conversations/turn-result.js";
 export * from "./coding-surface.js";
+export * from "./activity-stream.js";
