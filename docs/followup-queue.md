@@ -69,4 +69,4 @@ React 和 Vue 的队列行支持原生拖动排序。拖动只对 `availability:
 
 宿主应调用 `createPromptInjection`，并把请求映射到 Kernel 的 live prompt injection 能力。请求包含 `runId` 和 `expectedTurnId`，服务端把文本追加到当前执行的提示上下文中。模型自行判断这条信息是修改计划、补充约束、回答追问，还是继续当前计划。该操作不等同于 `steer`，不会由 UI 强制取消当前回合，也不等同于 `cancel`。
 
-`PromptInjectionController` 会阻止并发重复提交，传输超时后保留同一个 `clientRequestId`，宿主可以用 `settle` 以幂等方式确认。模型是否采纳插入内容由模型输出和事件流决定，UI 只展示“已送入当前提示”“等待模型处理”等状态。
+`PromptInjectionController` 会阻止并发重复提交，传输超时后保留同一个 `clientRequestId`，宿主可以用 `settle` 以幂等方式确认。模型是否采纳插入内容由模型输出和事件流决定，UI 只展示“已送入当前提示”“已接受，等待下一次模型步骤”“等待确认”等状态。宿主回执中的 `accepted` 只表示已经写入上下文，`deferred` 表示等待下一次 admitted model request，不能当作模型已经采纳。
