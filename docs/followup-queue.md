@@ -61,3 +61,12 @@ export function connectQueue(host: FollowupQueueOptions) {
 宿主在当前执行仍处于 running 时，将新的用户消息作为 `enqueue` 命令提交。默认 `position: "back"` 追加到队尾。用户选择“立即插入”时使用 `position: "next"`，消息进入当前队列首位，当前模型调用继续运行，完成后由宿主按队列头取出。这个操作不会取消当前执行，也不会直接绕过服务端授权和幂等事务。
 
 React 和 Vue 的队列行支持原生拖动排序。拖动只对 `availability: "ready"` 且没有未确认回执或编辑冲突的行开放，落点转换为带 `expectedRevision` 的 `move` 命令。键盘和无拖动设备继续使用“上移”“下移”“立即插入”按钮，保证可访问降级。宿主确认后的快照才是最终顺序，拖动过程中的本地顺序不会直接持久化。
+
+
+## 当前执行中的立即插入
+
+普通跟进消息使用 `FollowupQueue`，它们会进入队尾或下一次执行位置。当前执行中的“立即插入”不进入这个列表，也不改变队列顺序。
+
+宿主应调用 `createPromptInjection`，并把请求映射到 Kernel 的 live prompt injection 能力。请求包含 `runId` 和 `expectedTurnId`，服务端把文本追加到当前执行的提示上下文中。模型自行判断这条信息是修改计划、补充约束、回答追问，还是继续当前计划。该操作不等同于 `steer`，不会由 UI 强制取消当前回合，也不等同于 `cancel`。
+
+`PromptInjectionController` 会阻止并发重复提交，传输超时后保留同一个 `clientRequestId`，宿主可以用 `settle` 以幂等方式确认。模型是否采纳插入内容由模型输出和事件流决定，UI 只展示“已送入当前提示”“等待模型处理”等状态。

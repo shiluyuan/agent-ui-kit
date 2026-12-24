@@ -4,6 +4,7 @@ export type Capabilities = Partial<
     | "pickAttachments"
     | "send"
     | "steer"
+    | "inject"
     | "openTask"
     | "cancel"
     | "answer"
@@ -30,6 +31,10 @@ export interface Actions {
     req: Intent & { text: string; attachments?: readonly AttachmentRef[] },
   ) => Outcome;
   steer?: (
+    req: Intent & { runId: string; expectedTurnId: string; text: string },
+  ) => Outcome;
+  /** Append a user note to the currently running prompt. The host lets the model decide how to use it. */
+  inject?: (
     req: Intent & { runId: string; expectedTurnId: string; text: string },
   ) => Outcome;
   openTask?: (req: { sessionId: string; taskId: string }) => Outcome;
