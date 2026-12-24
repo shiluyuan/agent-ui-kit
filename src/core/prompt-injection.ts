@@ -8,7 +8,8 @@ export interface PromptInjectionRequest {
   readonly clientRequestId: string;
   readonly text: string;
 }
-export interface PromptInjectionDelivery { readonly status: "accepted" | "deferred"; readonly error?: string; }\nexport interface PromptInjectionState {
+export interface PromptInjectionDelivery { readonly status: "accepted" | "deferred"; readonly error?: string; }
+export interface PromptInjectionState {
   readonly status: PromptInjectionStatus;
   readonly error: string;
   readonly pending?: PromptInjectionRequest;
@@ -32,7 +33,13 @@ export function createPromptInjection(options: PromptInjectionOptions) {
   const listeners = new Set<() => void>();
   const publish = (next: PromptInjectionState) => { state = Object.freeze(next); listeners.forEach((listener) => listener()); };
   const clear = () => { if (timer) clearTimeout(timer); timer = undefined; };
-  const finish = (next: PromptInjectionState) => { clear(); active = undefined; publish(next); };\n  const delivery = (value: unknown): PromptInjectionDelivery => {\n    if (value && typeof value === "object" && "status" in value &&\n        (value.status === "accepted" || value.status === "deferred"))\n      return { status: value.status, error: "error" in value && typeof value.error === "string" ? value.error : undefined };\n    return { status: "accepted" };\n  };
+  const finish = (next: PromptInjectionState) => { clear(); active = undefined; publish(next); };
+  const delivery = (value: unknown): PromptInjectionDelivery => {
+    if (value && typeof value === "object" && "status" in value &&
+        (value.status === "accepted" || value.status === "deferred"))
+      return { status: value.status, error: "error" in value && typeof value.error === "string" ? value.error : undefined };
+    return { status: "accepted" };
+  };
   const submit = (text: string) => {
     if (disposed || active || typeof text !== "string" || !text.trim()) return false;
     let clientRequestId: string;
