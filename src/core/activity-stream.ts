@@ -1,3 +1,5 @@
+import type { ConversationState, Entry } from "./types.js";
+
 /** A public, host-authorized snapshot of an operation. Never pass provider packets here. */
 export interface WorkActivity {
   /** Stable for every update to this operation, distinct for each new attempt. */
@@ -32,6 +34,168 @@ export type WorkActivityGroup =
 export interface GroupWorkOptions {
   groupThreshold?: number;
   query?: string;
+}
+
+export interface WorkActivitySelectionOptions {
+  /** Include bounded assistant commentary entries in the activity stream. */
+  includeCommentary?: boolean;
+  /** Include public reasoning summaries. Private reasoning never enters state. */
+  includeReasoning?: boolean;
+  /** Include host-authorized tool output. Disabled by default. */
+  includeOutput?: boolean;
+}
+
+function activityStatus(value: unknown): WorkActivityStatus {
+  switch (value) {
+    case "pending": case "preparing": case "ready": case "queued": return "pending";
+    case "running": case "streaming": return "running";
+    case "succeeded": case "complete": case "completed": case "answered": case "resolved": case "ended": return "succeeded";
+    case "failed": case "expired": return "failed";
+    case "denied": return "denied";
+    case "cancelled": case "canceled": return "cancelled";
+    case "blocked": return "blocked";
+    default: return "unknown";
+  }
+}
+
+function toolKind(name: string): WorkActivity["kind"] {
+  const value = name.toLowerCase();
+  if (name === "commandExecution" || /terminal|shell|bash|powershell|command|exec/.test(value)) return "command";
+  if (name === "fileChange" || /file|patch|edit|write/.test(value)) return "file";
+  if (/test|check|lint|build/.test(value)) return "test";
+  return "tool";
+}
+
+function bounded(value: unknown, limit = 4096) {
+  if (typeof value !== "string") return;
+  return value.length <= limit ? value : value.slice(0, limit - 1) + "…";
+}
+
+function activityEntry(entry: Entry, options: WorkActivitySelectionOptions): WorkActivity | undefined {
+  if (entry.kind === "tool") {
+    const progress = entry.progress;
+    const detail = progress
+      ? [progress.message, progress.completed !== undefined && progress.total !== undefined
+        ? `${progress.completed} / ${progress.total}` : undefined].filter(Boolean).join(" · ")
+      : entry.error;
+    return {
+      id: entry.id,
+      runId: entry.runId ?? undefined,
+      kind: toolKind(entry.name),
+      status: activityStatus(entry.status),
+      title: entry.name,
+      detail: bounded(detail),
+      ...(options.includeOutput && entry.output !== undefined
+        ? { output: bounded(JSON.stringify(entry.output), 4096) }
+        : {}),
+    };
+  }
+  if (entry.kind === "activity") {
+    const value = entry.value;
+    return {
+      id: entry.id,
+      runId: entry.runId ?? undefined,
+      kind: value.kind === "plan" ? "plan" : "status",
+      status: activityStatus(value.status),
+      title: value.title,
+      detail: bounded(value.explanation),
+      ...(value.completed !== undefined ? { target: `${value.completed} / ${value.total ?? value.completed}` } : {}),
+      ...(value.steps?.length ? {
+        steps: value.steps.map(step => ({ label: step.label, status: activityStatus(step.status) })),
+      } : {}),
+    };
+  }
+  if (entry.kind === "diff") {
+    return {
+      id: entry.id,
+      runId: entry.runId ?? undefined,
+      kind: "diff",
+      status: "succeeded",
+      title: "diff",
+      path: entry.value.path,
+      detail: entry.value.truncated ? "输出已截断" : undefined,
+    };
+  }
+  if (entry.kind === "terminal") {
+    return {
+      id: entry.id,
+      runId: entry.runId ?? undefined,
+      kind: "terminal",
+      // A terminal delta has no completion fact. Keep it neutral until a host
+      // emits a tool/run completion event rather than claiming it succeeded.
+      status: "unknown",
+      title: "terminal",
+      ...(options.includeOutput ? { output: bounded(entry.value.text, 65536) } : {}),
+      detail: entry.value.truncated ? "输出已截断" : undefined,
+    };
+  }
+  if (entry.kind === "delegation") {
+    const value = entry.value;
+    return {
+      id: entry.id,
+      runId: entry.runId ?? undefined,
+      kind: "tool",
+      status: activityStatus(value.status ?? value.phase),
+      title: value.summary || `delegation · ${value.agentId || value.nativeChildId.slice(0, 16)}`,
+    };
+  }
+  if (entry.kind === "approval") {
+    return {
+      id: entry.id,
+      runId: entry.runId ?? undefined,
+      kind: "approval",
+      status: activityStatus(entry.status),
+      title: entry.request.title,
+      detail: entry.optionId || entry.reason,
+    };
+  }
+  if (entry.kind === "interaction") {
+    return {
+      id: entry.id,
+      runId: entry.runId ?? undefined,
+      kind: "status",
+      status: activityStatus(entry.status),
+      title: entry.request.title,
+      detail: entry.reason,
+    };
+  }
+  if (entry.kind === "message" && options.includeCommentary && entry.role === "assistant") {
+    return {
+      id: entry.id,
+      runId: entry.runId ?? undefined,
+      kind: "commentary",
+      status: activityStatus(entry.status),
+      title: entry.phase === "final_answer" ? "assistant_final" : "assistant_commentary",
+      detail: bounded(entry.text, 4096),
+    };
+  }
+  if (entry.kind === "reasoning" && options.includeReasoning) {
+    return {
+      id: entry.id,
+      runId: entry.runId ?? undefined,
+      kind: "commentary",
+      status: activityStatus(entry.status),
+      title: "reasoning_summary",
+      detail: bounded(entry.text, 4096),
+    };
+  }
+  return;
+}
+
+/**
+ * Selects the shared, host-authorized activity view from the replay state.
+ * This keeps provider names and raw packets out of UI components while making
+ * the same activity surface available to Ark, Loom, MRI and other products.
+ */
+export function workActivitiesForRun(
+  state: ConversationState,
+  runId?: string | null,
+  options: WorkActivitySelectionOptions = {},
+): WorkActivity[] {
+  return Array.from(state.entries.values())
+    .filter(entry => runId == null || entry.runId === runId)
+    .map(entry => activityEntry(entry, options))
+    .filter((entry): entry is WorkActivity => !!entry);
 }
 
 const identity = (a: WorkActivity) => JSON.stringify([a.runId, a.id]);
