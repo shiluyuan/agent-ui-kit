@@ -49,7 +49,7 @@ for (const [i, manifest] of packages.entries()) {
     "demo/README.md", "demo/agent-demo/README.md", "demo/agent-demo/app.jsx", "demo/agent-demo/recording.json",
     "demo/agent-demo/build.mjs", "demo/agent-demo/setup.sh", "demo/agent-demo/icons/package-lock.json",
     "demo/agent-demo/backend/index.mjs", "demo/agent-demo/backend/bridge.mjs", "demo/agent-demo/backend/local.mjs",
-    "demo/agent-demo/presets/ark-day.json", "demo/agent-demo/presets/ark-night.json",
+    "demo/agent-demo/presets/agent-demo-day.json", "demo/agent-demo/presets/agent-demo-night.json",
     "examples/workspace/sessions/public-process.mjs",
   ]) {
     assert(files.has("package/" + path), "Missing " + path);
