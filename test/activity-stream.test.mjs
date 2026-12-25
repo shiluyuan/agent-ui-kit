@@ -46,7 +46,7 @@ test("keeps terminal output opt-in and never marks a delta as completed",()=>{
 test("projects native Kernel lifecycle frames with stable identities and safe details",()=>{
  const base={version:1,id:"e1",sequence:1,sessionId:"s",runId:"r",createdAt:"2026-12-25T00:00:00.000Z"};
  const started=projectNativeActivity({...base,type:"tool.started",data:{callId:"c1",name:"commandExecution"}});
- assert.equal(started.id,"c1");assert.equal(started.callId,"c1");assert.equal(started.kind,"command");assert.equal(started.status,"running");assert.equal(started.eventType,"tool.started");
+ assert.equal(started.id,"c1");assert.equal(started.callId,"c1");assert.equal(started.kind,"command");assert.equal(started.status,"running");assert.equal(started.eventType,"tool.started");assert.equal(started.sequence,1);
  const progress=projectNativeActivity({...base,id:"e2",sequence:2,type:"tool.progress",data:{callId:"c1",message:"npm test",completed:2,total:4}});
  assert.equal(progress.id,"c1");assert.equal(progress.target,"2 / 4");assert.equal(progress.detail,"npm test");
  const terminal=projectNativeActivity({...base,id:"e3",sequence:3,type:"terminal.output",data:{terminalId:"t1",text:"secret",truncated:false,mode:"delta"}});
