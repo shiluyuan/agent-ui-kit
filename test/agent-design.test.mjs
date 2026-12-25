@@ -42,7 +42,7 @@ test("independent designs merge overrides in order and replace event sets", () =
     ["workbench", "assistant", "sidebar", "coding"].map(
       (k) => createAgentDesign(k).events.length,
     ),
-    [30, 20, 10, 32],
+    [31, 20, 10, 33],
   );
 });
 test("versioned design roundtrip has a closed schema and never carries content", () => {

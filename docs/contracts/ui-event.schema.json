@@ -40,6 +40,7 @@
         "run.diagnostic",
         "delegation.observed",
         "input.receipt",
+        "prompt.injection",
         "diff.updated",
         "terminal.output",
         "run.capabilities",
@@ -524,6 +525,15 @@
       "required": ["clientRequestId", "nativeTurnId", "state"],
       "additionalProperties": false
     },
+    "prompt.injection": {
+      "type": "object",
+      "properties": {
+        "clientRequestId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+        "state": {"enum": ["accepted", "rejected", "unconfirmed"]}
+      },
+      "required": ["clientRequestId", "state"],
+      "additionalProperties": false
+    },
     "diff.updated": {
       "type": "object",
       "properties": {
@@ -814,6 +824,15 @@
       "then": {
         "properties": {
           "data": {"$ref": "#/$defs/input.receipt"},
+          "runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"type": {"const": "prompt.injection"}}},
+      "then": {
+        "properties": {
+          "data": {"$ref": "#/$defs/prompt.injection"},
           "runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
         }
       }

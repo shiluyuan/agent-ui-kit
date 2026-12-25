@@ -76,7 +76,7 @@ test("profiles cover all wire names, reject typos and preserve actionable prompt
   );
   assert.deepEqual(
     Object.values(uiEventProfiles).map((a) => a.length),
-    [10, 20, 30, 32],
+    [10, 20, 31, 33],
   );
   assert.throws(() => createProductProfile({ include: ["bad"] }));
   assert.throws(() => createProductProfile({ events: "constructor" }));
