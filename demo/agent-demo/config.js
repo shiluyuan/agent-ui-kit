@@ -72,7 +72,7 @@ export function styleFor({ theme, size, fold, spacing }) {
 export const defaults = { theme: "day", size: 14, fold: true, spacing: 1.7 };
 export function loadPreferences() {
   try {
-    const value = JSON.parse(localStorage.getItem("ark.style.v1"));
+    const value = JSON.parse(localStorage.getItem("agent-demo.style.v1"));
     if (value && Object.hasOwn(themes, value.theme)) {
       styleFor(value);
       return value;

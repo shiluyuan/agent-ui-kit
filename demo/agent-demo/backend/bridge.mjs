@@ -85,7 +85,7 @@ async function step(model, messages, tool, signal) {
       authorization: "Bearer " + key,
       "content-type": "application/json",
       accept: "text/event-stream",
-      ...sessionHeaders(endpoint, key, process.env.ARK_SESSION),
+      ...sessionHeaders(endpoint, key, process.env.AGENT_DEMO_SESSION),
     },
     body: JSON.stringify({
       model,

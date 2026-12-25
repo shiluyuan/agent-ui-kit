@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml) [![v0.24.0](https://img.shields.io/badge/release-v0.24.0-0969da)](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.24.0) [![MIT](https://img.shields.io/badge/license-MIT-18794e)](LICENSE)
 
-[简体中文](README.md) · [Offline Ark demo](demo/ark/README.md) · [Quick start](#explore-the-ark-workspace-offline) · [Release notes](docs/releases/v0.24.0.md) · [API map](docs/modules.md) · [MIT](LICENSE)
+[简体中文](README.md) · [Offline Agent Demo](demo/agent-demo/README.md) · [Quick start](#explore-the-ark-workspace-offline) · [Release notes](docs/releases/v0.24.0.md) · [API map](docs/modules.md) · [MIT](LICENSE)
 
 [Conversation workspaces, receipts and sharing](docs/conversation-workspace.md) · [Personal memory and answer versions](docs/conversation-workspace.md#个人记忆与回答版本) · [Process preferences and results](docs/turn-display.md)
 
@@ -12,18 +12,18 @@ Build a chat, a document assistant, or a multi-session workspace in **React or V
 
 *Custom React integration with synthetic support tickets.* The dashboard shows four weeks of data. The sidebar shows how the assistant checked the schema and queried the records before reporting that 36 of 120 tickets were formal complaints.
 
-## Explore the Ark workspace offline
+## Explore the Agent Demo workspace offline
 
-Build the [single-file demo](demo/ark/README.md#离线回放) with Git, Bash, npm, and Node.js 24.9 or later. The first build needs access to the npm registry or a complete local cache. If you already have the v0.24.0 source, start at `npm ci` in the repository root.
+Build the [single-file demo](demo/agent-demo/README.md#离线回放) with Git, Bash, npm, and Node.js 24.9 or later. The first build needs access to the npm registry or a complete local cache. If you already have the v0.24.0 source, start at `npm ci` in the repository root.
 
 ```sh
 git clone --branch v0.24.0 https://github.com/shiluyuan/agent-ui-kit.git
 cd agent-ui-kit
 npm ci
-npm run demo:ark
+npm run demo:agent
 ```
 
-Open `demo/ark/build/Ark-Workspace.html` directly in a browser. Select a channel in the weekly report, check **源数据** (source data), then click **播放** (play) to replay the budget follow-up. The page uses synthetic data and two recorded turns. You can filter the charts and export CSV or Markdown offline. To ask new questions, follow the [server setup](demo/ark/README.md#启动实时对话).
+Open `demo/agent-demo/build/Agent-Demo-Workspace.html` directly in a browser. Select a channel in the weekly report, check **源数据** (source data), then click **播放** (play) to replay the budget follow-up. The page uses synthetic data and two recorded turns. You can filter the charts and export CSV or Markdown offline. To ask new questions, follow the [server setup](demo/agent-demo/README.md#启动实时对话).
 
 ## Try an approval in the browser
 
@@ -94,4 +94,4 @@ For `workspace`, `multi-agent`, or [`--durable` single-agent sessions](docs/sing
 
 The examples assume a trusted local user. Your server must authorize each request, filter events before sending them to the browser, and deduplicate retries. Keep model credentials on the server.
 
-Run `npm test` from the source checkout. To check the offline demo, run `CHROMIUM_PATH=/usr/bin/chromium npm run test:ark` with the path to your Chromium executable. See the [browser tests](docs/contributing.md), [visual regression guide](docs/template-visuals.md), and [upgrade and rollback checks](docs/releases/v0.24.0.md#升级与回退). For the original single-page app, see [v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2).
+Run `npm test` from the source checkout. To check the offline demo, run `CHROMIUM_PATH=/usr/bin/chromium npm run test:agent` with the path to your Chromium executable. See the [browser tests](docs/contributing.md), [visual regression guide](docs/template-visuals.md), and [upgrade and rollback checks](docs/releases/v0.24.0.md#升级与回退). For the original single-page app, see [v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2).

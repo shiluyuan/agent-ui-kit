@@ -9,10 +9,10 @@ export const active = (row) =>
   !["succeeded", "failed", "cancelled", "canceled", "interrupted", "aborted", "expired"].includes(
     row.status,
   );
-export const agentNo = (id) => Number(/^ark-([0-5])-/.exec(id)?.[1] || 0);
+export const agentNo = (id) => Number(/^agent-demo-([0-5])-/.exec(id)?.[1] || 0);
 const empty = {
   items: [],
-  sessionId: "ark-0-local",
+  sessionId: "agent-demo-0-local",
   sessions: [],
   ready: false,
   configured: true,
@@ -43,10 +43,10 @@ function liveController() {
     host,
     accountId: "local",
     workspaceId: "local",
-    authEpoch: "ark-tab",
+    authEpoch: "agent-demo-tab",
     pageSize: 60,
   });
-  const key = (i) => "ark-" + i + "-" + crypto.randomUUID();
+  const key = (i) => "agent-demo-" + i + "-" + crypto.randomUUID();
   const drafts = new Map();
   let ready = false,
     stop = false,
@@ -87,7 +87,7 @@ function liveController() {
         status: "sending",
       });
     }
-    const sessions = s.sessions.filter((t) => /^ark-[0-5]-/.test(t.sessionId));
+    const sessions = s.sessions.filter((t) => /^agent-demo-[0-5]-/.test(t.sessionId));
     bus.update({
       items,
       sessionId,
@@ -137,7 +137,7 @@ function liveController() {
     const currentChoice = ++choice;
     const older = workspace
       .getSnapshot()
-      .sessions.find((s) => s.sessionId.startsWith("ark-" + i + "-"));
+      .sessions.find((s) => s.sessionId.startsWith("agent-demo-" + i + "-"));
     const dest = fresh ? null : id || drafts.get(i) || older?.sessionId;
     if (dest) await workspace.select(dest);
     else await workspace.newSession(key(i));

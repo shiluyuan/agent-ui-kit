@@ -170,7 +170,7 @@ export function Mascot({ index = 0, size = 40, state = "idle" }) {
   const lift = kind === "bunny" ? 5 : 0;
   return (
     <svg
-      className="ark-mascot"
+      className="agent-demo-mascot"
       data-state={state}
       data-kind={kind}
       width={size}

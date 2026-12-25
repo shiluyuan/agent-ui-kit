@@ -1,6 +1,6 @@
 # Agent UI Kit 开发文档
 
-[Ark 离线工作台](../demo/ark/README.md) · 用 Bash 在 UI Kit 源码根目录执行 `npm ci` 和 `npm run demo:ark`，用浏览器打开 `demo/ark/build/Ark-Workspace.html`。可回放两轮对话、筛选渠道数据、导出周报。浏览器验证见[开发与验证](contributing.md)。
+[Agent Demo 离线工作台](../demo/agent-demo/README.md) · 用 Bash 在 UI Kit 源码根目录执行 `npm ci` 和 `npm run demo:agent`，用浏览器打开 `demo/agent-demo/build/Agent-Demo-Workspace.html`。可回放两轮对话、筛选渠道数据、导出周报。浏览器验证见[开发与验证](contributing.md)。
 
 [分组会话、回执与单轮分享](conversation-workspace.md) · [过程粒度和专业结果组件](turn-display.md)
 

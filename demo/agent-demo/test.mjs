@@ -35,7 +35,7 @@ try {
   page.setDefaultTimeout(5000);
   const click = (name) => page.getByRole("button", { name, exact: true }).click();
   const loc = (s) => page.locator(s);
-  await page.goto(new URL("./build/Ark-Workspace.html", import.meta.url).href);
+  await page.goto(new URL("./build/Agent-Demo-Workspace.html", import.meta.url).href);
   await loc(".stats").waitFor();
   assert.equal(await loc(".rank").count(), 5);
   assert.equal(await loc(".person").count(), 6);

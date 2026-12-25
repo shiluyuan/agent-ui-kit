@@ -1,4 +1,4 @@
-.ark-mascot {
+.agent-demo-mascot {
   display: inline-block;
   flex: none;
   vertical-align: middle;
@@ -6,71 +6,71 @@
   pointer-events: none;
   --am-phase: 0s;
 }
-.ark-mascot[data-kind="cat"] {
+.agent-demo-mascot[data-kind="cat"] {
   --am-phase: -1.2s;
 }
-.ark-mascot[data-kind="dj"] {
+.agent-demo-mascot[data-kind="dj"] {
   --am-phase: -2.6s;
 }
-.ark-mascot[data-kind="sprout"] {
+.agent-demo-mascot[data-kind="sprout"] {
   --am-phase: -3.3s;
 }
-.ark-mascot[data-kind="bunny"] {
+.agent-demo-mascot[data-kind="bunny"] {
   --am-phase: -4.1s;
 }
-.ark-mascot[data-kind="chick"] {
+.agent-demo-mascot[data-kind="chick"] {
   --am-phase: -5.3s;
 }
 
-.ark-mascot .am-pose {
+.agent-demo-mascot .am-pose {
   transform-origin: 50px 60px;
 }
-.ark-mascot .am-blink {
+.agent-demo-mascot .am-blink {
   transform-origin: 50px 54px;
 }
-.ark-mascot .am-crown {
+.agent-demo-mascot .am-crown {
   transform-origin: 50px 22px;
 }
 
-.ark-mascot[data-state="thinking"] .am-pose {
+.agent-demo-mascot[data-state="thinking"] .am-pose {
   transform: rotate(-7deg);
 }
-.ark-mascot[data-state="thinking"] .am-gaze {
+.agent-demo-mascot[data-state="thinking"] .am-gaze {
   transform: translate(3px, -4px);
 }
-.ark-mascot[data-state="writing"] .am-pose {
+.agent-demo-mascot[data-state="writing"] .am-pose {
   transform: rotate(4deg);
 }
-.ark-mascot[data-state="writing"] .am-gaze {
+.agent-demo-mascot[data-state="writing"] .am-gaze {
   transform: translate(-2px, 3px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .ark-mascot:not([data-state="happy"]) .am-blink {
+  .agent-demo-mascot:not([data-state="happy"]) .am-blink {
     animation: am-blink calc(6.4s + var(--am-phase) * 0.26) var(--am-phase) ease-in-out infinite;
   }
-  .ark-mascot[data-state="idle"] .am-pose {
+  .agent-demo-mascot[data-state="idle"] .am-pose {
     animation: am-curious 11s var(--am-phase) ease-in-out infinite;
   }
-  .ark-mascot[data-state="idle"] .am-gaze {
+  .agent-demo-mascot[data-state="idle"] .am-gaze {
     animation: am-glance 11s var(--am-phase) ease-in-out infinite;
   }
-  .ark-mascot[data-state="thinking"] .am-crown {
+  .agent-demo-mascot[data-state="thinking"] .am-crown {
     animation: am-listen 2.4s ease-in-out infinite;
   }
-  .ark-mascot[data-state="working"] .am-pose {
+  .agent-demo-mascot[data-state="working"] .am-pose {
     animation: am-nod 1.7s ease-in-out infinite;
   }
-  .ark-mascot[data-state="working"] .am-gaze {
+  .agent-demo-mascot[data-state="working"] .am-gaze {
     animation: am-read 1.7s ease-in-out infinite;
   }
-  .ark-mascot[data-state="writing"] .am-gaze {
+  .agent-demo-mascot[data-state="writing"] .am-gaze {
     animation: am-type 1.3s ease-in-out infinite;
   }
-  .ark-mascot[data-state="error"] .am-pose {
+  .agent-demo-mascot[data-state="error"] .am-pose {
     animation: am-shake 0.5s ease-out;
   }
-  .ark-mascot[data-state="happy"] .am-pose {
+  .agent-demo-mascot[data-state="happy"] .am-pose {
     animation: am-hop 2.6s ease-in-out infinite;
   }
 }

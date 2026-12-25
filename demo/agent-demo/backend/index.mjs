@@ -19,7 +19,7 @@ import { projectKernelEvent } from "@shiluyuan/agent-ui-kit/adapters/kernel";
 import { projectPublicProcess } from "../../../examples/workspace/sessions/public-process.mjs";
 import { dataset, summarize } from "../metrics.mjs";
 
-const offline = Boolean(process.env.ARK_LOCAL_MODEL);
+const offline = Boolean(process.env.AGENT_DEMO_LOCAL_MODEL);
 export const model = offline ? "qwen3-4b" : "deepseek-v4.1-flash";
 const roles = [
   "数据分析师小蓝",
@@ -120,10 +120,10 @@ function authenticate(req) {
 // Only names are written to worker.json. Values travel in the child process
 // environment, never in command line arguments, execution history or a URL.
 const inheritEnv = offline
-  ? ["ARK_LOCAL_MODEL"]
+  ? ["AGENT_DEMO_LOCAL_MODEL"]
   : [
       "OPENCODE_API_KEY",
-      "ARK_SESSION",
+      "AGENT_DEMO_SESSION",
       "NODE_USE_ENV_PROXY",
       "NODE_EXTRA_CA_CERTS",
       "HTTPS_PROXY",
@@ -150,21 +150,21 @@ export async function createBackend() {
     throw Error("Build agent-kernel or set KERNEL_BIN to the worker executable.");
   });
   if (offline) {
-    const path = process.env.ARK_LOCAL_MODEL;
+    const path = process.env.AGENT_DEMO_LOCAL_MODEL;
     if (!isAbsolute(path) || !existsSync(path))
-      throw Error("Set ARK_LOCAL_MODEL to the absolute path of a local Qwen3 GGUF file.");
+      throw Error("Set AGENT_DEMO_LOCAL_MODEL to the absolute path of a local Qwen3 GGUF file.");
     try {
       import.meta.resolve("node-llama-cpp");
     } catch {
-      throw Error("Install node-llama-cpp in demo/ark first. See demo/ark/README.md.");
+      throw Error("Install node-llama-cpp in demo/agent-demo first. See demo/agent-demo/README.md.");
     }
   }
   const env = Object.fromEntries(
     inheritEnv
-      .filter((key) => key !== "ARK_SESSION" && process.env[key] !== undefined)
+      .filter((key) => key !== "AGENT_DEMO_SESSION" && process.env[key] !== undefined)
       .map((key) => [key, process.env[key]]),
   );
-  const dir = await mkdtemp(join(tmpdir(), "ark-"));
+  const dir = await mkdtemp(join(tmpdir(), "agent-demo-"));
   const config = join(dir, "worker.json");
   let store, host, service, closing;
   const close = () =>
@@ -191,7 +191,7 @@ export async function createBackend() {
     const policy = {
       workspaces: ["project"],
       backends: ["bridge-v1"],
-      bridgeAgents: ["ark"],
+      bridgeAgents: ["agent-demo"],
       capabilities,
       tools,
     };
@@ -201,7 +201,7 @@ export async function createBackend() {
         workspaces: { project: dir },
         backends: {},
         policies: { local: policy },
-        bridgeAgents: { ark: { program, capabilities } },
+        bridgeAgents: { "agent-demo": { program, capabilities } },
         timeoutSeconds: 120,
       }),
       { mode: 0o600 },
@@ -218,16 +218,16 @@ export async function createBackend() {
       supervisor,
       createClient: createKernelClient,
       configure: ({ sessionId }) => ({
-        clientOptions: { config, binary, env: { ...env, ARK_SESSION: sessionId } },
+        clientOptions: { config, binary, env: { ...env, AGENT_DEMO_SESSION: sessionId } },
         execution: {
           model,
           systemPrompt:
             systemPrompt +
             "\n本次对话的身份是" +
-            (roles[/^ark-([0-5])-/.exec(sessionId)?.[1]] || roles[0]) +
+            (roles[/^agent-demo-([0-5])-/.exec(sessionId)?.[1]] || roles[0]) +
             "。",
           backend: "bridge-v1",
-          agentRef: "ark",
+          agentRef: "agent-demo",
           policyRef: "local",
           workspaceRef: "project",
           requiredCapabilities: capabilities,

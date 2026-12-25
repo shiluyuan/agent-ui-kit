@@ -6,11 +6,11 @@ demo=$PWD
 kit=$(cd ../.. && pwd)
 kernel=${KERNEL_DIR:-"$kit/../agent-kernel"}
 if (( $# > 1 )) || [[ -n ${1:-} && $1 != --replay ]]; then
-  echo 'Usage: bash demo/ark/setup.sh [--replay]' >&2
+  echo 'Usage: bash demo/agent-demo/setup.sh [--replay]' >&2
   exit 2
 fi
 if [[ ! -f "$kit/src/core/agent-design.ts" ]]; then
-  echo 'Run setup.sh from the agent-ui-kit source checkout. See demo/ark/README.md.' >&2
+  echo 'Run setup.sh from the agent-ui-kit source checkout. See demo/agent-demo/README.md.' >&2
   exit 1
 fi
 if [[ ${1:-} != --replay ]]; then
@@ -33,7 +33,7 @@ if [[ ${1:-} != --replay ]]; then
   npm install --prefix "$demo/backend" --ignore-scripts --no-save --package-lock=false "$packs"/*.tgz
 fi
 
-# The root demo:ark script already builds the kit before calling --replay.
+# The root demo:agent script already builds the kit before calling --replay.
 (
   cd "$kit"
   if [[ ! -d node_modules ]]; then npm ci; fi
@@ -41,8 +41,8 @@ fi
 )
 npm ci --prefix "$demo/icons" --legacy-peer-deps --ignore-scripts
 node build.mjs --replay
-printf 'Open %s/build/Ark-Workspace.html in your browser.\n' "$demo"
+printf 'Open %s/build/Agent-Demo-Workspace.html in your browser.\n' "$demo"
 if [[ ${1:-} != --replay ]]; then
   node build.mjs
-  printf '%s\n' 'Live build ready. See demo/ark/README.md to configure a model before starting the server.'
+  printf '%s\n' 'Live build ready. See demo/agent-demo/README.md to configure a model before starting the server.'
 fi

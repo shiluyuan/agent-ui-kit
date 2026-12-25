@@ -1,6 +1,6 @@
-# Ark 助手工作台
+# Agent Demo 助手工作台
 
-Ark 用 Agent UI Kit 把聊天、工具调用和交互周报放在同一个页面。六个助手共用一个模型，各自保留对话和草稿。选择小蓝可以分析一份模拟投放表，查看渠道趋势，导出 CSV 明细和 Markdown 周报。
+Agent Demo 用 Agent UI Kit 把聊天、工具调用和交互周报放在同一个页面。六个助手共用一个模型，各自保留对话和草稿。选择小蓝可以分析一份模拟投放表，查看渠道趋势，导出 CSV 明细和 Markdown 周报。
 
 ## 离线回放
 
@@ -8,10 +8,10 @@ Ark 用 Agent UI Kit 把聊天、工具调用和交互周报放在同一个页�
 
 ```bash
 npm ci
-npm run demo:ark
+npm run demo:agent
 ```
 
-用浏览器直接打开生成的 `demo/ark/build/Ark-Workspace.html`。它是可单独复制的 HTML 文件，回放期间没有网络请求。
+用浏览器直接打开生成的 `demo/agent-demo/build/Agent-Demo-Workspace.html`。它是可单独复制的 HTML 文件，回放期间没有网络请求。
 
 1. 初始页面展示第一轮回答。点击“分析完成”查看工具、用时和公开摘要。点周报卡片打开简报，选择渠道查看走势，切换到“源数据”筛选明细。下载按钮按当前标签导出整份周报或完整 CSV。
 2. 点输入区的播放键，回放新增 2 万元预算的追问。顶栏回转箭头可以重播第一轮。回放仅含这两轮，切换助手和自由提问需要启动实时对话。
@@ -24,13 +24,13 @@ npm run demo:ark
 将 [agent-kernel](https://github.com/shiluyuan/agent-kernel) 和 [agent-ui-kit](https://github.com/shiluyuan/agent-ui-kit) 放在同一个父目录，从 UI Kit 仓库根目录执行以下命令。
 
 ```bash
-bash demo/ark/setup.sh
-cd demo/ark
+bash demo/agent-demo/setup.sh
+cd demo/agent-demo
 ```
 
 脚本会构建 Worker 和 UI Kit，使用本地 Kernel 源码打包 Node Client 和 Host，分别在 `backend/node_modules` 和 `icons/node_modules` 安装服务端绑定与图标。它不会修改项目的依赖清单或锁文件。Kernel 在其他目录时，先导出绝对路径 `KERNEL_DIR`。如已有可执行的 Worker，可导出绝对路径 `KERNEL_BIN` 跳过 Rust 构建。请在启动服务的终端保留这些变量。
 
-以下两种方式任选一种，从 `demo/ark` 执行。浏览器打开终端显示的地址，默认为 `http://127.0.0.1:4196`。可用 `PORT` 更改端口。
+以下两种方式任选一种，从 `demo/agent-demo` 执行。浏览器打开终端显示的地址，默认为 `http://127.0.0.1:4196`。可用 `PORT` 更改端口。
 
 ### 本地 Qwen3 4B
 
@@ -39,11 +39,11 @@ cd demo/ark
 ```bash
 npm install --prefix . --no-save --package-lock=false --ignore-scripts --omit=optional \
   node-llama-cpp@3.22.4 @node-llama-cpp/linux-x64@3.22.4
-export ARK_LOCAL_MODEL=/absolute/path/to/Qwen3-4B-Q4_K_M.gguf
+export AGENT_DEMO_LOCAL_MODEL=/absolute/path/to/Qwen3-4B-Q4_K_M.gguf
 node server.mjs
 ```
 
-指定 `ARK_LOCAL_MODEL` 后只使用本地模型。可先点“生成渠道投放周报”，发送并打开周报卡片，再点“追加 2 万元预算怎么分？”发送追问。Enter 发送，Shift+Enter 换行。
+指定 `AGENT_DEMO_LOCAL_MODEL` 后只使用本地模型。可先点“生成渠道投放周报”，发送并打开周报卡片，再点“追加 2 万元预算怎么分？”发送追问。Enter 发送，Shift+Enter 换行。
 
 ### OpenCode Go
 
@@ -51,7 +51,7 @@ node server.mjs
 
 ```bash
 (
-  unset ARK_LOCAL_MODEL
+  unset AGENT_DEMO_LOCAL_MODEL
   read -rsp "OpenCode Go API key " OPENCODE_API_KEY
   printf '\n'
   export OPENCODE_API_KEY
@@ -77,10 +77,10 @@ node server.mjs
 | 主题和响应式布局 | `styles.css` |
 | 服务器、Worker、模型连接 | `server.mjs`、`backend` 目录 |
 
-修改演示前端后，从 `demo/ark` 执行 `node build.mjs` 重建实时页面，或执行 `node build.mjs --replay` 重新生成离线文件。
+修改演示前端后，从 `demo/agent-demo` 执行 `node build.mjs` 重建实时页面，或执行 `node build.mjs --replay` 重新生成离线文件。
 
 从仓库根目录运行浏览器测试。使用已安装的 Chromium，检查五种宽度、图表、数据筛选、导出、主题设置、回放取消和断网使用。测试不会调用模型。
 
 ```bash
-CHROMIUM_PATH=/absolute/path/to/chromium npm run test:ark
+CHROMIUM_PATH=/absolute/path/to/chromium npm run test:agent
 ```

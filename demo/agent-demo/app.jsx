@@ -459,7 +459,7 @@ function App() {
   }, []);
   useEffect(() => {
     try {
-      localStorage.setItem("ark.style.v1", JSON.stringify(options));
+      localStorage.setItem("agent-demo.style.v1", JSON.stringify(options));
     } catch {}
   }, [options]);
   useEffect(() => {

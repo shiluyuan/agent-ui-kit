@@ -46,10 +46,10 @@ for (const [i, manifest] of packages.entries()) {
   }
   // The archive should ship the working example without local builds or model data.
   for (const path of [
-    "demo/README.md", "demo/ark/README.md", "demo/ark/app.jsx", "demo/ark/recording.json",
-    "demo/ark/build.mjs", "demo/ark/setup.sh", "demo/ark/icons/package-lock.json",
-    "demo/ark/backend/index.mjs", "demo/ark/backend/bridge.mjs", "demo/ark/backend/local.mjs",
-    "demo/ark/presets/ark-day.json", "demo/ark/presets/ark-night.json",
+    "demo/README.md", "demo/agent-demo/README.md", "demo/agent-demo/app.jsx", "demo/agent-demo/recording.json",
+    "demo/agent-demo/build.mjs", "demo/agent-demo/setup.sh", "demo/agent-demo/icons/package-lock.json",
+    "demo/agent-demo/backend/index.mjs", "demo/agent-demo/backend/bridge.mjs", "demo/agent-demo/backend/local.mjs",
+    "demo/agent-demo/presets/ark-day.json", "demo/agent-demo/presets/ark-night.json",
     "examples/workspace/sessions/public-process.mjs",
   ]) {
     assert(files.has("package/" + path), "Missing " + path);

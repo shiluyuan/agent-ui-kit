@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml) [![v0.24.0](https://img.shields.io/badge/release-v0.24.0-0969da)](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.24.0) [![MIT](https://img.shields.io/badge/license-MIT-18794e)](LICENSE)
 
-[English](README.en.md) · [Ark 离线演示](demo/ark/README.md) · [快速接入](docs/first-run.md) · [六种项目模板](docs/create-agent.md) · [文档索引](docs/README.md) · [v0.24.0 正式版](docs/releases/v0.24.0.md) · [MIT](LICENSE)
+[English](README.en.md) · [Agent Demo 离线演示](demo/agent-demo/README.md) · [快速接入](docs/first-run.md) · [六种项目模板](docs/create-agent.md) · [文档索引](docs/README.md) · [v0.24.0 正式版](docs/releases/v0.24.0.md) · [MIT](LICENSE)
 
 [分组会话、回执与单轮分享](docs/conversation-workspace.md) · [个人记忆与回答版本](docs/conversation-workspace.md#个人记忆与回答版本) · [过程粒度与结果组件](docs/turn-display.md)
 
@@ -14,18 +14,18 @@
 
 *自定义 React 宿主页，使用合成工单数据。* 左侧列出近四周的趋势和明细。右侧助手先核对字段、查询记录，再汇总出 120 件工单中有 36 件正式投诉，占 30%。
 
-## 离线体验 Ark 工作台
+## 离线体验 Agent Demo 工作台
 
-用 Node.js 24.9+、Git、Bash 和 npm 构建[单文件演示](demo/ark/README.md#离线回放)。首次安装依赖需要访问 npm 源或使用完整缓存。已有 v0.24.0 源码时，在仓库根目录从 `npm ci` 开始。
+用 Node.js 24.9+、Git、Bash 和 npm 构建[单文件演示](demo/agent-demo/README.md#离线回放)。首次安装依赖需要访问 npm 源或使用完整缓存。已有 v0.24.0 源码时，在仓库根目录从 `npm ci` 开始。
 
 ```sh
 git clone --branch v0.24.0 https://github.com/shiluyuan/agent-ui-kit.git
 cd agent-ui-kit
 npm ci
-npm run demo:ark
+npm run demo:agent
 ```
 
-用浏览器直接打开 `demo/ark/build/Ark-Workspace.html`。在渠道周报里选一个渠道看走势，打开「源数据」核对明细，再点输入区的「播放」回放预算追问。页面使用合成数据和两轮预录对话，可离线筛选图表、导出 CSV 和 Markdown，无需启动服务或调用模型。要输入新问题，请按[演示说明](demo/ark/README.md#启动实时对话)启动服务端。
+用浏览器直接打开 `demo/agent-demo/build/Agent-Demo-Workspace.html`。在渠道周报里选一个渠道看走势，打开「源数据」核对明细，再点输入区的「播放」回放预算追问。页面使用合成数据和两轮预录对话，可离线筛选图表、导出 CSV 和 Markdown，无需启动服务或调用模型。要输入新问题，请按[演示说明](demo/agent-demo/README.md#启动实时对话)启动服务端。
 
 ## 先试一次审批
 
@@ -120,7 +120,7 @@ export function Chat({ sessionId, source }: { sessionId: string; source: EventSo
 
 ```sh
 npm test
-CHROMIUM_PATH=/usr/bin/chromium npm run test:ark
+CHROMIUM_PATH=/usr/bin/chromium npm run test:agent
 CHROMIUM_PATH=/usr/bin/chromium node test/browser.mjs
 CHROMIUM_PATH=/usr/bin/chromium node test/presentation-browser.mjs
 ```

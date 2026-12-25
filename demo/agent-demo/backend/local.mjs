@@ -1,11 +1,11 @@
-// Standalone local bridge-v1 provider for the Ark demo. No HTTP or credentials.
+// Standalone local bridge-v1 provider for the Agent Demo. No HTTP or credentials.
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { isAbsolute } from "node:path";
 import { getLlama, LlamaLogLevel, LlamaChatSession, QwenChatWrapper } from "node-llama-cpp";
 import { availableParallelism } from "node:os";
 
-const modelPath = process.env.ARK_LOCAL_MODEL;
+const modelPath = process.env.AGENT_DEMO_LOCAL_MODEL;
 const send = (frame) => process.stdout.write(JSON.stringify(frame) + "\n");
 const event = (type, data) => send({ op: "event", type, data });
 const progress = (text) =>

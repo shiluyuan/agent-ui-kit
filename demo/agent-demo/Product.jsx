@@ -24,14 +24,14 @@ export function Mark() {
   return (
     <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
       <defs>
-        <linearGradient id="arksky" x1="0" x2=".5" y1="0" y2="1">
+        <linearGradient id="agentdemosky" x1="0" x2=".5" y1="0" y2="1">
           <stop stopColor="#67c4ff" />
           <stop offset=".7" stopColor="#3263ff" />
         </linearGradient>
       </defs>
       <path
         d="M2 25.2 14.8 4.4c1.1-1.8 3.4-1.8 4.5 0l10.8 20.8c.6 1.2-.2 2.3-1.4 2.3h-6.2l-6.3-12.7-7.2 12.7H3.2c-1.4 0-1.9-1.2-1.2-2.3"
-        fill="url(#arksky)"
+        fill="url(#agentdemosky)"
       />
       <path d="m10.7 27.6 5.8-9.4 4.5 9.4Z" fill="#85aeff" />
       <path
@@ -60,7 +60,7 @@ export function Sidebar({ view, index, state, show, select, slim, hide }) {
     <nav className={"rail " + (slim ? "slim" : "")}>
       <div className="brand row">
         <Mark />
-        <strong>Ark</strong>
+        <strong>Agent Demo</strong>
         <span className="grow" />
         <Icon label="收起侧栏" onClick={() => hide(true)}>
           <PanelLeftClose />
@@ -102,7 +102,7 @@ export function Sidebar({ view, index, state, show, select, slim, hide }) {
         </div>
         {(expanded || q) &&
           personas.map(({ name, role, tag }, i) => {
-            const slots = view.sessions.filter((s) => s.sessionId.startsWith("ark-" + i + "-"));
+            const slots = view.sessions.filter((s) => s.sessionId.startsWith("agent-demo-" + i + "-"));
             const match = slots.find((s) => s.title.includes(q));
             if (!match && !(name + role + tag).toLowerCase().includes(q.trim().toLowerCase()))
               return null;
@@ -273,7 +273,7 @@ export function Dialog({
                 className="blue"
                 onClick={() =>
                   saveFile(
-                    "Ark-Design.json",
+                    "Agent-Demo-Design.json",
                     JSON.stringify(styleFor(options), null, 2),
                     "application/json",
                   )

@@ -1421,7 +1421,7 @@ dialog::backdrop {
   .assistant {
     gap: 7px;
   }
-  .assistant > .ark-mascot {
+  .assistant > .agent-demo-mascot {
     width: 30px !important;
     height: 30px !important;
   }

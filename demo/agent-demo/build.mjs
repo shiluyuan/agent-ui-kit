@@ -24,7 +24,7 @@ const notice = await readFile(join(here, "LICENSES.txt"), "utf8");
 const assets = Object.fromEntries(bundle.outputFiles.map((f) => [basename(f.path), f.text]));
 assets["app.js"] = "/*!\n" + notice + "\n*/\n" + assets["app.js"];
 const page =
-  '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ark · 助手工作台</title><link rel="icon" href="data:,">';
+  '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent Demo · 助手工作台</title><link rel="icon" href="data:,">';
 await mkdir(out, { recursive: true });
 if (!replay) {
   for (const [file, body] of Object.entries(assets)) await writeFile(join(out, file), body);
@@ -37,7 +37,7 @@ if (!replay) {
   const csp =
     "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
   await writeFile(
-    join(out, "Ark-Workspace.html"),
+    join(out, "Agent-Demo-Workspace.html"),
     page +
       '<meta http-equiv="Content-Security-Policy" content="' +
       csp +
