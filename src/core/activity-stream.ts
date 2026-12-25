@@ -91,7 +91,7 @@ function jsonDetail(value: unknown) {
 }
 
 function oneLine(value: string, limit = 512) {
-  const text = value.replace(/\\s+/g, " ").trim();
+  const text = value.replace(/\s+/g, " ").trim();
   return text.length <= limit ? text : text.slice(0, limit - 1) + "…";
 }
 
@@ -119,7 +119,7 @@ function safeInvocation(value: unknown) {
 
 function terminalSummary(value: unknown) {
   if (typeof value !== "string" || !value) return;
-  const lines = value.split(/\\r?\\n/);
+  const lines = value.split(/\r?\n/);
   const nonEmpty = lines.filter(line => line.trim());
   const bytes = new TextEncoder().encode(value).byteLength;
   const tail = nonEmpty.slice(-2).map(line => redactInline(oneLine(line, 160))).join(" · ");
