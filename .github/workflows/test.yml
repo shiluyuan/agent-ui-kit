@@ -49,7 +49,7 @@ jobs:
         with:
           name: ui-candidate
       - run: sha256sum -c SHA256SUMS && node test/packed-surfaces.mjs ./*.tgz ${{ matrix.react }}
-      - name: Exercise the Ark demo without provider credentials
+      - name: Exercise the Agent Demo without provider credentials
         if: matrix.react == '19.2.0'
         run: CHROMIUM_PATH="$(node --input-type=module -e "import {chromium} from 'playwright-core';console.log(chromium.executablePath())")" npm run test:agent
       - name: Verify draft recovery between React and Vue
