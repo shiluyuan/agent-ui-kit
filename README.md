@@ -4,6 +4,8 @@
 
 [English](README.en.md) · [Agent Demo 离线演示](demo/agent-demo/README.md) · [快速接入](docs/first-run.md) · [六种项目模板](docs/create-agent.md) · [文档索引](docs/README.md) · [v0.24.0 正式版](docs/releases/v0.24.0.md) · [MIT](LICENSE)
 
+> 这里的 Agent Demo 是 UI Kit 的独立演示。真正的 Ark 产品位于 [shiluyuan/ark-ai](https://github.com/shiluyuan/ark-ai)，不会放在本仓库的 demo 目录中。
+
 [分组会话、回执与单轮分享](docs/conversation-workspace.md) · [个人记忆与回答版本](docs/conversation-workspace.md#个人记忆与回答版本) · [过程粒度与结果组件](docs/turn-display.md)
 
 用 React 或 Vue 3 给产品加一个能处理任务的助手。用户可以在文档旁引用选区、在工作台批准工具调用，也可以离开页面后回来继续查看同一次执行。两个框架共用事件协议和回放逻辑。已有设计系统可以只用 `/core`。
