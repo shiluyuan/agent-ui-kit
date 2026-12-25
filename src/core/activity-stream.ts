@@ -482,7 +482,8 @@ export function groupWorkActivities(
   const threshold = Number.isSafeInteger(limit) && limit >= 2 ? limit : 3;
   const query = options.query?.trim().toLowerCase();
   const latest = new Map<string, WorkActivity>();
-  for (const item of items) {
+  for (const original of items) {
+    let item = original;
     const key = identity(item);
     const prev = latest.get(key);
     if (prev && !live(prev) && prev.status !== "unknown" && live(item)) continue;
