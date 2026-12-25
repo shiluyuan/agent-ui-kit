@@ -45,12 +45,13 @@ test("keeps terminal output opt-in and never marks a delta as completed",()=>{
 
 test("projects native Kernel lifecycle frames with stable identities and safe details",()=>{
  const base={version:1,id:"e1",sequence:1,sessionId:"s",runId:"r",createdAt:"2026-12-25T00:00:00.000Z"};
- const started=projectNativeActivity({...base,type:"tool.started",data:{callId:"c1",name:"commandExecution"}});
- assert.equal(started.id,"c1");assert.equal(started.callId,"c1");assert.equal(started.kind,"command");assert.equal(started.status,"running");assert.equal(started.eventType,"tool.started");assert.equal(started.sequence,1);
- const progress=projectNativeActivity({...base,id:"e2",sequence:2,type:"tool.progress",data:{callId:"c1",message:"npm test",completed:2,total:4}});
+ const started=projectNativeActivity({...base,type:"tool.started",data:{callId:"c1",name:"commandExecution",input:{command:"pnpm test --filter coding",token:"secret"}}});
+ assert.equal(started.id,"c1");assert.equal(started.callId,"c1");assert.equal(started.kind,"command");assert.equal(started.status,"running");assert.equal(started.eventType,"tool.started");assert.equal(started.sequence,1);assert.equal(started.detail,"command=pnpm test --filter coding");
+ const pending=projectNativeActivity({...base,id:"e1b",sequence:2,type:"tool.input.delta",data:{callId:"c1",name:"commandExecution",text:"{\"command\":\"pnpm"}});assert.equal(pending.detail,"参数生成中");
+ const progress=projectNativeActivity({...base,id:"e2",sequence:3,type:"tool.progress",data:{callId:"c1",message:"npm test",completed:2,total:4}});
  assert.equal(progress.id,"c1");assert.equal(progress.target,"2 / 4");assert.equal(progress.detail,"npm test");
- const terminal=projectNativeActivity({...base,id:"e3",sequence:3,type:"terminal.output",data:{terminalId:"t1",text:"secret",truncated:false,mode:"delta"}});
- assert.equal(terminal.output,undefined);
+ const terminal=projectNativeActivity({...base,id:"e3",sequence:4,type:"terminal.output",data:{terminalId:"t1",text:"secret",truncated:false,mode:"delta"}});
+ assert.equal(terminal.output,undefined);assert.match(terminal.detail,/1 行/);
  assert.equal(projectNativeActivity({...base,id:"e4",sequence:4,type:"terminal.output",data:{terminalId:"t1",text:"secret",truncated:false,mode:"delta"}},{includeOutput:true}).output,"secret");
  const diff=projectNativeActivity({...base,id:"e5",sequence:5,type:"diff.updated",data:{changeId:"d1",patch:"@@",truncated:false}});
  assert.equal(diff.id,"d1");assert.equal(diff.kind,"diff");assert.equal(diff.path,undefined);
