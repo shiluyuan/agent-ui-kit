@@ -38,6 +38,22 @@ import "@shiluyuan/agent-ui-kit/styles.css";
 </div>
 ```
 
+## 实时事件投影
+
+
+实时订阅拿到 Kernel 的单帧事件时，使用 `projectNativeActivity` 生成同一份 `WorkActivity`，再和回放得到的活动合并。它按 `callId`、`activityId`、`changeId` 或 `terminalId` 生成稳定身份，保留 `eventType`、`createdAt` 和 `callId`，这样产品可以把工具生命周期、终端输出和差异放进同一条时间线。
+
+```ts
+import { projectNativeActivity } from "@shiluyuan/agent-ui-kit/core";
+
+const item = projectNativeActivity(kernelEvent, {
+  includeReasoning: detailLevel === "professional",
+  includeOutput: detailLevel === "professional",
+});
+if (item) timeline.upsert(item);
+```
+
+`projectNativeActivity` 只接受已通过 Kernel Host 授权的公共事件。输出和公开摘要默认关闭，产品开启前仍需遵守宿主的脱敏、权限和长度限制。它不会把私有推理、供应商原始包或未授权参数传给组件。
 ## 展示约定
 
 - `commandExecution`、Shell 和终端调用归一化为 `command`。
