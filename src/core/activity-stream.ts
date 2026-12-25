@@ -258,7 +258,9 @@ export function projectNativeActivity(
         ...base,
         id: identity,
         kind: "terminal",
-        status: "unknown",
+        // Snapshot frames are emitted after the command completes. Delta
+        // frames remain neutral until the host emits a completion snapshot.
+        status: data.mode === "snapshot" ? "succeeded" : "unknown",
         title: "terminal",
         ...(options.includeOutput && typeof data.text === "string"
           ? { output: bounded(data.text, 65536) }
