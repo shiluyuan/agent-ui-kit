@@ -90,6 +90,46 @@ function jsonDetail(value: unknown) {
   }
 }
 
+function oneLine(value: string, limit = 512) {
+  const text = value.replace(/\\s+/g, " ").trim();
+  return text.length <= limit ? text : text.slice(0, limit - 1) + "…";
+}
+
+function redactInline(value: string) {
+  return value.replace(
+    /((?:api[_-]?key|token|password|secret|authorization)\\s*[:=]\\s*)[^\\s,;]+/gi,
+    "$1[redacted]",
+  );
+}
+
+function safeInvocation(value: unknown) {
+  if (typeof value === "string") return redactInline(oneLine(value));
+  if (!value || typeof value !== "object" || Array.isArray(value)) return;
+  const source = value as Record<string, unknown>;
+  const fields = ["command", "path", "file", "pattern", "query", "cwd", "description"];
+  const parts: string[] = [];
+  for (const field of fields) {
+    const item = source[field];
+    if (typeof item === "string" && item.trim()) {
+      parts.push(field + "=" + redactInline(oneLine(item, 240)));
+    }
+  }
+  return parts.length ? parts.join(" · ") : undefined;
+}
+
+function terminalSummary(value: unknown) {
+  if (typeof value !== "string" || !value) return;
+  const lines = value.split(/\\r?\\n/);
+  const nonEmpty = lines.filter(line => line.trim());
+  const bytes = new TextEncoder().encode(value).byteLength;
+  const tail = nonEmpty.slice(-2).map(line => redactInline(oneLine(line, 160))).join(" · ");
+  return [
+    nonEmpty.length + " 行",
+    bytes.toLocaleString() + " B",
+    tail || undefined,
+  ].filter(Boolean).join(" · ");
+}
+
 /**
  * Projects one live Kernel event into the shared, host-authorized activity
  * shape. This preserves lifecycle facts without exposing provider packets.
@@ -119,11 +159,35 @@ export function projectNativeActivity(
   const name = typeof data.name === "string" && data.name ? data.name : event.type;
   switch (event.type) {
     case "tool.input.delta":
-      return { ...base, id: identity, callId: typeof data.callId === "string" ? data.callId : undefined, kind: toolKind(name), status: "pending", title: name, detail: bounded(data.text) };
+      return {
+        ...base,
+        id: identity,
+        callId: typeof data.callId === "string" ? data.callId : undefined,
+        kind: toolKind(name),
+        status: "pending",
+        title: name,
+        detail: "参数生成中",
+      };
     case "tool.input.ready":
-      return { ...base, id: identity, callId: typeof data.callId === "string" ? data.callId : undefined, kind: toolKind(name), status: "pending", title: name, detail: "参数已准备" };
+      return {
+        ...base,
+        id: identity,
+        callId: typeof data.callId === "string" ? data.callId : undefined,
+        kind: toolKind(name),
+        status: "pending",
+        title: name,
+        detail: safeInvocation(data.input) || "参数已准备",
+      };
     case "tool.started":
-      return { ...base, id: identity, callId: typeof data.callId === "string" ? data.callId : undefined, kind: toolKind(name), status: "running", title: name };
+      return {
+        ...base,
+        id: identity,
+        callId: typeof data.callId === "string" ? data.callId : undefined,
+        kind: toolKind(name),
+        status: "running",
+        title: name,
+        detail: safeInvocation(data.input),
+      };
     case "tool.progress":
       return {
         ...base,
@@ -146,9 +210,15 @@ export function projectNativeActivity(
         kind: toolKind(name),
         status,
         title: name,
-        detail: bounded(data.error),
+        detail: bounded(data.error) || (data.output !== undefined ? terminalSummary(jsonDetail(data.output)) : undefined),
         ...(options.includeOutput && data.output !== undefined
           ? { output: jsonDetail(data.output) }
+          : {}),
+        ...(typeof data.durationMs === "number" && Number.isFinite(data.durationMs)
+          ? { durationMs: data.durationMs }
+          : {}),
+        ...(typeof data.exitCode === "number" && Number.isInteger(data.exitCode)
+          ? { exitCode: data.exitCode }
           : {}),
       };
     }
@@ -193,7 +263,10 @@ export function projectNativeActivity(
         ...(options.includeOutput && typeof data.text === "string"
           ? { output: bounded(data.text, 65536) }
           : {}),
-        detail: data.truncated === true ? "输出已截断" : undefined,
+        detail: [
+          terminalSummary(data.text),
+          data.truncated === true ? "输出已截断" : undefined,
+        ].filter(Boolean).join(" · ") || undefined,
       };
     case "delegation.observed":
       return {
