@@ -293,6 +293,26 @@ export function projectNativeActivity(
       return { ...base, id: identity, kind: "approval", status: "succeeded", title: "approval" };
     case "approval.expired":
       return { ...base, id: identity, kind: "approval", status: "failed", title: "approval", detail: bounded(data.reason) };
+    case "interaction.requested":
+      return {
+        ...base,
+        id: identity,
+        kind: "status",
+        status: "pending",
+        title: typeof data.title === "string" && data.title ? data.title : "需要输入",
+        detail: Array.isArray(data.questions) ? data.questions.length + " 个问题" : undefined,
+      };
+    case "interaction.answered":
+      return { ...base, id: identity, kind: "status", status: "succeeded", title: "已收到回答" };
+    case "interaction.expired":
+      return {
+        ...base,
+        id: identity,
+        kind: "status",
+        status: "failed",
+        title: "输入已过期",
+        detail: bounded(data.reason),
+      };
     case "reasoning.delta":
     case "reasoning.completed":
       if (options.includeReasoning && data.visibility === "public-summary")
