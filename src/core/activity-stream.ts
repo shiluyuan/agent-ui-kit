@@ -466,6 +466,21 @@ export function groupWorkActivities(
     const key = identity(item);
     const prev = latest.get(key);
     if (prev && !live(prev) && prev.status !== "unknown" && live(item)) continue;
+    if (prev) {
+      // A native command commonly emits started → terminal.output → completed
+      // with the same callId. Preserve useful fields while the final lifecycle
+      // status wins, so completion does not erase terminal evidence.
+      item = {
+        ...item,
+        output: item.output ?? prev.output,
+        detail: item.detail ?? prev.detail,
+        target: item.target ?? prev.target,
+        path: item.path ?? prev.path,
+        file: item.file ?? prev.file,
+        durationMs: item.durationMs ?? prev.durationMs,
+        exitCode: item.exitCode ?? prev.exitCode,
+      };
+    }
     latest.set(key, item);
   }
 
