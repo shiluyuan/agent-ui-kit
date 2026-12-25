@@ -1,10 +1,16 @@
-import type { ConversationState, Entry } from "./types.js";
+import type { AgentEvent, ConversationState, Entry, EventType } from "./types.js";
 
 /** A public, host-authorized snapshot of an operation. Never pass provider packets here. */
 export interface WorkActivity {
   /** Stable for every update to this operation, distinct for each new attempt. */
   id: string;
   runId?: string;
+  /** Kernel event kind that produced this activity when projected from a live frame. */
+  eventType?: EventType;
+  /** Source event timestamp, when projected from a live frame. */
+  createdAt?: string;
+  /** Stable tool identity across input, progress and completion frames. */
+  callId?: string;
   /** Extra folding boundary, e.g. the current phase of a plan. */
   groupKey?: string;
   kind: "commentary" | "plan" | "tool" | "terminal" | "diff" | "test" |
@@ -69,6 +75,159 @@ function toolKind(name: string): WorkActivity["kind"] {
 function bounded(value: unknown, limit = 4096) {
   if (typeof value !== "string") return;
   return value.length <= limit ? value : value.slice(0, limit - 1) + "…";
+}
+
+
+function jsonDetail(value: unknown) {
+  if (typeof value === "string") return bounded(value);
+  if (value === undefined) return;
+  try {
+    return bounded(JSON.stringify(value));
+  } catch {
+    return;
+  }
+}
+
+/**
+ * Projects one live Kernel event into the shared, host-authorized activity
+ * shape. This preserves lifecycle facts without exposing provider packets.
+ * Use workActivitiesForRun for replay snapshots and this helper for live
+ * streams so products do not maintain separate event mappings.
+ */
+export function projectNativeActivity(
+  event: AgentEvent,
+  options: WorkActivitySelectionOptions = {},
+): WorkActivity | undefined {
+  const data = event.data as Record<string, unknown>;
+  const base = {
+    runId: event.runId ?? undefined,
+    eventType: event.type,
+    createdAt: event.createdAt,
+  };
+  const identity =
+    (typeof data.callId === "string" && data.callId) ||
+    (typeof data.activityId === "string" && data.activityId) ||
+    (typeof data.changeId === "string" && data.changeId) ||
+    (typeof data.terminalId === "string" && data.terminalId) ||
+    (typeof data.nativeChildId === "string" && data.nativeChildId) ||
+    (typeof data.requestId === "string" && data.requestId) ||
+    (typeof data.messageId === "string" && data.messageId) ||
+    event.id;
+  const name = typeof data.name === "string" && data.name ? data.name : event.type;
+  switch (event.type) {
+    case "tool.input.delta":
+      return { ...base, id: identity, callId: typeof data.callId === "string" ? data.callId : undefined, kind: toolKind(name), status: "pending", title: name, detail: bounded(data.text) };
+    case "tool.input.ready":
+      return { ...base, id: identity, callId: typeof data.callId === "string" ? data.callId : undefined, kind: toolKind(name), status: "pending", title: name, detail: "参数已准备" };
+    case "tool.started":
+      return { ...base, id: identity, callId: typeof data.callId === "string" ? data.callId : undefined, kind: toolKind(name), status: "running", title: name };
+    case "tool.progress":
+      return {
+        ...base,
+        id: identity,
+        callId: typeof data.callId === "string" ? data.callId : undefined,
+        kind: toolKind(name),
+        status: "running",
+        title: name,
+        detail: bounded(data.message),
+        ...(data.completed !== undefined && data.total !== undefined
+          ? { target: String(data.completed) + " / " + String(data.total) }
+          : {}),
+      };
+    case "tool.completed": {
+      const status = activityStatus(data.status);
+      return {
+        ...base,
+        id: identity,
+        callId: typeof data.callId === "string" ? data.callId : undefined,
+        kind: toolKind(name),
+        status,
+        title: name,
+        detail: bounded(data.error),
+        ...(options.includeOutput && data.output !== undefined
+          ? { output: jsonDetail(data.output) }
+          : {}),
+      };
+    }
+    case "activity.snapshot":
+      return {
+        ...base,
+        id: identity,
+        kind: data.kind === "plan" ? "plan" : "status",
+        status: activityStatus(data.status),
+        title: typeof data.title === "string" ? data.title : "activity",
+        detail: bounded(data.explanation),
+        ...(data.completed !== undefined && data.total !== undefined
+          ? { target: String(data.completed) + " / " + String(data.total) }
+          : {}),
+      };
+    case "activity.delta":
+      return {
+        ...base,
+        id: identity,
+        kind: "status",
+        status: "running",
+        title: "activity update",
+        detail: jsonDetail(data.changes),
+      };
+    case "diff.updated":
+      return {
+        ...base,
+        id: identity,
+        kind: "diff",
+        status: "succeeded",
+        title: "diff",
+        ...(typeof data.path === "string" ? { path: data.path } : {}),
+        detail: data.truncated === true ? "输出已截断" : undefined,
+      };
+    case "terminal.output":
+      return {
+        ...base,
+        id: identity,
+        kind: "terminal",
+        status: "unknown",
+        title: "terminal",
+        ...(options.includeOutput && typeof data.text === "string"
+          ? { output: bounded(data.text, 65536) }
+          : {}),
+        detail: data.truncated === true ? "输出已截断" : undefined,
+      };
+    case "delegation.observed":
+      return {
+        ...base,
+        id: identity,
+        kind: "tool",
+        status: activityStatus(data.status ?? data.phase),
+        title:
+          typeof data.summary === "string" && data.summary
+            ? data.summary
+            : "delegation",
+      };
+    case "approval.requested":
+      return {
+        ...base,
+        id: identity,
+        kind: "approval",
+        status: "pending",
+        title: typeof data.title === "string" ? data.title : "approval",
+      };
+    case "approval.resolved":
+      return { ...base, id: identity, kind: "approval", status: "succeeded", title: "approval" };
+    case "approval.expired":
+      return { ...base, id: identity, kind: "approval", status: "failed", title: "approval", detail: bounded(data.reason) };
+    case "reasoning.delta":
+    case "reasoning.completed":
+      if (options.includeReasoning && data.visibility === "public-summary")
+        return { ...base, id: identity, kind: "commentary", status: event.type.endsWith(".completed") ? "succeeded" : "running", title: "reasoning_summary", detail: bounded(data.text) };
+      return;
+    case "message.delta":
+    case "message.completed":
+      if (options.includeCommentary && data.role === "assistant")
+        return { ...base, id: identity, kind: "commentary", status: event.type.endsWith(".completed") ? "succeeded" : "running", title: data.phase === "final_answer" ? "assistant_final" : "assistant_commentary", detail: bounded(data.text) };
+      return;
+    default:
+      return;
+  }
 }
 
 function activityEntry(entry: Entry, options: WorkActivitySelectionOptions): WorkActivity | undefined {
