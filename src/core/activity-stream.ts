@@ -9,6 +9,8 @@ export interface WorkActivity {
   eventType?: EventType;
   /** Source event timestamp, when projected from a live frame. */
   createdAt?: string;
+  /** Monotonic Kernel runtime sequence for replay/order diagnostics. */
+  sequence?: number;
   /** Stable tool identity across input, progress and completion frames. */
   callId?: string;
   /** Extra folding boundary, e.g. the current phase of a plan. */
@@ -103,6 +105,7 @@ export function projectNativeActivity(
     runId: event.runId ?? undefined,
     eventType: event.type,
     createdAt: event.createdAt,
+    sequence: event.sequence,
   };
   const identity =
     (typeof data.callId === "string" && data.callId) ||
