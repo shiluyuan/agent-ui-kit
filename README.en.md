@@ -4,6 +4,8 @@
 
 [简体中文](README.md) · [Offline Agent Demo](demo/agent-demo/README.md) · [Quick start](#explore-the-ark-workspace-offline) · [Release notes](docs/releases/v0.24.0.md) · [API map](docs/modules.md) · [MIT](LICENSE)
 
+> Agent Demo is the standalone UI Kit example. The real Ark product lives in [shiluyuan/ark-ai](https://github.com/shiluyuan/ark-ai) and is kept outside this repository's demo directory.
+
 [Conversation workspaces, receipts and sharing](docs/conversation-workspace.md) · [Personal memory and answer versions](docs/conversation-workspace.md#个人记忆与回答版本) · [Process preferences and results](docs/turn-display.md)
 
 Build a chat, a document assistant, or a multi-session workspace in **React or Vue 3**. Give users a way to inspect tool calls, approve a request, and return to a task after a disconnect. Both frameworks replay the same events. If you have your own design system, use the framework-independent `/core` entry point.
