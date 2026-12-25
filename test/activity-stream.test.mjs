@@ -57,4 +57,8 @@ test("projects native Kernel lifecycle frames with stable identities and safe de
  assert.equal(projectNativeActivity({...base,id:"e4",sequence:6,type:"terminal.output",data:{terminalId:"t1",text:"secret",truncated:false,mode:"delta"}},{includeOutput:true}).output,"secret");
  const diff=projectNativeActivity({...base,id:"e5",sequence:5,type:"diff.updated",data:{changeId:"d1",patch:"@@",truncated:false}});
  assert.equal(diff.id,"d1");assert.equal(diff.kind,"diff");assert.equal(diff.path,undefined);
+ const terminalFrame=projectNativeActivity({...base,id:"e6",sequence:6,type:"terminal.output",data:{terminalId:"c1",callId:"c1",text:"PASS coding\\n",truncated:false,mode:"snapshot"}},{includeOutput:true});
+ const completedFrame=projectNativeActivity({...base,id:"e7",sequence:7,type:"tool.completed",data:{callId:"c1",name:"commandExecution",status:"succeeded"}});
+ const folded=groupWorkActivities([started,terminalFrame,completedFrame]);
+ assert.equal(folded.length,1);assert.equal(folded[0].type,"item");assert.equal(folded[0].item.status,"succeeded");assert.equal(folded[0].item.output,"PASS coding\\n");
 });
