@@ -51,8 +51,10 @@ test("projects native Kernel lifecycle frames with stable identities and safe de
  const progress=projectNativeActivity({...base,id:"e2",sequence:3,type:"tool.progress",data:{callId:"c1",message:"npm test",completed:2,total:4}});
  assert.equal(progress.id,"c1");assert.equal(progress.target,"2 / 4");assert.equal(progress.detail,"npm test");
  const terminal=projectNativeActivity({...base,id:"e3",sequence:4,type:"terminal.output",data:{terminalId:"t1",text:"secret",truncated:false,mode:"delta"}});
- assert.equal(terminal.output,undefined);assert.match(terminal.detail,/1 行/);
- assert.equal(projectNativeActivity({...base,id:"e4",sequence:4,type:"terminal.output",data:{terminalId:"t1",text:"secret",truncated:false,mode:"delta"}},{includeOutput:true}).output,"secret");
+ assert.equal(terminal.status,"unknown");assert.equal(terminal.output,undefined);assert.match(terminal.detail,/1 行/);
+ const snapshot=projectNativeActivity({...base,id:"e3b",sequence:5,type:"terminal.output",data:{terminalId:"t1",text:"secret",truncated:false,mode:"snapshot"}});
+ assert.equal(snapshot.status,"succeeded");
+ assert.equal(projectNativeActivity({...base,id:"e4",sequence:6,type:"terminal.output",data:{terminalId:"t1",text:"secret",truncated:false,mode:"delta"}},{includeOutput:true}).output,"secret");
  const diff=projectNativeActivity({...base,id:"e5",sequence:5,type:"diff.updated",data:{changeId:"d1",patch:"@@",truncated:false}});
  assert.equal(diff.id,"d1");assert.equal(diff.kind,"diff");assert.equal(diff.path,undefined);
 });
