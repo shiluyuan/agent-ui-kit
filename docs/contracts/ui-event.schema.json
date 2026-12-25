@@ -4,12 +4,43 @@
   "title": "Agent UI public event v1",
   "type": "object",
   "properties": {
-    "version": {"const": 1},
-    "id": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-    "sequence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-    "sessionId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-    "runId": {"anyOf": [{"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}, {"type": "null"}]},
-    "createdAt": {"type": "string", "format": "date-time"},
+    "version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "\\S"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "\\S"
+    },
+    "runId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
     "type": {
       "enum": [
         "run.started",
@@ -40,97 +71,266 @@
         "run.diagnostic",
         "delegation.observed",
         "input.receipt",
+        "prompt.injection",
         "diff.updated",
         "terminal.output",
         "run.capabilities",
         "run.options"
       ]
     },
-    "data": {"type": "object"}
+    "data": {
+      "type": "object"
+    }
   },
-  "required": ["version", "id", "sequence", "sessionId", "runId", "createdAt", "type", "data"],
+  "required": [
+    "version",
+    "id",
+    "sequence",
+    "sessionId",
+    "runId",
+    "createdAt",
+    "type",
+    "data"
+  ],
   "additionalProperties": false,
   "$defs": {
     "choice": {
       "type": "object",
       "properties": {
-        "id": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "label": {"type": "string", "minLength": 1}
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
       },
-      "required": ["id", "label"],
+      "required": [
+        "id",
+        "label"
+      ],
       "additionalProperties": false
     },
     "question": {
       "type": "object",
       "properties": {
-        "id": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "prompt": {"type": "string", "minLength": 1},
-        "kind": {"enum": ["text", "single", "multiple"]},
-        "required": {"type": "boolean"},
-        "options": {"type": "array", "items": {"$ref": "#/$defs/choice"}, "minItems": 1}
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "text",
+            "single",
+            "multiple"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/choice"
+          },
+          "minItems": 1
+        }
       },
-      "required": ["id", "prompt", "kind", "required"],
+      "required": [
+        "id",
+        "prompt",
+        "kind",
+        "required"
+      ],
       "additionalProperties": false,
       "allOf": [
         {
-          "if": {"properties": {"kind": {"enum": ["single", "multiple"]}}},
-          "then": {"required": ["options"]}
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "single",
+                  "multiple"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "options"
+            ]
+          }
         }
       ]
     },
     "approvalOption": {
       "type": "object",
       "properties": {
-        "id": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "label": {"type": "string", "minLength": 1},
-        "effect": {"enum": ["allow", "deny"]},
-        "scope": {"enum": ["once", "session", "persistent"]}
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effect": {
+          "enum": [
+            "allow",
+            "deny"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "once",
+            "session",
+            "persistent"
+          ]
+        }
       },
-      "required": ["id", "label", "effect", "scope"],
+      "required": [
+        "id",
+        "label",
+        "effect",
+        "scope"
+      ],
       "additionalProperties": false
     },
     "step": {
       "type": "object",
       "properties": {
-        "id": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "label": {"type": "string", "minLength": 1},
-        "status": {"enum": ["pending", "running", "succeeded", "failed", "skipped", "cancelled"]}
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "running",
+            "succeeded",
+            "failed",
+            "skipped",
+            "cancelled"
+          ]
+        }
       },
-      "required": ["id", "label", "status"],
+      "required": [
+        "id",
+        "label",
+        "status"
+      ],
       "additionalProperties": false
     },
     "answers": {
       "type": "object",
       "minProperties": 1,
-      "propertyNames": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-      "additionalProperties": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "uniqueItems": true}]}
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "pattern": "\\S"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        ]
+      }
     },
     "continuation": {
       "type": "object",
       "properties": {
-        "originRunId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "key": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+        "originRunId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        }
       },
-      "required": ["originRunId", "key"],
+      "required": [
+        "originRunId",
+        "key"
+      ],
       "additionalProperties": false
     },
     "part": {
       "oneOf": [
         {
           "type": "object",
-          "properties": {"kind": {"const": "text"}, "text": {"type": "string"}},
-          "required": ["kind", "text"],
+          "properties": {
+            "kind": {
+              "const": "text"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "text"
+          ],
           "additionalProperties": false
         },
         {
           "type": "object",
           "properties": {
-            "kind": {"enum": ["citation", "attachment"]},
-            "resourceId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-            "label": {"type": "string", "minLength": 1},
-            "mediaType": {"type": "string", "minLength": 1}
+            "kind": {
+              "enum": [
+                "citation",
+                "attachment"
+              ]
+            },
+            "resourceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "\\S"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mediaType": {
+              "type": "string",
+              "minLength": 1
+            }
           },
-          "required": ["kind", "resourceId", "label"],
+          "required": [
+            "kind",
+            "resourceId",
+            "label"
+          ],
           "additionalProperties": false
         }
       ]
@@ -138,12 +338,39 @@
     "run.started": {
       "type": "object",
       "properties": {
-        "parentRunId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "agentId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "engine": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "model": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "label": {"type": "string"},
-        "resumedFromRunId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+        "parentRunId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "agentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "engine": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "label": {
+          "type": "string"
+        },
+        "resumedFromRunId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        }
       },
       "required": [],
       "additionalProperties": false
@@ -151,7 +378,15 @@
     "run.status": {
       "type": "object",
       "properties": {
-        "pendingToolCallIds": {"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1,"maxLength":512}},
+        "pendingToolCallIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
         "status": {
           "enum": [
             "queued",
@@ -167,247 +402,755 @@
             "ended"
           ]
         },
-        "error": {"type": "string"},
-        "code": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+        "error": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        }
       },
-      "required": ["status"],
+      "required": [
+        "status"
+      ],
       "additionalProperties": false
     },
     "message.delta": {
       "type": "object",
       "properties": {
-        "messageId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "text": {"type": "string"},
-        "role": {"enum": ["user", "assistant", "system"]},
-        "phase": {"enum": ["commentary", "final_answer"]}
+        "messageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "text": {
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "user",
+            "assistant",
+            "system"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "commentary",
+            "final_answer"
+          ]
+        }
       },
-      "required": ["messageId", "text", "role"],
+      "required": [
+        "messageId",
+        "text",
+        "role"
+      ],
       "additionalProperties": false
     },
     "message.completed": {
       "type": "object",
       "properties": {
-        "messageId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "text": {"type": "string"},
-        "role": {"enum": ["user", "assistant", "system"]},
-        "parts": {"type": "array", "items": {"$ref": "#/$defs/part"}},
-        "phase": {"enum": ["commentary", "final_answer"]}
+        "messageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "text": {
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "user",
+            "assistant",
+            "system"
+          ]
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/part"
+          }
+        },
+        "phase": {
+          "enum": [
+            "commentary",
+            "final_answer"
+          ]
+        }
       },
-      "required": ["messageId", "text", "role"],
+      "required": [
+        "messageId",
+        "text",
+        "role"
+      ],
       "additionalProperties": false
     },
     "reasoning.delta": {
       "type": "object",
       "properties": {
-        "messageId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "text": {"type": "string"},
-        "visibility": {"const": "public-summary"}
+        "messageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "text": {
+          "type": "string"
+        },
+        "visibility": {
+          "const": "public-summary"
+        }
       },
-      "required": ["messageId", "text", "visibility"],
+      "required": [
+        "messageId",
+        "text",
+        "visibility"
+      ],
       "additionalProperties": false
     },
     "reasoning.completed": {
       "type": "object",
       "properties": {
-        "messageId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "text": {"type": "string"},
-        "visibility": {"const": "public-summary"}
+        "messageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "text": {
+          "type": "string"
+        },
+        "visibility": {
+          "const": "public-summary"
+        }
       },
-      "required": ["messageId", "text", "visibility"],
+      "required": [
+        "messageId",
+        "text",
+        "visibility"
+      ],
       "additionalProperties": false
     },
     "tool.input.delta": {
       "type": "object",
       "properties": {
-        "callId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "name": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "text": {"type": "string"}
+        "callId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "text": {
+          "type": "string"
+        }
       },
-      "required": ["callId", "name", "text"],
+      "required": [
+        "callId",
+        "name",
+        "text"
+      ],
       "additionalProperties": false
     },
     "tool.input.ready": {
       "type": "object",
       "properties": {
-        "callId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "name": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+        "callId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
         "input": {}
       },
-      "required": ["callId", "name", "input"],
+      "required": [
+        "callId",
+        "name",
+        "input"
+      ],
       "additionalProperties": false
     },
     "tool.started": {
       "type": "object",
       "properties": {
-        "callId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "name": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+        "callId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
         "input": {}
       },
-      "required": ["callId", "name"],
+      "required": [
+        "callId",
+        "name"
+      ],
       "additionalProperties": false
     },
     "tool.progress": {
       "type": "object",
       "properties": {
-        "callId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "message": {"type": "string"},
-        "completed": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
-        "total": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+        "callId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "message": {
+          "type": "string"
+        },
+        "completed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
       },
-      "required": ["callId", "message"],
+      "required": [
+        "callId",
+        "message"
+      ],
       "additionalProperties": false
     },
     "tool.completed": {
       "type": "object",
       "properties": {
-        "callId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "name": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "status": {"enum": ["succeeded", "failed", "denied", "cancelled", "unknown"]},
+        "callId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "status": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "denied",
+            "cancelled",
+            "unknown"
+          ]
+        },
         "output": {},
-        "contentRef": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "error": {"type": "string"}
+        "contentRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "error": {
+          "type": "string"
+        }
       },
-      "required": ["callId", "status"],
+      "required": [
+        "callId",
+        "status"
+      ],
       "additionalProperties": false
     },
     "interaction.requested": {
       "type": "object",
       "properties": {
-        "requestId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "title": {"type": "string", "minLength": 1},
-        "questions": {"type": "array", "items": {"$ref": "#/$defs/question"}, "minItems": 1},
-        "continuation": {"$ref": "#/$defs/continuation"}
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "minItems": 1
+        },
+        "continuation": {
+          "$ref": "#/$defs/continuation"
+        }
       },
-      "required": ["requestId", "title", "questions"],
+      "required": [
+        "requestId",
+        "title",
+        "questions"
+      ],
       "additionalProperties": false
     },
     "interaction.answered": {
       "type": "object",
       "properties": {
-        "requestId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "answers": {"$ref": "#/$defs/answers"},
-        "continuation": {"$ref": "#/$defs/continuation"}
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "answers": {
+          "$ref": "#/$defs/answers"
+        },
+        "continuation": {
+          "$ref": "#/$defs/continuation"
+        }
       },
-      "required": ["requestId", "answers"],
+      "required": [
+        "requestId",
+        "answers"
+      ],
       "additionalProperties": false
     },
     "approval.requested": {
       "type": "object",
       "properties": {
-        "requestId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "title": {"type": "string", "minLength": 1},
-        "callId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "options": {"type": "array", "items": {"$ref": "#/$defs/approvalOption"}, "minItems": 1},
-        "continuation": {"$ref": "#/$defs/continuation"}
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "callId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/approvalOption"
+          },
+          "minItems": 1
+        },
+        "continuation": {
+          "$ref": "#/$defs/continuation"
+        }
       },
-      "required": ["requestId", "title", "options"],
+      "required": [
+        "requestId",
+        "title",
+        "options"
+      ],
       "additionalProperties": false
     },
     "approval.resolved": {
       "type": "object",
       "properties": {
-        "requestId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "optionId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "continuation": {"$ref": "#/$defs/continuation"}
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "optionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "continuation": {
+          "$ref": "#/$defs/continuation"
+        }
       },
-      "required": ["requestId", "optionId"],
+      "required": [
+        "requestId",
+        "optionId"
+      ],
       "additionalProperties": false
     },
     "interaction.expired": {
       "type": "object",
       "properties": {
-        "requestId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "reason": {"enum": ["timeout", "cancelled", "replaced", "run_closed", "dismissed"]},
-        "continuation": {"$ref": "#/$defs/continuation"}
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "reason": {
+          "enum": [
+            "timeout",
+            "cancelled",
+            "replaced",
+            "run_closed",
+            "dismissed"
+          ]
+        },
+        "continuation": {
+          "$ref": "#/$defs/continuation"
+        }
       },
-      "required": ["requestId", "reason"],
+      "required": [
+        "requestId",
+        "reason"
+      ],
       "additionalProperties": false
     },
     "approval.expired": {
       "type": "object",
       "properties": {
-        "requestId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "reason": {"enum": ["timeout", "cancelled", "replaced", "run_closed", "dismissed"]},
-        "continuation": {"$ref": "#/$defs/continuation"}
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "reason": {
+          "enum": [
+            "timeout",
+            "cancelled",
+            "replaced",
+            "run_closed",
+            "dismissed"
+          ]
+        },
+        "continuation": {
+          "$ref": "#/$defs/continuation"
+        }
       },
-      "required": ["requestId", "reason"],
+      "required": [
+        "requestId",
+        "reason"
+      ],
       "additionalProperties": false
     },
     "activity.snapshot": {
       "type": "object",
       "properties": {
-        "activityId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "kind": {"enum": ["plan", "step", "progress"]},
-        "title": {"type": "string", "minLength": 1},
-        "explanation": {"type": "string", "maxLength": 1000},
-        "status": {"enum": ["queued", "running", "succeeded", "failed", "cancelled", "interrupted", "ended"]},
-        "steps": {"type": "array", "items": {"$ref": "#/$defs/step"}},
-        "completed": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
-        "total": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+        "activityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "kind": {
+          "enum": [
+            "plan",
+            "step",
+            "progress"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "explanation": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "interrupted",
+            "ended"
+          ]
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        },
+        "completed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
       },
-      "required": ["activityId", "revision", "kind", "title", "status"],
+      "required": [
+        "activityId",
+        "revision",
+        "kind",
+        "title",
+        "status"
+      ],
       "additionalProperties": false
     },
     "activity.delta": {
       "type": "object",
       "properties": {
-        "activityId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "baseRevision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "activityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "baseRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
         "changes": {
           "type": "object",
           "properties": {
-            "title": {"type": "string", "minLength": 1},
-            "explanation": {"type": "string", "maxLength": 1000},
-            "status": {"enum": ["queued", "running", "succeeded", "failed", "cancelled", "interrupted", "ended"]},
-            "steps": {"type": "array", "items": {"$ref": "#/$defs/step"}},
-            "completed": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
-            "total": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "explanation": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "status": {
+              "enum": [
+                "queued",
+                "running",
+                "succeeded",
+                "failed",
+                "cancelled",
+                "interrupted",
+                "ended"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/step"
+              }
+            },
+            "completed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
           },
           "required": [],
           "additionalProperties": false,
           "minProperties": 1
         }
       },
-      "required": ["activityId", "baseRevision", "revision", "changes"],
+      "required": [
+        "activityId",
+        "baseRevision",
+        "revision",
+        "changes"
+      ],
       "additionalProperties": false
     },
     "usage.observed": {
       "type": "object",
       "properties": {
-        "provider": {"type":"string","minLength":1,"maxLength":512},
-        "observationId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "scope": {"enum": ["request", "run", "session"]},
-        "mode": {"enum": ["delta", "snapshot", "cumulative"]},
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "observationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "scope": {
+          "enum": [
+            "request",
+            "run",
+            "session"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "delta",
+            "snapshot",
+            "cumulative"
+          ]
+        },
         "counts": {
           "type": "object",
           "additionalProperties": false,
           "minProperties": 1,
           "properties": {
-            "input": {"anyOf": [{"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}, {"type": "null"}]},
-            "output": {"anyOf": [{"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}, {"type": "null"}]},
-            "cacheRead": {"anyOf": [{"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}, {"type": "null"}]},
-            "cacheWrite": {"anyOf": [{"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}, {"type": "null"}]},
-            "reasoning": {"anyOf": [{"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}, {"type": "null"}]},
-            "total": {"anyOf": [{"type":"string","pattern":"^(0|[1-9][0-9]*)$"},{"type":"null"}]},
-            "contextUsed": {"anyOf": [{"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}, {"type": "null"}]},
-            "contextLimit": {"anyOf": [{"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}, {"type": "null"}]}
+            "input": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "output": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cacheRead": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cacheWrite": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reasoning": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "total": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "contextUsed": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "contextLimit": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           }
         },
-        "model": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "final": {"type": "boolean"}
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "final": {
+          "type": "boolean"
+        }
       },
-      "required": ["observationId", "revision", "scope", "mode", "counts"],
+      "required": [
+        "observationId",
+        "revision",
+        "scope",
+        "mode",
+        "counts"
+      ],
       "additionalProperties": false
     },
     "task.linked": {
       "type": "object",
       "properties": {
-        "taskId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "title": {"type": "string", "minLength": 1},
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
         "status": {
           "enum": [
             "queued",
@@ -420,23 +1163,80 @@
             "cancelling"
           ]
         },
-        "currentRunId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "summary": {"type": "string"},
-        "originRunId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "originMessageId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "requestedRevision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
-        "appliedRevision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+        "currentRunId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "originRunId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "originMessageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "requestedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "appliedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
       },
-      "required": ["taskId", "revision", "title", "status"],
-      "allOf": [{"anyOf": [{"required": ["originRunId"]}, {"required": ["originMessageId"]}]}],
+      "required": [
+        "taskId",
+        "revision",
+        "title",
+        "status"
+      ],
+      "allOf": [
+        {
+          "anyOf": [
+            {
+              "required": [
+                "originRunId"
+              ]
+            },
+            {
+              "required": [
+                "originMessageId"
+              ]
+            }
+          ]
+        }
+      ],
       "additionalProperties": false
     },
     "task.updated": {
       "type": "object",
       "properties": {
-        "taskId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "title": {"type": "string", "minLength": 1},
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
         "status": {
           "enum": [
             "queued",
@@ -449,102 +1249,317 @@
             "cancelling"
           ]
         },
-        "currentRunId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "summary": {"type": "string"},
-        "requestedRevision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
-        "appliedRevision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+        "currentRunId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "requestedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "appliedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
       },
-      "required": ["taskId", "revision", "title", "status"],
+      "required": [
+        "taskId",
+        "revision",
+        "title",
+        "status"
+      ],
       "additionalProperties": false
     },
     "artifact.saved": {
       "type": "object",
       "properties": {
-        "artifactId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "version": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "title": {"type": "string", "minLength": 1},
-        "mediaType": {"type": "string", "minLength": 1},
-        "taskId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+        "artifactId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mediaType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        }
       },
-      "required": ["artifactId", "version", "title", "mediaType"],
+      "required": [
+        "artifactId",
+        "version",
+        "title",
+        "mediaType"
+      ],
       "additionalProperties": false
     },
     "extension.published": {
       "type": "object",
       "properties": {
-        "namespace": {"type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$"},
-        "kind": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "entityId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "payload": {"type": "object"},
-        "fallback": {"type": "string"}
+        "namespace": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "entityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "payload": {
+          "type": "object"
+        },
+        "fallback": {
+          "type": "string"
+        }
       },
-      "required": ["namespace", "kind", "entityId", "revision", "payload"],
+      "required": [
+        "namespace",
+        "kind",
+        "entityId",
+        "revision",
+        "payload"
+      ],
       "additionalProperties": false
     },
     "message.snapshot": {
       "type": "object",
       "properties": {
-        "messageId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "text": {"type": "string"},
-        "role": {"enum": ["user", "assistant", "system"]},
-        "phase": {"enum": ["commentary", "final_answer"]}
+        "messageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "text": {
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "user",
+            "assistant",
+            "system"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "commentary",
+            "final_answer"
+          ]
+        }
       },
-      "required": ["messageId", "text", "role"],
+      "required": [
+        "messageId",
+        "text",
+        "role"
+      ],
       "additionalProperties": false
     },
     "run.diagnostic": {
       "type": "object",
-      "properties": {"code": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}},
-      "required": ["code"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "code"
+      ],
       "additionalProperties": false
     },
     "delegation.observed": {
       "type": "object",
       "properties": {
-        "nativeChildId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "phase": {"enum": ["started", "updated", "ended"]},
-        "attempt": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "agentId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "summary": {"type": "string"},
-        "background": {"type": "boolean"},
-        "status": {"enum": ["pending", "running", "succeeded", "failed", "interrupted", "closed", "unknown"]}
+        "nativeChildId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "phase": {
+          "enum": [
+            "started",
+            "updated",
+            "ended"
+          ]
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "agentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "background": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "running",
+            "succeeded",
+            "failed",
+            "interrupted",
+            "closed",
+            "unknown"
+          ]
+        }
       },
-      "required": ["nativeChildId", "phase"],
+      "required": [
+        "nativeChildId",
+        "phase"
+      ],
       "additionalProperties": false
     },
     "input.receipt": {
       "type": "object",
       "properties": {
-        "clientRequestId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "nativeTurnId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "state": {"enum": ["accepted", "rejected", "unconfirmed"]}
+        "clientRequestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "nativeTurnId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "state": {
+          "enum": [
+            "accepted",
+            "rejected",
+            "unconfirmed"
+          ]
+        }
       },
-      "required": ["clientRequestId", "nativeTurnId", "state"],
+      "required": [
+        "clientRequestId",
+        "nativeTurnId",
+        "state"
+      ],
       "additionalProperties": false
     },
     "diff.updated": {
       "type": "object",
       "properties": {
-        "changeId": {"type": "string", "minLength": 1, "maxLength": 1024, "pattern": "\\S"},
-        "callId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "path": {"type": "string", "maxLength": 4096},
-        "patch": {"type": "string", "maxLength": 65536},
-        "truncated": {"type": "boolean"},
-        "oldText": {"type": "string", "maxLength": 65536},
-        "newText": {"type": "string", "maxLength": 65536}
+        "changeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "pattern": "\\S"
+        },
+        "callId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "patch": {
+          "type": "string",
+          "maxLength": 65536
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "oldText": {
+          "type": "string",
+          "maxLength": 65536
+        },
+        "newText": {
+          "type": "string",
+          "maxLength": 65536
+        }
       },
-      "required": ["changeId", "truncated"],
+      "required": [
+        "changeId",
+        "truncated"
+      ],
       "additionalProperties": false,
       "allOf": [
         {
           "oneOf": [
             {
-              "required": ["patch"],
-              "not": {"anyOf": [{"required": ["oldText"]}, {"required": ["newText"]}]}
+              "required": [
+                "patch"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "oldText"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "newText"
+                    ]
+                  }
+                ]
+              }
             },
-            {"required": ["newText"], "not": {"required": ["patch"]}}
+            {
+              "required": [
+                "newText"
+              ],
+              "not": {
+                "required": [
+                  "patch"
+                ]
+              }
+            }
           ]
         }
       ]
@@ -552,13 +1567,38 @@
     "terminal.output": {
       "type": "object",
       "properties": {
-        "terminalId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "callId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "text": {"type": "string", "maxLength": 65536},
-        "truncated": {"type": "boolean"},
-        "mode": {"enum": ["delta", "snapshot"]}
+        "terminalId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "callId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 65536
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "mode": {
+          "enum": [
+            "delta",
+            "snapshot"
+          ]
+        }
       },
-      "required": ["terminalId", "text", "truncated", "mode"],
+      "required": [
+        "terminalId",
+        "text",
+        "truncated",
+        "mode"
+      ],
       "additionalProperties": false
     },
     "run.capabilities": {
@@ -566,12 +1606,24 @@
       "properties": {
         "enabled": {
           "type": "array",
-          "items": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          },
           "uniqueItems": true
         },
-        "limitations": {"type": "array", "items": {"type": "string"}}
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       },
-      "required": ["enabled"],
+      "required": [
+        "enabled"
+      ],
       "additionalProperties": false
     },
     "run.options": {
@@ -583,10 +1635,21 @@
           "items": {
             "type": "object",
             "properties": {
-              "id": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-              "label": {"type": "string", "maxLength": 512}
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "\\S"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 512
+              }
             },
-            "required": ["id", "label"],
+            "required": [
+              "id",
+              "label"
+            ],
             "additionalProperties": false
           }
         },
@@ -596,10 +1659,21 @@
           "items": {
             "type": "object",
             "properties": {
-              "id": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-              "label": {"type": "string", "maxLength": 512}
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "\\S"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 512
+              }
             },
-            "required": ["id", "label"],
+            "required": [
+              "id",
+              "label"
+            ],
             "additionalProperties": false
           }
         },
@@ -609,248 +1683,961 @@
           "items": {
             "type": "object",
             "properties": {
-              "id": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-              "label": {"type": "string", "maxLength": 512}
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "\\S"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 512
+              }
             },
-            "required": ["id", "label"],
+            "required": [
+              "id",
+              "label"
+            ],
             "additionalProperties": false
           }
         },
-        "currentModeId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "currentModelId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+        "currentModeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "currentModelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        }
       },
       "minProperties": 1,
+      "additionalProperties": false
+    },
+    "prompt.injection": {
+      "type": "object",
+      "properties": {
+        "clientRequestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "state": {
+          "enum": [
+            "accepted",
+            "rejected",
+            "unconfirmed"
+          ]
+        }
+      },
+      "required": [
+        "clientRequestId",
+        "state"
+      ],
       "additionalProperties": false
     }
   },
   "allOf": [
     {
-      "if": {"properties": {"type": {"const": "run.started"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/run.started"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "run.status"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/run.status"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "message.delta"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/message.delta"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "message.completed"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/message.completed"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "reasoning.delta"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/reasoning.delta"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "reasoning.completed"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/reasoning.completed"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "tool.input.delta"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/tool.input.delta"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "tool.input.ready"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/tool.input.ready"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "tool.started"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/tool.started"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "tool.progress"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/tool.progress"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "tool.completed"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/tool.completed"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "interaction.requested"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/interaction.requested"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "interaction.answered"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/interaction.answered"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "approval.requested"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/approval.requested"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "approval.resolved"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/approval.resolved"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "interaction.expired"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/interaction.expired"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "approval.expired"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/approval.expired"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "activity.snapshot"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/activity.snapshot"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "activity.delta"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/activity.delta"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "usage.observed"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/usage.observed"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "task.linked"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/task.linked"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "task.updated"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/task.updated"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "artifact.saved"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/artifact.saved"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "extension.published"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/extension.published"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "run.started"}}},
-      "then": {"properties": {"runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "run.status"}}},
-      "then": {"properties": {"runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "reasoning.delta"}}},
-      "then": {"properties": {"runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "reasoning.completed"}}},
-      "then": {"properties": {"runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "tool.input.delta"}}},
-      "then": {"properties": {"runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "tool.input.ready"}}},
-      "then": {"properties": {"runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "tool.started"}}},
-      "then": {"properties": {"runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "tool.progress"}}},
-      "then": {"properties": {"runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "tool.completed"}}},
-      "then": {"properties": {"runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "interaction.requested"}, "runId": {"type": "null"}}},
-      "then": {"properties": {"data": {"required": ["continuation"]}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "interaction.answered"}, "runId": {"type": "null"}}},
-      "then": {"properties": {"data": {"required": ["continuation"]}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "approval.requested"}, "runId": {"type": "null"}}},
-      "then": {"properties": {"data": {"required": ["continuation"]}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "approval.resolved"}, "runId": {"type": "null"}}},
-      "then": {"properties": {"data": {"required": ["continuation"]}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "interaction.expired"}, "runId": {"type": "null"}}},
-      "then": {"properties": {"data": {"required": ["continuation"]}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "approval.expired"}, "runId": {"type": "null"}}},
-      "then": {"properties": {"data": {"required": ["continuation"]}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "activity.snapshot"}}},
-      "then": {"properties": {"runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "activity.delta"}}},
-      "then": {"properties": {"runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "task.updated"}}},
-      "then": {"properties": {"runId": {"type": "null"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "message.snapshot"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/message.snapshot"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "run.diagnostic"}}},
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.started"
+          }
+        }
+      },
       "then": {
         "properties": {
-          "data": {"$ref": "#/$defs/run.diagnostic"},
-          "runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+          "data": {
+            "$ref": "#/$defs/run.started"
+          }
         }
       }
     },
     {
-      "if": {"properties": {"type": {"const": "delegation.observed"}}},
-      "then": {"properties": {"data": {"$ref": "#/$defs/delegation.observed"}}}
-    },
-    {
-      "if": {"properties": {"type": {"const": "input.receipt"}}},
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.status"
+          }
+        }
+      },
       "then": {
         "properties": {
-          "data": {"$ref": "#/$defs/input.receipt"},
-          "runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+          "data": {
+            "$ref": "#/$defs/run.status"
+          }
         }
       }
     },
     {
-      "if": {"properties": {"type": {"const": "diff.updated"}}},
+      "if": {
+        "properties": {
+          "type": {
+            "const": "message.delta"
+          }
+        }
+      },
       "then": {
         "properties": {
-          "data": {"$ref": "#/$defs/diff.updated"},
-          "runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+          "data": {
+            "$ref": "#/$defs/message.delta"
+          }
         }
       }
     },
     {
-      "if": {"properties": {"type": {"const": "terminal.output"}}},
+      "if": {
+        "properties": {
+          "type": {
+            "const": "message.completed"
+          }
+        }
+      },
       "then": {
         "properties": {
-          "data": {"$ref": "#/$defs/terminal.output"},
-          "runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+          "data": {
+            "$ref": "#/$defs/message.completed"
+          }
         }
       }
     },
     {
-      "if": {"properties": {"type": {"const": "run.capabilities"}}},
+      "if": {
+        "properties": {
+          "type": {
+            "const": "reasoning.delta"
+          }
+        }
+      },
       "then": {
         "properties": {
-          "data": {"$ref": "#/$defs/run.capabilities"},
-          "runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+          "data": {
+            "$ref": "#/$defs/reasoning.delta"
+          }
         }
       }
     },
     {
-      "if": {"properties": {"type": {"const": "run.options"}}},
+      "if": {
+        "properties": {
+          "type": {
+            "const": "reasoning.completed"
+          }
+        }
+      },
       "then": {
         "properties": {
-          "data": {"$ref": "#/$defs/run.options"},
-          "runId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"}
+          "data": {
+            "$ref": "#/$defs/reasoning.completed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.input.delta"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/tool.input.delta"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.input.ready"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/tool.input.ready"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/tool.started"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.progress"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/tool.progress"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/tool.completed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "interaction.requested"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/interaction.requested"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "interaction.answered"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/interaction.answered"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "approval.requested"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/approval.requested"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "approval.resolved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/approval.resolved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "interaction.expired"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/interaction.expired"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "approval.expired"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/approval.expired"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "activity.snapshot"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/activity.snapshot"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "activity.delta"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/activity.delta"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "usage.observed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/usage.observed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "task.linked"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/task.linked"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "task.updated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/task.updated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "artifact.saved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/artifact.saved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "extension.published"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/extension.published"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.status"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "reasoning.delta"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "reasoning.completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.input.delta"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.input.ready"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.progress"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "interaction.requested"
+          },
+          "runId": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": [
+              "continuation"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "interaction.answered"
+          },
+          "runId": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": [
+              "continuation"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "approval.requested"
+          },
+          "runId": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": [
+              "continuation"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "approval.resolved"
+          },
+          "runId": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": [
+              "continuation"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "interaction.expired"
+          },
+          "runId": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": [
+              "continuation"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "approval.expired"
+          },
+          "runId": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": [
+              "continuation"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "activity.snapshot"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "activity.delta"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "task.updated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runId": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "message.snapshot"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/message.snapshot"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.diagnostic"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/run.diagnostic"
+          },
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "delegation.observed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/delegation.observed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "input.receipt"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/input.receipt"
+          },
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "diff.updated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/diff.updated"
+          },
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "terminal.output"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/terminal.output"
+          },
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.capabilities"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/run.capabilities"
+          },
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.options"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/run.options"
+          },
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
         }
       }
     }

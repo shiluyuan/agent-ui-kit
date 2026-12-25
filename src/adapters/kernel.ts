@@ -19,6 +19,7 @@ const direct = new Set<EventType>([
   "terminal.output",
   "run.options",
   "input.receipt",
+  "prompt.injection",
   "delegation.observed",
   "message.delta",
   "message.completed",
