@@ -18,16 +18,16 @@ test("Kernel prompt.injection receipts are projected as public UI events", () =>
   assert.deepEqual(event, { runId: "run-1", type: "prompt.injection", data });
 });
 
-test("Kernel prompt.injection requires a run owner", () => {
+test("Kernel prompt.injection rejects non-terminal delivery states", () => {
   assert.throws(() => projectKernelEvent({
     eventVersion: 1,
     executionId: "execution-1",
     epoch: "epoch-1",
     runtimeSequence: "1",
     sessionId: "session-1",
-    scope: "session",
-    runId: null,
+    scope: "run",
+    runId: "run-1",
     type: "prompt.injection",
-    data: { clientRequestId: "inject-1", state: "accepted" },
-  }), /Invalid kernel envelope/);
+    data: { clientRequestId: "inject-1", state: "deferred" },
+  }), /Invalid agent-ui.events\/1 frame/);
 });

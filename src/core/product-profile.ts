@@ -37,6 +37,7 @@ const workbench = [
   "usage.observed",
   "delegation.observed",
   "input.receipt",
+  "prompt.injection",
   "diff.updated",
   "terminal.output",
   "run.diagnostic",
