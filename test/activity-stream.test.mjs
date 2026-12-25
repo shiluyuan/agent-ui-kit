@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { groupWorkActivities, workActivitiesForRun } from "../dist/core/index.js";
+import { groupWorkActivities, projectNativeActivity, workActivitiesForRun } from "../dist/core/index.js";
 import { ActivityStream } from "../dist/react/index.js";
 const a=(id,title,status="succeeded",kind="tool",more={})=>({id,title,status,kind,...more});
 test("groups only contiguous successful operations within run and phase",()=>{
@@ -41,4 +41,17 @@ test("keeps terminal output opt-in and never marks a delta as completed",()=>{
  assert.equal(hidden.output,undefined);
  const visible=workActivitiesForRun(state,"r",{includeOutput:true})[0];
  assert.equal(visible.output,"secret output");
+});
+
+test("projects native Kernel lifecycle frames with stable identities and safe details",()=>{
+ const base={version:1,id:"e1",sequence:1,sessionId:"s",runId:"r",createdAt:"2026-12-25T00:00:00.000Z"};
+ const started=projectNativeActivity({...base,type:"tool.started",data:{callId:"c1",name:"commandExecution"}});
+ assert.equal(started.id,"c1");assert.equal(started.callId,"c1");assert.equal(started.kind,"command");assert.equal(started.status,"running");assert.equal(started.eventType,"tool.started");
+ const progress=projectNativeActivity({...base,id:"e2",sequence:2,type:"tool.progress",data:{callId:"c1",message:"npm test",completed:2,total:4}});
+ assert.equal(progress.id,"c1");assert.equal(progress.target,"2 / 4");assert.equal(progress.detail,"npm test");
+ const terminal=projectNativeActivity({...base,id:"e3",sequence:3,type:"terminal.output",data:{terminalId:"t1",text:"secret",truncated:false,mode:"delta"}});
+ assert.equal(terminal.output,undefined);
+ assert.equal(projectNativeActivity({...base,id:"e4",sequence:4,type:"terminal.output",data:{terminalId:"t1",text:"secret",truncated:false,mode:"delta"}},{includeOutput:true}).output,"secret");
+ const diff=projectNativeActivity({...base,id:"e5",sequence:5,type:"diff.updated",data:{changeId:"d1",patch:"@@",truncated:false}});
+ assert.equal(diff.id,"d1");assert.equal(diff.kind,"diff");assert.equal(diff.path,undefined);
 });
