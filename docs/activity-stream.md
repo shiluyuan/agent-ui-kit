@@ -41,7 +41,7 @@ import "@shiluyuan/agent-ui-kit/styles.css";
 ## 实时事件投影
 
 
-实时订阅拿到 Kernel 的单帧事件时，使用 `projectNativeActivity` 生成同一份 `WorkActivity`，再和回放得到的活动合并。它按 `callId`、`activityId`、`changeId` 或 `terminalId` 生成稳定身份，保留 `eventType`、`createdAt` 和 `callId`，这样产品可以把工具生命周期、终端输出和差异放进同一条时间线。
+实时订阅拿到 Kernel 的单帧事件时，使用 `projectNativeActivity` 生成同一份 `WorkActivity`，再和回放得到的活动合并。它按 `callId`、`activityId`、`changeId` 或 `terminalId` 生成稳定身份，保留 `eventType`、`createdAt`、`sequence` 和 `callId`，这样产品可以把工具生命周期、终端输出和差异放进同一条时间线。对同一 callId 的 started、terminal.output、completed 会合并生命周期字段，最终状态不会抹掉终端证据。命令参数只投影字段白名单摘要，终端内容保持有界。
 
 ```ts
 import { projectNativeActivity } from "@shiluyuan/agent-ui-kit/core";
@@ -62,7 +62,7 @@ if (item) timeline.upsert(item);
 - 计划、审批、交互、差异和委派保留独立语义，不参与普通工具折叠。
 - 连续成功的工具调用才会折叠成一组。失败、拒绝、审批、计划、差异和正在运行的操作保持可见。
 - `includeOutput` 默认关闭。开启前必须确认宿主已经做过权限过滤和长度限制。
-- `terminal.output` 只是输出增量，没有独立完成事实，因此显示为 `unknown`。只有工具或运行完成事件才能把操作标记为成功。
+- `terminal.output` 的 delta 保持 `unknown`，snapshot 代表宿主已经收到该次命令的完整输出，可以显示为已完成。
 
 ## 设计边界
 
