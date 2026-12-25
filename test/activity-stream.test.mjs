@@ -61,4 +61,8 @@ test("projects native Kernel lifecycle frames with stable identities and safe de
  const completedFrame=projectNativeActivity({...base,id:"e7",sequence:7,type:"tool.completed",data:{callId:"c1",name:"commandExecution",status:"succeeded"}});
  const folded=groupWorkActivities([started,terminalFrame,completedFrame]);
  assert.equal(folded.length,1);assert.equal(folded[0].type,"item");assert.equal(folded[0].item.status,"succeeded");assert.equal(folded[0].item.output,"PASS coding\\n");
+ const requested=projectNativeActivity({...base,id:"e8",sequence:8,type:"interaction.requested",data:{requestId:"q1",title:"选择测试范围",questions:[{id:"scope"},{id:"env"}]}});
+ assert.equal(requested.kind,"status");assert.equal(requested.status,"pending");assert.equal(requested.title,"选择测试范围");assert.equal(requested.detail,"2 个问题");
+ const answered=projectNativeActivity({...base,id:"e9",sequence:9,type:"interaction.answered",data:{requestId:"q1",answers:{scope:"unit"}}});
+ assert.equal(answered.status,"succeeded");assert.equal(answered.title,"已收到回答");
 });
