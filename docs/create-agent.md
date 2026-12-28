@@ -84,7 +84,7 @@ node "$CLI" ../editor-helper --template copilot --framework vue --kit "$KIT" --k
 
 ## 从源码联调 Kernel 候选版
 
-使用 `0.25.0-rc.1` 源码生成器和相邻的 `../agent-kernel` 源码，在 Linux x86_64 上构建。请先安装 Rust 稳定版、Cargo、Node.js 24.9+、npm、tar 和 sha256sum。Worker、Client、Host 必须来自同一个 Kernel 提交。记录两个仓库的提交及制品 SHA-256，避免依赖未发布的安装附件。
+使用 `0.25.0-rc.2` 源码生成器和相邻的 `../agent-kernel` 源码，在 Linux x86_64 上构建。请先安装 Rust 稳定版、Cargo、Node.js 24.9+、npm、tar 和 sha256sum。用 `rustup target add wasm32-unknown-unknown` 安装策略模块的编译目标。Worker、Client、Host 必须来自同一个 Kernel 提交。记录两个仓库的提交及制品 SHA-256。
 
 ```bash
 set -eu
@@ -101,10 +101,10 @@ npm pack --ignore-scripts --pack-destination "$RC"
 )
 (cd "$RC" && sha256sum -c *.tar.gz.sha256 && sha256sum *.tgz *.tar.gz > SHA256SUMS)
 node cli/create-agent.mjs ../candidate-chat --template chat --framework react --durable --kernel-rc \
-  --kit "$RC/shiluyuan-agent-ui-kit-0.25.0-rc.1.tgz" \
-  --kernel "$RC/agent-kernel-0.8.0-rc.3-linux-x86_64.tar.gz" \
-  --host "$RC/shiluyuan-agent-host-0.6.0-rc.3.tgz" \
-  --client "$RC/shiluyuan-agent-kernel-client-0.8.0-rc.3.tgz"
+  --kit "$RC/shiluyuan-agent-ui-kit-0.25.0-rc.2.tgz" \
+  --kernel "$RC/agent-kernel-0.8.0-rc.4-linux-x86_64.tar.gz" \
+  --host "$RC/shiluyuan-agent-host-0.6.0-rc.4.tgz" \
+  --client "$RC/shiluyuan-agent-kernel-client-0.8.0-rc.4.tgz"
 cd ../candidate-chat
 npm install
 npm run check:agent
@@ -112,6 +112,8 @@ npm start
 ```
 
 生成器默认使用 Worker 和 Client 0.7.0、Host 0.5.0。显式传入 `--kernel-rc` 后使用[候选版清单](../cli/compatibility-rc.json)。稳定版与候选版不能混装。若改用外部 `KERNEL_DIR`，运行前仍会核对版本。模板默认使用本地回显，进程复用需在应用服务端单独配置。已有存储升级或回退前请排空旧实例、备份数据，并阅读[迁移说明](https://github.com/shiluyuan/agent-kernel/blob/main/docs/host-store.md)。
+
+候选 Client 分别携带 kernel、provider、workflow、task 四个 Wasm 模块，Host 携带 kernel 和 memory 两个模块。上面的 `package-linux.sh` 会在打包 SDK 前构建它们。若只从 Kernel 源码打包 SDK，请先运行 `node scripts/build-policy.mjs`。生成器检查归档是否包含清单指定的模块，`npm run check:agent` 会校验安装内容并验证 Wasm 格式。已安装的 SDK 按需加载模块。
 
 ## 生成多会话工作台或多助手产品
 
@@ -215,7 +217,7 @@ node "$CLI" ../saved-sidebar --template sidebar --framework react --durable \
 
 | 组件 | 版本 |
 | --- | --- |
-| UI Kit 与 CLI | `0.24.0` 正式版，或 `0.25.0-rc.1` 源码候选版 |
+| UI Kit 与 CLI | `0.24.0` 正式版，或 `0.25.0-rc.2` 源码候选版 |
 | 持久化单 Agent、工作台及并行讨论的 Host SDK | `0.5.0` |
 | 持久化单 Agent、工作台及并行讨论单独安装的 Node 客户端 | `0.7.0` |
 | Linux worker | `0.7.0` |

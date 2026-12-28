@@ -24,6 +24,10 @@ if [[ ${1:-} != --replay ]]; then
   elif [[ ! -x "$kernel/bin/agent-kernel" ]]; then
     (cd "$kernel" && cargo build --release --locked)
   fi
+  # Source checkouts generate the SDK modules. Release archives include them.
+  if [[ -f "$kernel/scripts/build-policy.mjs" ]]; then
+    (cd "$kernel" && node scripts/build-policy.mjs)
+  fi
   # Install both bindings together so the host resolves the matching peer locally.
   packs=$(mktemp -d)
   trap 'rm -rf "$packs"' EXIT

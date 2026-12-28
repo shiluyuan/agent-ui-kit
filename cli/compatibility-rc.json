@@ -1,6 +1,10 @@
 {
-  "worker": "0.8.0-rc.3",
-  "client": "0.8.0-rc.3",
-  "host": "0.6.0-rc.3",
-  "bundledClients": ["0.8.0-rc.3"]
+  "worker": "0.8.0-rc.4",
+  "client": "0.8.0-rc.4",
+  "host": "0.6.0-rc.4",
+  "bundledClients": ["0.8.0-rc.4"],
+  "policies": {
+    "client": ["kernel-policy.wasm", "provider-policy.wasm", "workflow-policy.wasm", "task-policy.wasm"],
+    "host": ["kernel-policy.wasm", "memory-policy.wasm"]
+  }
 }

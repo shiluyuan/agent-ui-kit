@@ -40,7 +40,7 @@ import "@shiluyuan/agent-ui-kit/styles.css";
 
 ## 实时事件投影
 
-本节适用于 UI Kit 0.25.0-rc.1 源码候选版。服务端先校验权限，并把 Kernel 事实通过 `projectKernelEvent` 转成公共事件，写入会话日志后赋予唯一 ID、时间和递增序号。实时流客户端只接收已经授权的 `AgentEvent`。切换会话或权限时清空旧的投影视图。
+本节适用于 UI Kit 0.25.0-rc.2 源码候选版。服务端先校验权限，并把 Kernel 事实通过 `projectKernelEvent` 转成公共事件，写入会话日志后赋予唯一 ID、时间和递增序号。实时流客户端只接收已经授权的 `AgentEvent`。切换会话或权限时清空旧的投影视图。
 
 ```ts
 import {

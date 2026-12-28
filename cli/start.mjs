@@ -12,6 +12,17 @@ const { template, framework, versions, archives, durable } = read(
 );
 const { worker } = archives;
 const configured = process.argv[2] === "--configured";
+const checking = process.argv[2] === "--check";
+
+// Validate optional features during the explicit offline check. Normal starts
+// leave Wasm loading to the SDKs. No module is instantiated by this check.
+function checkPolicies(key, directory) {
+  for (const file of versions.policies?.[key] ?? []) {
+    if (!WebAssembly.validate(readFileSync(join(directory, file))))
+      throw Error("Invalid " + key + " policy module " + file);
+  }
+}
+
 // The generated source only contains the selected framework and entry point.
 // Ignore inherited template overrides and keep inspection local and opt-in.
 process.env.AGENT_TEMPLATE = template;
@@ -24,12 +35,12 @@ if (!configured) {
   for (const key of ["KERNEL_CONFIG", "KERNEL_MODEL", "KERNEL_BACKEND"])
     delete process.env[key];
 }
-for (const item of Object.values(archives)) {
+for (const [key, item] of Object.entries(archives)) {
   const path = join(root, "vendor", item.filename);
   const sha = createHash("sha256").update(readFileSync(path)).digest("hex");
   if (sha !== item.sha256) throw Error("SHA256 mismatch for " + item.filename);
   if (item.name) {
-    if (process.argv[2] === "--check") {
+    if (checking) {
       // Local candidates may share a version string. Match the actual
       // installed files against the previously verified archive.
       const tar = (op) =>
@@ -55,6 +66,7 @@ for (const item of Object.values(archives)) {
       }
       if (offset !== content.length)
         throw Error("Incomplete installed package " + item.name);
+      checkPolicies(key, join(root, "node_modules", item.name));
     }
     const pkg = read(join(root, "node_modules", item.name, "package.json"));
     if (pkg.name !== item.name || pkg.version !== item.version)
@@ -107,7 +119,8 @@ if (
   throw Error("Incompatible Kernel client " + client.version);
 process.env.KERNEL_BIN = binary;
 process.env.KERNEL_DIR = dir;
-if (process.argv[2] === "--check")
+if (checking) {
+  checkPolicies("client", join(dir, "bindings/node"));
   console.log(
     "Verified",
     actual,
@@ -118,6 +131,6 @@ if (process.argv[2] === "--check")
     "host",
     archives.host?.version ?? "local",
   );
-else if (template === "workspace" || template === "multi-agent")
+} else if (template === "workspace" || template === "multi-agent")
   await import("./examples/workspace/server.mjs");
 else await import("./examples/starter/server.mjs");

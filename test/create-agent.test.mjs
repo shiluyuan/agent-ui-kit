@@ -53,14 +53,24 @@ function archive(name, prefix, files) {
     const file = join(stage, prefix, path);
     mkdirSync(resolve(file, ".."), { recursive: true });
     writeFileSync(file, content);
+    if (path === "bin/agent-kernel") chmodSync(file, 0o755);
   }
   const output = join(dir, name);
   execFileSync("tar", ["-czf", output, "-C", stage, prefix]);
   return output;
 }
 
-function hostArchives(versionsForTest = versions) {
-  const host = archive("host-" + versionsForTest.host + ".tgz", "package", {
+// A valid empty Wasm module has neither imports nor executable sections.
+const emptyModule = Buffer.from("0061736d01000000", "hex");
+function policies(profile, key, omit, prefix = "") {
+  return Object.fromEntries((profile.policies?.[key] ?? [])
+    .filter((name) => name !== omit)
+    .map((name) => [prefix + name, emptyModule]));
+}
+
+function hostArchives(versionsForTest = versions, omit = "") {
+  const host = archive("host-" + versionsForTest.host + omit + ".tgz", "package", {
+    ...policies(versionsForTest, "host", omit),
     "index.mjs": "fixture",
     "package.json": JSON.stringify({
       name: names.host,
@@ -69,9 +79,10 @@ function hostArchives(versionsForTest = versions) {
     }),
   });
   const client = archive(
-    "client-" + versionsForTest.client + ".tgz",
+    "client-" + versionsForTest.client + omit + ".tgz",
     "package",
     {
+      ...policies(versionsForTest, "client", omit),
       "index.mjs": "fixture",
       "package.json": JSON.stringify({
         name: names.client,
@@ -432,19 +443,30 @@ test("scaffolds all twelve template and framework pairs from one packaged UI Kit
 });
 
 test("Kernel preview is opt-in, pins the full stack and rejects mixed packages", () => {
+  assert.equal(versions.worker, "0.7.0");
+  assert.equal(versions.client, "0.7.0");
+  assert.equal(versions.host, "0.5.0");
+  assert.equal(versions.policies, undefined);
+  const help = create("--help");
+  successful(help);
+  assert.ok(help.stdout.includes(kernelCandidate.client));
+  assert.ok(help.stdout.includes(kernelCandidate.host));
   const stable = hostArchives();
   const { host, client } = hostArchives(kernelCandidate);
   const flags = ["--template", "sidebar", "--framework", "vue", "--durable"];
   const src = join(dir, "preview");
   const prefix = "agent-kernel-" + kernelCandidate.worker + "-linux-x86_64";
-  const worker = archive(prefix + ".tar.gz", prefix, {
-    "bin/agent-kernel": "fixture",
+  const workerFiles = {
+    "bin/agent-kernel": "#!/bin/sh\necho agent-kernel " + kernelCandidate.worker + "\n",
     "examples/echo-bridge.mjs": "fixture",
     "bindings/node/index.mjs": "fixture",
     "bindings/node/package.json": JSON.stringify({
       name: names.client,
       version: kernelCandidate.client,
     }),
+  };
+  const worker = archive(prefix + ".tar.gz", prefix, {
+    ...workerFiles, ...policies(kernelCandidate, "client", null, "bindings/node/"),
   });
   writeFileSync(
     worker + ".sha256",
@@ -474,6 +496,29 @@ test("Kernel preview is opt-in, pins the full stack and rejects mixed packages",
   const packed = join(dir, "packed-rc");
   successful(command(join(cli, "create-agent.mjs"), packed, "--kit", kit, "--kernel-rc", ...stack));
   assert.deepEqual(read(join(packed, "agent.json")).versions, kernelCandidate);
+  // Simulate npm's installed bytes without network access or package scripts.
+  for (const { name, filename } of Object.values(result.archives)) {
+    if (!name) continue;
+    const target = join(src, "node_modules", name);
+    mkdirSync(target, { recursive: true });
+    execFileSync("tar", [
+      "-xzf", join(src, "vendor", filename), "--strip-components=1", "-C", target,
+    ]);
+  }
+  if (process.platform === "linux" && process.arch === "x64")
+    successful(command(join(src, "start.mjs"), "--check"));
+  for (const [key, file] of [["client", "workflow-policy.wasm"], ["host", "memory-policy.wasm"]]) {
+    const missing = hostArchives(kernelCandidate, file);
+    reject("rc-missing-" + key, new RegExp("Archive missing " + file),
+      ...flags, "--kernel-rc", "--kit", kit, "--host", missing.host, "--client", missing.client);
+  }
+  const stale = prefix.replace("x86_64", "aarch64");
+  const incomplete = archive(stale + ".tar.gz", stale, {
+    ...workerFiles, ...policies(kernelCandidate, "client", "task-policy.wasm", "bindings/node/"),
+  });
+  writeFileSync(incomplete + ".sha256", sha(incomplete) + "  " + basename(incomplete) + "\n");
+  reject("rc-missing-bundle", /Archive missing bindings\/node\/task-policy\.wasm/,
+    "--kernel-rc", "--kit", kit, "--kernel", incomplete);
   reject("rc-default", /Expected .*agent-host/, ...stack, "--kit", kit);
   reject(
     "rc-mixed",

@@ -33,6 +33,10 @@ for (const [i, manifest] of packages.entries()) {
   assert.equal(packed.license, "MIT");
   assert(extract("LICENSE").includes("Permission is hereby granted"));
   assert.deepEqual(JSON.parse(extract("cli/compatibility.json")), versions);
+  for (const entry of ["compatibility-rc.json", "archives.mjs", "create-agent.mjs", "start.mjs"]) {
+    const file = "cli/" + entry;
+    assert.equal(extract(file), readFileSync(file, "utf8"), "Stale " + file);
+  }
   const files = new Set(
     execFileSync("tar", ["-tzf", path], { encoding: "utf8" }).trim().split("\n"),
   );

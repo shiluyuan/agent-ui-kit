@@ -47,6 +47,11 @@ function assertLayout(file, prefix, required) {
       throw Error("Unsafe or duplicate archive member: " + path);
     paths.add(path);
   }
+  assertMembers(paths, prefix, required);
+  return paths;
+}
+
+function assertMembers(paths, prefix, required) {
   for (const path of required)
     if (!paths.has(prefix + "/" + path))
       throw Error(
@@ -94,7 +99,7 @@ export function copyPackage(key, source, vendor, required, profile = versions) {
   const filename = name.slice(1).replace("/", "-") + "-" + version + ".tgz";
   const copy = copyArchive(source, vendor, filename, false);
   const path = join(vendor, filename);
-  assertLayout(path, "package", ["package.json", ...required]);
+  const entries = assertLayout(path, "package", ["package.json", ...required]);
   const pkg = JSON.parse(readMember(path, "package/package.json"));
   if (pkg.name !== name || pkg.version !== version)
     throw Error(
@@ -109,6 +114,7 @@ export function copyPackage(key, source, vendor, required, profile = versions) {
     );
   if (key === "host" && pkg.peerDependencies?.[names.client] !== profile.client)
     throw Error("Host SDK must declare Kernel client " + profile.client);
+  assertMembers(entries, "package", profile.policies?.[key] ?? []);
   return { copy: { ...copy, name, version }, pkg, path };
 }
 
@@ -129,6 +135,7 @@ export function copyWorker(source, vendor, profile = versions) {
     "examples/echo-bridge.mjs",
     "bindings/node/index.mjs",
     "bindings/node/package.json",
+    ...(profile.policies?.client ?? []).map((file) => "bindings/node/" + file),
   ]);
   const bundled = JSON.parse(
     readMember(path, prefix + "/bindings/node/package.json"),

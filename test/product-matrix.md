@@ -14,7 +14,7 @@ WORKER=/absolute/path/to/agent-kernel-0.7.0-linux-x86_64.tar.gz
 PREVIOUS_UI=/absolute/path/to/previous/shiluyuan-agent-ui-kit-0.13.2.tgz
 (cd "$CANDIDATE" && sha256sum -c SHA256SUMS)
 node test/product-matrix.mjs \
-  "$CANDIDATE/shiluyuan-agent-ui-kit-0.25.0-rc.1.tgz" \
+  "$CANDIDATE/shiluyuan-agent-ui-kit-0.25.0-rc.2.tgz" \
   "$CANDIDATE/shiluyuan-agent-kernel-client-0.7.0.tgz" \
   "$CANDIDATE/shiluyuan-agent-host-0.5.0.tgz" \
   "$WORKER" "$PREVIOUS_UI"
@@ -37,7 +37,7 @@ node test/product-matrix.mjs \
 
 ```sh
 node test/template-matrix.mjs \
-  "$CANDIDATE/shiluyuan-agent-ui-kit-0.25.0-rc.1.tgz" \
+  "$CANDIDATE/shiluyuan-agent-ui-kit-0.25.0-rc.2.tgz" \
   "$CANDIDATE/shiluyuan-agent-kernel-client-0.7.0.tgz" \
   "$CANDIDATE/shiluyuan-agent-host-0.5.0.tgz" "$WORKER"
 ```
