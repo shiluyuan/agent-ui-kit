@@ -529,7 +529,7 @@
       "type": "object",
       "properties": {
         "clientRequestId": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "\\S"},
-        "state": {"enum": ["accepted", "rejected", "unconfirmed"]}
+        "state": {"enum": ["deferred", "accepted", "applied", "rejected", "unconfirmed"]}
       },
       "required": ["clientRequestId", "state"],
       "additionalProperties": false

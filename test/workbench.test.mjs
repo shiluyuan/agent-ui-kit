@@ -357,3 +357,45 @@ test("private starts protect continuation frames and explicit ends consume compr
     ["run.status"],
   );
 });
+
+test("adaptive React and Vue traces follow actual activities without inventing calls or reasoning", async () => {
+  const snapshot = ["activity.snapshot", {
+    activityId: "dsh-step-1:1", revision: 1, title: "查看目录", status: "running", kind: "step",
+    steps: [{ id: "dsh-step-1:1", label: "查看目录", status: "running" }],
+  }];
+  const finished = ["activity.delta", {
+    activityId: "dsh-step-1:1", baseRevision: 1, revision: 2,
+    changes: { status: "interrupted", steps: [{ id: "dsh-step-1:1", label: "查看目录", status: "cancelled" }] },
+  }];
+  const child = ["delegation.observed", { nativeChildId: "private-id", phase: "ended", status: "succeeded" }];
+  const live = stateOf(start, snapshot, child);
+  const closed = stateOf(start, snapshot, child, finished, answer, ["run.status", { status: "interrupted" }]);
+  const { rows } = selectTimeline(closed, profile.ui);
+  assert.deepEqual(rows.map(row => row.kind), ["process", "entry"]);
+  assert.deepEqual(rows[0].entries.map(entry => entry.kind), ["activity", "delegation"]);
+  for (const [state, settings, open] of [
+    [live, {}, true], [closed, {}, false], [closed, { collapseOnComplete: false }, true],
+  ]) {
+    const p = { state, runId: "r", ...settings };
+    for (const body of [
+      html(h(react.ProcessTimeline, p)),
+      await renderToString(createSSRApp(() => v(vue.ProcessTimeline, { process: p }))),
+    ]) {
+      assert.match(body, /执行过程/);
+      assert.match(body, /2 项活动/);
+      assert.doesNotMatch(body, /次调用|思考|private-id|正文/);
+      assert.equal(body.includes("查看目录"), open);
+      if (state === closed) {
+        assert.match(body, /1 项异常/);
+        if (open) {
+          assert.match(body, /已中断/);
+          assert.match(body, /已取消/);
+          assert.doesNotMatch(body, /执行中/);
+        }
+      }
+    }
+  }
+  const compact = html(h(react.AgentUI, profile.ui, h(react.Conversation, { state: closed })));
+  assert.match(compact, /正文/);
+  assert.doesNotMatch(compact, /查看目录|private-id/);
+});

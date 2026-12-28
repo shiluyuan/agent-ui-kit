@@ -18,7 +18,7 @@
 
 **[用 React 或 Vue 3 创建独立项目](create-agent.md)**。选择主对话、侧栏、浮窗、Copilot 改写、多会话工作台或多 Agent 并行讨论。生成器随 UI Kit 提供，无需安装 Ark。用 `npm run dev:inspect` 打开[本地事件调试器](devtools.md)。
 
-当前 `main` 为[源码候选版 0.25.0-rc.2](releases/v0.25.0-rc.2.md)。接入[实时活动](activity-stream.md)和[立即插入本轮](followup-queue.md#当前执行中的立即插入)时，按[候选版组合](create-agent.md#从源码联调-kernel-候选版)准备 Kernel、Client 与 Host。
+当前 `main` 为[源码候选版 0.25.0-rc.3](releases/v0.25.0-rc.3.md)。接入[实时活动](activity-stream.md)和[立即插入本轮](followup-queue.md#当前执行中的立即插入)时，按[候选版组合](create-agent.md#从源码联调-kernel-候选版)准备 Kernel、Client 与 Host。
 
 现有稳定项目可继续使用[正式版 0.24.0](releases/v0.24.0.md)，按[安装说明](first-run.md#准备安装包)校验归档。使用 [v0.13.2](releases/v0.13.2.md) 的项目请按归档内的说明运行单页示例。
 

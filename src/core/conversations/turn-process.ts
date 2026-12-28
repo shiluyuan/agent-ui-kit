@@ -1,3 +1,4 @@
+import { runDiagnosticMessage } from "../run-messages.js";
 import { createConversation, type Entry, type EventType, type RunStatus } from "../types.js";
 import {
   processDuration,
@@ -34,7 +35,6 @@ const actionLabels: Partial<Record<EventType, string>> = {
   "task.linked": "已关联任务",
   "task.updated": "任务状态已更新",
   "diff.updated": "代码更改已更新",
-  "delegation.observed": "已委派任务",
   "run.diagnostic": "执行异常，请核实",
 };
 function summary(raw: unknown) {
@@ -171,11 +171,12 @@ export function projectTurnProcess(
       if (!title) continue;
       const status =
         typeof val.status === "string" && Object.hasOwn(states, val.status)
-          ? states[val.status]
-          : delta
-            ? (prior?.status ?? "")
-            : "";
+          ? val.status
+          : delta ? prior?.status ?? "" : "";
       markers.set(key, { revision, title, status });
+      const closed = !live && (status === "running" || status === "queued");
+      const display = closed ? (["interrupted", "failed", "cancelled"].includes(row.status)
+        ? row.status : "ended") : status;
       entries.set(key, {
         id: d.activityId,
         runId,
@@ -185,7 +186,16 @@ export function projectTurnProcess(
         role: "assistant",
         phase: "commentary",
         status: "complete",
-        text: title + (status ? " · " + status : ""),
+        text: title + (display ? " · " + states[display] : ""),
+      });
+    } else if (e.type === "delegation.observed") {
+      if (typeof d.nativeChildId !== "string" || !d.nativeChildId) continue;
+      const key = "delegation:" + d.nativeChildId;
+      const status = typeof d.status === "string" && Object.hasOwn(states, d.status)
+        ? states[d.status] : d.phase === "ended" ? "结果未知" : "进行中";
+      entries.set(key, {
+        id: d.nativeChildId, runId, key, createdAt, kind: "message", role: "assistant",
+        phase: "commentary", status: "complete", text: "子任务 · " + status,
       });
     } else if (Object.hasOwn(actionLabels, e.type)) {
       const key = "action:" + e.sequence;
@@ -198,7 +208,8 @@ export function projectTurnProcess(
         role: "assistant",
         phase: "commentary",
         status: "complete",
-        text: actionLabels[e.type as EventType]!,
+        text: (e.type === "run.diagnostic" && typeof d.code === "string"
+          ? runDiagnosticMessage(d.code) : undefined) ?? actionLabels[e.type as EventType]!,
       });
     }
   }

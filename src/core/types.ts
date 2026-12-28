@@ -38,6 +38,8 @@ export type Content = (
 export type Tool = {
   kind: "tool";
   name: string;
+  /** A progress observation may precede the first named tool frame. */
+  namePending?: true;
   status: "preparing" | "ready" | "running" | D["tool.completed"]["status"];
   partial: string;
   input?: unknown;
@@ -75,6 +77,7 @@ export type Body =
   | { kind: "artifact"; value: D["artifact.saved"] }
   | { kind: "delegation"; value: D["delegation.observed"] }
   | { kind: "input"; value: D["input.receipt"] }
+  | { kind: "prompt"; value: D["prompt.injection"] }
   | { kind: "diff"; value: D["diff.updated"] }
   | { kind: "terminal"; value: D["terminal.output"] }
   | { kind: "usage"; value: D["usage.observed"] }

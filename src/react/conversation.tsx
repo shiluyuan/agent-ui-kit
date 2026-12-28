@@ -15,7 +15,8 @@ import {
   type Entry,
   type Connection,
 } from "../core/index.js";
-import { useSettings, type Labels } from "./theme.js";
+import { useSettings } from "./theme.js";
+import { diagnosticKeys } from "../core/run-messages.js";
 import { Approval, Interaction, type Controls } from "./interactive.js";
 import { selectInbox, type PresentationOptions } from "../core/presentation.js";
 import { TimelineSection } from "./reading-position.js";
@@ -31,15 +32,6 @@ const connectionLabels = {
   "authentication-required": "loginRequired",
   forbidden: "forbidden",
 } as const;
-const failureLabels = new Map<string, keyof Labels>([
-  ["claude.authentication_failed", "authFailed"],
-  ["claude.rate_limit", "rateLimited"],
-  ["runtime.process_ack_timeout", "bindingTimeout"],
-  ["runtime.session_ack_timeout", "bindingTimeout"],
-  ["runtime.ack_timeout", "slowStorage"],
-  ["runtime.deadline", "deadline"],
-] as const);
-
 export interface ConversationProps
   extends Omit<Controls, "sessionId">, PresentationOptions {
   state: ConversationState;
@@ -140,7 +132,7 @@ function ConversationView(p: ConversationProps) {
         <p role="alert" key={r.id} data-run-id={r.id}>
           {r.error ??
             labels[
-              failureLabels.get(r.code ?? "") ??
+              diagnosticKeys.get(r.code ?? "") ??
                 (r.status === "interrupted" ? "interrupted" : "failed")
             ]}
         </p>

@@ -69,4 +69,6 @@ React 和 Vue 的队列行支持原生拖动排序。拖动只对 `availability:
 
 宿主应调用 `createPromptInjection`，并把请求映射到 Kernel 的 live prompt injection 能力。请求包含 `runId` 和 `expectedTurnId`，服务端把文本追加到当前执行的提示上下文中。模型自行判断这条信息是修改计划、补充约束、回答追问，还是继续当前计划。该操作不等同于 `steer`，不会由 UI 强制取消当前回合，也不等同于 `cancel`。
 
-`PromptInjectionController` 会阻止并发重复提交，传输超时后保留同一个 `clientRequestId`，宿主可以用 `settle` 以幂等方式确认。模型是否采纳插入内容由模型输出和事件流决定，UI 只展示“已送入当前提示”“已接受，等待下一次模型步骤”“等待确认”等状态。宿主回执中的 `accepted` 只表示已经写入上下文，`deferred` 表示在等待下一个模型步骤。控件保留本次请求并锁定再次发送。将经过宿主授权的 [prompt.injection 回执](contracts/prompt-injection.md)传给 `controller.settleEvent(event)`，控制器会核对会话、运行和请求 ID。超时进入 `unconfirmed`，仍可用相同请求 ID 补收最终回执。明确接受或拒绝后才能再次发送。
+`PromptInjectionController` 阻止并发重复提交。将经过宿主授权的 [prompt.injection 回执](contracts/prompt-injection.md)和 `run.status` 交给 `controller.settleEvent(event)`，控制器会核对会话、运行和请求 ID。工作区 `accepted + delivery: deferred` 仍在等投递。引擎确认接收和宿主确认写入分别显示 `accepted` 与 `applied`，都不保证模型采纳。工作区过期回执显示 `expired`。
+
+本地超时或网络失败后保留原始请求，可用同一个 `clientRequestId` 查询并调用 `settle` 核对。收到已提交的 `unconfirmed` 事件后结束本次等待，结果仍为未确认。运行闭合后停止提交。使用 `promptDeliveryMessage(state, "zh")` 可在自定义消息行显示相同状态。

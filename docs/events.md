@@ -5,6 +5,8 @@
 | 能力族 | 事件 | 身份与必需语义 | 默认视图 |
 | --- | --- | --- | --- |
 | 运行 | `run.started`、`run.status` | runId 属于一个执行尝试；可选 parentRunId/agentId 标识委派 | 当前状态、子执行树、失败原因与可用动作 |
+| 当前轮补充 | [`prompt.injection`](contracts/prompt-injection.md) | clientRequestId 和投递状态，独立于 `input.receipt`，不含正文 | 在详细视图显示回执 |
+| 诊断 | `run.diagnostic` | 已公开的原因码，实际终态由 `run.status` 决定 | 运行失败或中断时显示对应说明 |
 | 正文 | `message.delta`、`message.completed` | messageId、role、text；delta 追加，completed 的 text 为完整终稿；可选结构化 parts | 用户/助手消息，Markdown、引用和附件 |
 | 公开摘要 | `reasoning.delta`、`reasoning.completed` | messageId、text、visibility=public-summary | 可折叠摘要，可隐藏 |
 | 工具参数 | `tool.input.delta`、`tool.input.ready` | callId、name；delta 为尚未完成的参数文本，ready 为完整结构 | 同一工具卡更新参数预览 |
@@ -20,6 +22,8 @@
 ## 状态转换
 
 **Run。** `run.started` 表示宿主已认领并开始本次执行。排队可先收到 `run.status(queued)`。运行中可出现 `running`、`waiting_input`、`waiting_approval` 或 `waiting_children`。`succeeded / failed / cancelled / interrupted / paused` 关闭本次尝试；paused 在同一线程中通过新 Run 续接。用户点击停止仅进入本地“提交中”，服务端回执确定真实终态。审批卡数量和待答问题各自计算，有一条 pending 不能据此断定整个前台执行已停住。
+
+**执行限制与排队。** Kernel 的 `answer.incomplete.length`、`.context`、`.budget`、`.turns` 警告保留为原因码。DSH 达到最大输出长度和 Claude 的最终限制信号都要等 `run.closed` 决定运行结局，已收到的回答仍可阅读。结构化的准入失败映射为 `runtime.admission.timeout`、`.overflow` 或 `.draining`。自定义视图使用 `runDiagnosticMessage(code, "zh")`，未知原因返回 `undefined`，由宿主显示通用提示。不要直接展示供应商错误文本。
 
 **工具。** 按 `(sessionId, runId, callId)` 更新，即使两个工具同名同参也分别显示。合法来源可能跳过中间阶段：只有完整参数就直接 ready，只有结果就直接 completed。权限卡用 callId 与工具卡关联；批准表示允许执行。只有引擎或宿主能证明开工，才显示“执行中”。Run 闭合时未确认的调用显示“结果未知”。参数碎片按文本处理，完整结果由 `tool.input.ready` 替换；界面不会以未闭合 JSON 驱动操作。
 

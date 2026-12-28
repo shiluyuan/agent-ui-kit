@@ -58,6 +58,17 @@ function entityRows(e: Entry, rows: Row[]) {
       return;
     }
     case "tool": {
+      if (e.namePending && e.progress) {
+        // A manufactured name here would conflict with the first real one
+        // after reconnect. The progress frame alone establishes the call.
+        add("tool.progress", e.progress);
+        if (e.status !== "running")
+          add("tool.completed", {
+            callId: e.id, status: e.status, output: e.output,
+            error: e.error, contentRef: e.contentRef,
+          });
+        return;
+      }
       const common = { callId: e.id, name: e.name };
       // Start with an input delta so a partial call with no known arguments survives.
       add("tool.input.delta", { ...common, text: e.partial });
@@ -122,6 +133,9 @@ function entityRows(e: Entry, rows: Row[]) {
       return;
     case "terminal":
       add("terminal.output", e.value);
+      return;
+    case "prompt":
+      add("prompt.injection", e.value);
       return;
     case "input":
       add("input.receipt", e.value);

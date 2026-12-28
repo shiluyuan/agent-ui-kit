@@ -84,7 +84,7 @@ node "$CLI" ../editor-helper --template copilot --framework vue --kit "$KIT" --k
 
 ## 从源码联调 Kernel 候选版
 
-使用 `0.25.0-rc.2` 源码生成器和相邻的 `../agent-kernel` 源码，在 Linux x86_64 上构建。请先安装 Rust 稳定版、Cargo、Node.js 24.9+、npm、tar 和 sha256sum。用 `rustup target add wasm32-unknown-unknown` 安装策略模块的编译目标。Worker、Client、Host 必须来自同一个 Kernel 提交。记录两个仓库的提交及制品 SHA-256。
+使用 `0.25.0-rc.3` 源码生成器和相邻的 `../agent-kernel` 源码，在 Linux x86_64 上构建。请先安装 Rust 稳定版、Cargo、Node.js 24.9+、npm、tar 和 sha256sum。用 `rustup target add wasm32-unknown-unknown` 安装策略模块的编译目标。Worker、Client、Host 必须来自同一个 Kernel 提交。记录两个仓库的提交及制品 SHA-256。
 
 ```bash
 set -eu
@@ -101,10 +101,10 @@ npm pack --ignore-scripts --pack-destination "$RC"
 )
 (cd "$RC" && sha256sum -c *.tar.gz.sha256 && sha256sum *.tgz *.tar.gz > SHA256SUMS)
 node cli/create-agent.mjs ../candidate-chat --template chat --framework react --durable --kernel-rc \
-  --kit "$RC/shiluyuan-agent-ui-kit-0.25.0-rc.2.tgz" \
-  --kernel "$RC/agent-kernel-0.8.0-rc.4-linux-x86_64.tar.gz" \
-  --host "$RC/shiluyuan-agent-host-0.6.0-rc.4.tgz" \
-  --client "$RC/shiluyuan-agent-kernel-client-0.8.0-rc.4.tgz"
+  --kit "$RC/shiluyuan-agent-ui-kit-0.25.0-rc.3.tgz" \
+  --kernel "$RC/agent-kernel-0.8.0-rc.5-linux-x86_64.tar.gz" \
+  --host "$RC/shiluyuan-agent-host-0.6.0-rc.5.tgz" \
+  --client "$RC/shiluyuan-agent-kernel-client-0.8.0-rc.5.tgz"
 cd ../candidate-chat
 npm install
 npm run check:agent
@@ -217,7 +217,7 @@ node "$CLI" ../saved-sidebar --template sidebar --framework react --durable \
 
 | 组件 | 版本 |
 | --- | --- |
-| UI Kit 与 CLI | `0.24.0` 正式版，或 `0.25.0-rc.2` 源码候选版 |
+| UI Kit 与 CLI | `0.24.0` 正式版，或 `0.25.0-rc.3` 源码候选版 |
 | 持久化单 Agent、工作台及并行讨论的 Host SDK | `0.5.0` |
 | 持久化单 Agent、工作台及并行讨论单独安装的 Node 客户端 | `0.7.0` |
 | Linux worker | `0.7.0` |

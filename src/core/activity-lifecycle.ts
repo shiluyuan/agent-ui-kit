@@ -1,8 +1,10 @@
-import type { WorkActivity } from "./activity-stream.js";
+import { isClosed, type RunStatus } from "./types.js";
+import type { WorkActivity, WorkActivityStatus } from "./activity-stream.js";
 
 /** Request IDs and call IDs belong to different namespaces, even when equal. */
 export function activityKey(item: WorkActivity) {
-  const family = item.kind === "approval" ? "approval"
+  const family = item.kind === "approval" || item.kind === "delegation" ? item.kind
+    : item.kind === "commentary" && item.commentaryKind === "reasoning" ? "reasoning"
     : item.revision !== undefined || item.kind === "plan" ? "activity"
     : item.kind === "status" ? "status"
     : item.kind === "terminal" && !item.callId ? "terminal"
@@ -12,6 +14,48 @@ export function activityKey(item: WorkActivity) {
 }
 
 const live = (item: WorkActivity) => item.status === "pending" || item.status === "running";
+
+/** Derive display state without changing the last source revision. */
+export function settleWorkActivity(
+  item: WorkActivity,
+  status?: RunStatus,
+  pendingToolCallIds: readonly string[] = [],
+): WorkActivity {
+  // A child has its own lifecycle, even if its parent has already returned.
+  if (!isClosed(status) || item.kind === "delegation") return item;
+  const activity = item.kind === "plan" || item.revision !== undefined;
+  const fallback: WorkActivityStatus =
+    status === "interrupted" || status === "failed" || status === "cancelled" ? status : "ended";
+  let result = item.status;
+  if (live(item)) {
+    if (activity) {
+      const completed = item.kind === "plan" && item.steps?.length &&
+        item.steps.every(step => step.status === "succeeded") &&
+        (item.total === undefined || item.completed === undefined || item.completed === item.total);
+      result = status === "succeeded" && completed ? "succeeded" : fallback;
+    } else if (item.kind === "commentary") result = "interrupted";
+    else if (item.kind === "approval" || item.kind === "status") result = "failed";
+    else if (!pendingToolCallIds.includes(item.callId ?? item.id)) result = "unknown";
+  }
+  const steps = item.steps?.some(step => step.status === "running" || step.status === "pending")
+    ? item.steps.map(step => step.status === "running" || step.status === "pending"
+        ? { ...step, status: fallback } : step)
+    : item.steps;
+  if (result === item.status && steps === item.steps) return item;
+  return { ...item, status: result, ...(steps && { steps }) };
+}
+
+/** Apply once to merged snapshots for display. Keep the original rows for later replay. */
+export function settleWorkActivities(
+  items: readonly WorkActivity[],
+  runId: string | undefined,
+  status: RunStatus,
+  pendingToolCallIds: readonly string[] = [],
+): WorkActivity[] {
+  return items.map(item => item.runId === runId
+    ? settleWorkActivity(item, status, pendingToolCallIds)
+    : item);
+}
 
 function updateActivity(previous: WorkActivity, next: WorkActivity): WorkActivity {
   // A full snapshot can replace an older baseline. Never splice a patch
@@ -50,6 +94,16 @@ function terminalOutput(previous: WorkActivity, next: WorkActivity) {
 function mergeUpdate(previous: WorkActivity, next: WorkActivity): WorkActivity {
   if (previous.sequence !== undefined && next.sequence !== undefined &&
       next.sequence <= previous.sequence) return previous;
+  if (next.kind === "delegation") {
+    const attempt = (next.attempt ?? 1) - (previous.attempt ?? 1);
+    if (attempt > 0) return next;
+    if (attempt < 0 || (previous.revision && (next.revision ?? 0) <= previous.revision))
+      return previous;
+    const closed = previous.delegationPhase === "ended" ||
+      (!live(previous) && previous.status !== "unknown");
+    if (closed && (live(next) || next.status === "unknown" || next.status === "ended")) return previous;
+    return { ...next, title: next.title === "delegation" ? previous.title : next.title };
+  }
   if (next.revision !== undefined) return updateActivity(previous, next);
 
   if (next.kind === "terminal") {
@@ -65,7 +119,15 @@ function mergeUpdate(previous: WorkActivity, next: WorkActivity): WorkActivity {
       detail: previous.detail ?? next.detail,
     };
   }
-  if (!live(previous) && previous.status !== "unknown" && live(next)) return previous;
+  if (!live(previous) && (previous.status !== "unknown" ||
+      previous.eventType === "tool.completed") && live(next)) return previous;
+
+  if (next.kind === "commentary") {
+    if (next.eventType !== "message.delta" && next.eventType !== "reasoning.delta")
+      return next; // Final text replaces accumulated deltas, even when withdrawn.
+    const text = (previous.detail ?? "") + (next.detail ?? "");
+    return { ...next, detail: text.length > 4096 ? text.slice(0, 4095) + "…" : text };
+  }
 
   const keepTitle = previous.kind !== "terminal" &&
     (next.title === next.eventType || next.eventType === "approval.resolved" ||

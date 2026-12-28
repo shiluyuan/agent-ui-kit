@@ -160,3 +160,88 @@ test("approval resolution uses requestId even with a linked call or a colliding 
     }
   }
 });
+
+test("Claude child notifications and same-ID progress stay separate through a named late result", async () => {
+  const { activityKey, applyEvents, createCheckpoint, restoreCheckpoint, isWorkActivity } =
+    await import("@shiluyuan/agent-ui-kit/core");
+  const child = (n, phase, status) => event(n, "delegation.observed", {
+    nativeChildId: "task-1", phase, status,
+  });
+  const events = [
+    child(1, "started", "running"),
+    event(2, "tool.progress", { callId: "task-1", message: "Reading" }),
+    child(3, "updated", "running"),
+    event(4, "tool.completed", { callId: "task-1", name: "Read", status: "denied" }),
+    child(5, "ended", "succeeded"),
+  ];
+  const pending = replayEvents("s", events.slice(0, 3));
+  const resumed = applyEvents(restoreCheckpoint("s", createCheckpoint(pending)), events.slice(3));
+  const projected = workActivitiesForRun(resumed, "r");
+  for (const items of [projected, replay(events), mergeWorkActivities(live(events))]) {
+    assert.ok(items.every(isWorkActivity));
+    assert.deepEqual(items.map(item => [item.kind, item.status]), [
+      ["delegation", "succeeded"], ["tool", "denied"],
+    ]);
+    assert.notEqual(activityKey(items[0]), activityKey(items[1]));
+    assert.equal(items[1].title, "Read");
+  }
+  assert.throws(() => replay([
+    event(1, "tool.started", { callId: "task-1", name: "Write" }), events[3],
+  ]), /identity changed/);
+  const retry = event(6, "delegation.observed", {
+    nativeChildId: "task-1", phase: "started", status: "running", attempt: 2, revision: 1,
+  });
+  assert.equal(mergeWorkActivities(live([...events, retry]))[0].status, "running");
+});
+
+test("Codex commentary and public summaries keep separate delta streams and exclude the answer", () => {
+  const options = { includeReasoning: true, includeCommentary: true };
+  const msg = (n, text, phase = "commentary") => event(n, "message.delta",
+    { messageId: "m", role: "assistant", phase, text });
+  const reasoning = (n, text) => event(n, "reasoning.delta",
+    { messageId: "m", visibility: "public-summary", text });
+  const frames = [msg(1, "part"), reasoning(2, "sum"), msg(3, " two"), reasoning(4, "mary")];
+  for (const items of [replay(frames, options), mergeWorkActivities(live(frames, options))])
+    assert.deepEqual(items.map(item => item.detail), ["part two", "summary"]);
+  const done = event(5, "reasoning.completed", { messageId: "m", visibility: "public-summary", text: "" });
+  assert.equal(mergeWorkActivities(live([...frames, done], options))[1].detail, "");
+  const answer = msg(6, "answer", "final_answer");
+  assert.equal(projectNativeActivity(answer, options), undefined);
+  assert.deepEqual(replay([answer], options), []);
+});
+
+test("DSH missing terminal evidence stops the spinner only in the matching run view", async () => {
+  const { settleWorkActivities, isWorkActivity } = await import("@shiluyuan/agent-ui-kit/core");
+  const interrupted = event(2, "run.closed", { outcome: "interrupted", cleanup: "confirmed" });
+  const [base] = live([snapshot]);
+  const other = { ...base, runId: "other" };
+  const [stopped, unchanged] = settleWorkActivities([base, other], "r", "interrupted");
+  assert.equal(base.status, "running");
+  assert.equal(unchanged, other);
+  for (const item of [stopped, replay([snapshot, interrupted])[0]]) {
+    assert.ok(isWorkActivity(item));
+    assert.equal(item.status, "interrupted");
+    assert.equal(item.steps[0].status, "interrupted");
+    assert.equal(item.revision, 1);
+  }
+  assert.equal(settleWorkActivities([base], "r", "succeeded")[0].status, "ended");
+  assert.equal(settleWorkActivities([base], "r", "running")[0], base);
+  for (const invalid of [
+    null, {}, { ...base, status: "sideways" }, { ...base, steps: [null] },
+    { ...base, sequence: NaN }, { ...base, output: {} }, { ...base, eventType: "private" },
+    { ...base, revision: 1, baseRevision: 7 }, { ...base, durationMs: -1 },
+  ]) assert.equal(isWorkActivity(invalid), false);
+});
+
+test("completed single steps fold while failure and interruption evidence stay visible", () => {
+  const [step] = replay([snapshot, delta]);
+  const items = [step, { ...step, id: "two" }, { ...step, id: "three" },
+    { ...step, id: "four", status: "interrupted", steps: [{ label: step.title, status: "cancelled" }] }];
+  assert.deepEqual(groupWorkActivities(items).map(group => group.type), ["group", "item"]);
+  assert.equal(groupWorkActivities(items, { query: "workspace" }).length, 4);
+  const html = renderToStaticMarkup(createElement(ActivityStream, { items: [step] }));
+  assert.equal(html.match(/inspect workspace/g).length, 1);
+  const interrupted = renderToStaticMarkup(createElement(ActivityStream, { items: items.slice(-1) }));
+  assert.match(interrupted, /已中断/);
+  assert.match(interrupted, /已取消/);
+});

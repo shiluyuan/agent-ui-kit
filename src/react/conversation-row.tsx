@@ -116,6 +116,12 @@ export function ConversationRow({
     case "diff":
     case "terminal":
       return <WorkspaceOutput entry={e} mode={mode} />;
+    case "prompt":
+      return mode.inputReceipts === "summary" ? (
+        <p className="auk-process">
+          {labels.promptReceipt} · {labels[e.value.state]}
+        </p>
+      ) : null;
     case "input":
       return mode.inputReceipts === "summary" ? (
         <p className="auk-process">

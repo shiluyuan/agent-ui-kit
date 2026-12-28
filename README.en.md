@@ -41,7 +41,7 @@ To compare React and Vue, stop the demo with Ctrl+C and run `npm run demo:design
 
 ## Choose a version
 
-The current main branch is the `0.25.0-rc.2` source candidate. Use [the source build](docs/first-run.md#从源码构建) for [live activity updates](docs/activity-stream.md) and [in-turn prompt delivery](docs/contracts/prompt-injection.md). Record the commit and artifact checksum. The [candidate profile](cli/compatibility-rc.json) requires `--kernel-rc`, Worker and Client `0.8.0-rc.4`, and Host `0.6.0-rc.4`. The [default profile](cli/compatibility.json) uses the stable Kernel.
+The current main branch is the [`0.25.0-rc.3` source candidate](docs/releases/v0.25.0-rc.3.md). Use [the source build](docs/first-run.md#从源码构建) for [live activity updates](docs/activity-stream.md) and [in-turn prompt delivery](docs/contracts/prompt-injection.md). Record the commit and artifact checksum. The [candidate profile](cli/compatibility-rc.json) requires `--kernel-rc`, Worker and Client `0.8.0-rc.5`, and Host `0.6.0-rc.5`. The [default profile](cli/compatibility.json) uses the stable Kernel.
 
 ## Install the stable release
 

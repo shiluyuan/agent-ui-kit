@@ -23,7 +23,10 @@ export type {
 } from "../core/presentation.js";
 import { resolveAppearance, type Appearance } from "../core/appearance.js";
 export type { Appearance } from "../core/appearance.js";
+import { promptDeliveryMessage } from "../core/prompt-injection.js";
+import { diagnosticLabels } from "../core/run-messages.js";
 const en = {
+  ...diagnosticLabels.en,
   model: "Model",
   mode: "Mode",
   send: "Send",
@@ -36,8 +39,6 @@ const en = {
   pending: "Awaiting confirmation",
   loginRequired: "Sign in to resume this conversation.",
   forbidden: "You do not have access to this conversation.",
-  bindingTimeout:
-    "Input was not sent. The host timed out saving the execution binding.",
   offline: "Disconnected · reconnecting",
   connecting: "Connecting",
   summary: "Public summary",
@@ -55,13 +56,11 @@ const en = {
   steer: "Send to current turn",
   failed: "The run failed.",
   ended: "Ended · outcome unknown",
-  slowStorage: "The host did not confirm the event stream in time.",
   interrupted: "The run was interrupted.",
-  authFailed:
-    "The model provider rejected this request. Check the credential and its route permissions.",
-  rateLimited: "The model provider rate limit was reached.",
-  deadline: "The run exceeded its time limit.",
   inputReceipt: "Additional input",
+  promptReceipt: "Prompt update",
+  deferred: promptDeliveryMessage("deferred", "en"),
+  applied: promptDeliveryMessage("applied", "en"),
   accepted: "Accepted by the agent",
   rejected: "Rejected by the agent",
   unconfirmed: "Delivery unconfirmed",
@@ -77,8 +76,13 @@ const en = {
   retry: "Try again",
   readOnly: "Read only",
 };
-export type Labels = typeof en & { succeeded?: string };
+type ResolvedLabels = typeof en & { succeeded?: string };
+type AddedLabels = Exclude<keyof typeof diagnosticLabels.en,
+  "authFailed" | "rateLimited" | "bindingTimeout" | "slowStorage" | "deadline"> |
+  "promptReceipt" | "deferred" | "applied";
+export type Labels = Omit<ResolvedLabels, AddedLabels> & Partial<Pick<ResolvedLabels, AddedLabels>>;
 export const zhCN: Labels = {
+  ...diagnosticLabels.zh,
   model: "模型",
   mode: "模式",
   send: "发送",
@@ -91,7 +95,6 @@ export const zhCN: Labels = {
   pending: "已提交，等待确认",
   loginRequired: "请重新登录以继续此会话。",
   forbidden: "当前账号没有此会话的访问权限。",
-  bindingTimeout: "本轮输入尚未发送，等待宿主保存执行绑定超时。",
   offline: "连接已断开，正在重连",
   connecting: "正在连接",
   summary: "公开摘要",
@@ -110,12 +113,11 @@ export const zhCN: Labels = {
   succeeded: "已完成",
   failed: "本次运行失败。",
   ended: "已结束，结果未确认",
-  slowStorage: "宿主未及时确认事件写入，本次运行已中断。",
   interrupted: "本次运行已中断。",
-  authFailed: "模型服务拒绝了请求，请检查凭据及接口权限。",
-  rateLimited: "模型服务已达到限流阈值。",
-  deadline: "本次运行超过了时间限制。",
   inputReceipt: "追加输入",
+  promptReceipt: "提示补充",
+  deferred: promptDeliveryMessage("deferred"),
+  applied: promptDeliveryMessage("applied"),
   accepted: "引擎已接收",
   rejected: "引擎已拒绝",
   unconfirmed: "交付未确认",
@@ -134,7 +136,7 @@ export const zhCN: Labels = {
 const Settings = createContext({
   appearance: resolveAppearance(),
   display: resolveDisplay(),
-  labels: en as Labels,
+  labels: en as ResolvedLabels,
   nested: false,
 });
 export const useSettings = () => useContext(Settings);

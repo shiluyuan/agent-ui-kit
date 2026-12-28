@@ -175,27 +175,37 @@ export function applyEntry(
     case "tool.started":
     case "tool.progress":
     case "tool.completed": {
-      const tool: Tool =
+      let tool: Tool =
         old?.kind === "tool"
           ? old
           : {
               kind: "tool" as const,
               partial: "",
-              name: ("name" in e.data && e.data.name) || id,
+              name: ("name" in e.data && e.data.name) || "tool",
+              ...(e.type === "tool.progress" && { namePending: true as const }),
               status: "preparing" as const,
             };
       if (!["preparing", "ready", "running"].includes(tool.status))
         throw new ProtocolError("Tool already closed");
-      if ("name" in e.data && e.data.name && old && tool.name !== e.data.name)
-        throw new ProtocolError("Tool identity changed");
+      const progressOnly = tool.namePending;
+      if ("name" in e.data && e.data.name && old) {
+        if (progressOnly) {
+          const { namePending, ...prior } = tool;
+          tool = { ...prior, name: e.data.name };
+        } else if (tool.name !== e.data.name)
+          throw new ProtocolError("Tool identity changed");
+      }
       if (e.type === "tool.input.delta") {
         if (tool.status !== "preparing")
           throw new ProtocolError("Late tool argument");
         save({ ...tool, partial: tool.partial + e.data.text });
       } else if (e.type === "tool.input.ready") {
-        if (tool.status === "running")
+        if (tool.status === "running" && !progressOnly)
           throw new ProtocolError("Late tool parameters");
-        save({ ...tool, status: "ready", input: e.data.input, partial: "" });
+        save({
+          ...tool, status: progressOnly ? "running" : "ready",
+          input: e.data.input, partial: "",
+        });
       } else if (e.type === "tool.started")
         // A missing input retains streamed arguments. An explicit JSON null replaces them.
         save({
@@ -336,6 +346,15 @@ export function applyEntry(
       });
       break;
     }
+    case "prompt.injection":
+      if (old?.kind === "prompt" && old.value.state !== "deferred") {
+        if (e.data.state === "deferred" || e.data.state === old.value.state ||
+            (old.value.state === "applied" && e.data.state === "accepted")) return;
+        if (!(old.value.state === "accepted" && e.data.state === "applied"))
+          throw new ProtocolError("Conflicting prompt delivery receipt");
+      }
+      save({ kind: "prompt", value: e.data });
+      break;
     case "input.receipt":
       if (old?.kind === "input" && canonical(old.value) !== canonical(e.data))
         throw new ProtocolError("Conflicting input receipt");

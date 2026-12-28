@@ -41,6 +41,7 @@ export * from "../dom/agent-actions.js";
 export * from "../workspace/index.js";
 export * from "./text-artifact.js";
 export * from "./run-diagnostics.js";
+export { runDiagnosticMessage } from "./run-messages.js";
 export * from "../dom/artifact-editor.js";
 export * from "../dom/run-recovery.js";
 export * from "../dom/artifact-set.js";

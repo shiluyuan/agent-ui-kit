@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { groupWorkActivities, type WorkActivity, type WorkActivityStatus, type WorkActivityGroup } from "../core/activity-stream.js";
+import { activityKey, groupWorkActivities, mirroredStep, type WorkActivity, type WorkActivityStatus, type WorkActivityGroup } from "../core/activity-stream.js";
 
 export interface ActivityStreamProps {
   items: readonly WorkActivity[];
@@ -57,7 +57,9 @@ function Row({ item, locale, onFile, searching }: {
   const time = elapsed(item.durationMs, locale);
   const status = item.status;
   const failure = status === "failed" || status === "denied" || status === "blocked" || status === "interrupted";
-  const steps = item.steps;
+  // DSH reports a single step both on the activity and in its steps list.
+  // Keep the nested evidence when the two statuses differ (interruption).
+  const steps = mirroredStep(item) ? undefined : item.steps;
   return <li className="auk-activity-row" data-kind={item.kind} data-status={status}>
     <div className="auk-activity-line">
       <Status value={status} locale={locale} />
@@ -68,7 +70,7 @@ function Row({ item, locale, onFile, searching }: {
         : <code className="auk-activity-file">{path}</code>)}
       {count(item.added) && <span className="auk-activity-add">+{item.added}</span>}
       {count(item.removed) && <span className="auk-activity-remove">−{item.removed}</span>}
-      {!!steps?.length && <span className="auk-activity-progress">{steps.filter(step => step.status === "succeeded").length} / {steps.length}</span>}
+      {!item.target && !!steps?.length && <span className="auk-activity-progress">{steps.filter(step => step.status === "succeeded").length} / {steps.length}</span>}
       {Number.isInteger(item.exitCode) && <span className="auk-activity-exit" data-error={item.exitCode !== 0}>{labels.code} {item.exitCode}</span>}
       {status !== "succeeded" && <span className="auk-activity-state" aria-hidden="true">{labels[status]}</span>}
       {time && <span className="auk-activity-time">{time}</span>}
@@ -110,7 +112,7 @@ export function ActivityStream({
         : <li key={group.key} className="auk-activity-group">
           <details>
             <summary>{groupTitle(group, locale)} <span>({group.items.length} {labels.count})</span></summary>
-            <ol className="auk-activity-list">{group.items.map(item => <Row key={item.id} item={item} {...common} />)}</ol>
+            <ol className="auk-activity-list">{group.items.map(item => <Row key={activityKey(item)} item={item} {...common} />)}</ol>
           </details>
         </li>)}
     </ol>}

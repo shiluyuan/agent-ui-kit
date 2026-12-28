@@ -1,3 +1,5 @@
+import { processActivity, mirroredStep, type WorkActivityStatus } from "./activity-stream.js";
+import { settleWorkActivity } from "./activity-lifecycle.js";
 import { traceIcon } from "./trace-icons.js";
 import { isClosed, type Entry, type ConversationState } from "./types.js";
 import type { Render } from "./decision-views.js";
@@ -57,6 +59,12 @@ export function processDuration(ms: number | null | undefined) {
 const clip = (text: string, n: number) =>
   text.length <= n ? text : text.slice(0, n) + "…";
 const failed = new Set(["failed", "denied", "interrupted"]);
+const activityLabels: Record<WorkActivityStatus, string> = {
+  pending: "待执行", running: "执行中", succeeded: "已完成", failed: "失败", denied: "已拒绝",
+  unknown: "结果未知", blocked: "等待处理", cancelled: "已取消", interrupted: "已中断",
+  skipped: "已跳过", ended: "已结束",
+};
+
 export function processView<T>(
   h: Render<T>,
   p: ProcessProps,
@@ -69,7 +77,7 @@ export function processView<T>(
   const visible = (p.entries ?? [...state.entries.values()]).filter(
     (e) =>
       e.runId === runId &&
-      (e.kind === "tool" ||
+      (e.kind === "tool" || e.kind === "activity" || e.kind === "delegation" ||
         (e.kind === "reasoning" &&
           e.visibility === "public-summary" &&
           e.text.trim()) ||
@@ -91,7 +99,12 @@ export function processView<T>(
   const waiting = runId
     ? (state.runs.get(runId)?.pendingToolCallIds ?? [])
     : [];
-  const errors = tools.filter((t) => failed.has(t.status)).length;
+  const activities = new Map(visible.flatMap(e =>
+    e.kind === "activity" || e.kind === "delegation"
+      ? [[e.key, settleWorkActivity(processActivity(e), status)] as const]
+      : []));
+  const errors = tools.filter((t) => failed.has(t.status)).length +
+    [...activities.values()].filter(item => failed.has(item.status)).length;
   const key = JSON.stringify([state.sessionId, runId]);
   const compact = p.variant === "compact";
   function glyph(kind: string, open = false) {
@@ -167,6 +180,20 @@ export function processView<T>(
           e.status,
           "reasoning",
           e.id,
+        );
+      }
+      const item = activities.get(e.key);
+      if (item) {
+        const name = item.kind === "delegation" && item.title === "delegation" ? "子任务" : item.title;
+        const steps = p.showDetails !== false && !mirroredStep(item) ? item.steps : undefined;
+        return h(
+          "div", { key: e.key, "data-part": item.kind },
+          h("div", { class: "auk-trace-trigger" },
+            h("span", { class: "auk-trace-title" }, name),
+            ...(item.target ? [h("span", {}, item.target)] : []),
+            h("span", { "data-status": item.status, class: "auk-trace-state" }, activityLabels[item.status])),
+          ...(steps?.length ? [h("ol", { class: "auk-trace-detail" }, ...steps.map((step, index) =>
+            h("li", { key: index, "data-status": step.status }, step.label + " · " + activityLabels[step.status])))] : []),
         );
       }
       if (e.kind !== "tool")
@@ -246,14 +273,15 @@ export function processView<T>(
       return disclosure(e.key, name, false, sections, tail, "", "tool");
     });
   const children: T[] = [];
-  if (!tools.length || embedded) {
+  if ((!tools.length && !activities.size) || embedded) {
     if (!visible.length && live && p.preparing)
       children.push(h("span", { role: "status" }, "正在准备回复"));
     else children.push(...rows());
   } else {
     const tail: T[] = [];
-    if (p.showToolCount !== false)
+    if (p.showToolCount !== false && tools.length)
       tail.push(h("span", {}, tools.length + " 次调用"));
+    if (activities.size) tail.push(h("span", {}, activities.size + " 项活动"));
     const elapsed =
       p.showDuration === false
         ? undefined

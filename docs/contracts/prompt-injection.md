@@ -1,6 +1,6 @@
-# Prompt injection event
+# Prompt injection receipts
 
-The Kernel adapter exposes the runtime receipt for a live prompt injection as a public `prompt.injection` event. The event is scoped to the owning run and carries only the stable client request ID and terminal delivery state.
+`prompt.injection` belongs to one run. Its public payload contains only the client request ID and a delivery state. It has a separate identity from a steer receipt (`input.receipt`) even when the IDs match.
 
 ```json
 {
@@ -12,9 +12,15 @@ The Kernel adapter exposes the runtime receipt for a live prompt injection as a 
 }
 ```
 
-The state is `accepted`, `rejected`, or `unconfirmed`. A host may keep a request in `deferred` while the adapter waits for the next model step, but that provisional RPC response is not committed to the replay stream. The UI Kit prompt-injection controller can settle the matching request from this event. Providers and raw SDK packets stay behind the adapter boundary.
+| State | Evidence |
+| --- | --- |
+| `deferred` | Awaiting delivery. The worker normally returns this on the RPC. Do not manufacture an event for an RPC reply. |
+| `accepted` | The runtime acknowledged delivery. The model still decides how to use the update. |
+| `applied` | The host confirmed the update was added to the current prompt. |
+| `rejected` | The runtime rejected this request. |
+| `unconfirmed` | Delivery could not be established. Check the original request before attempting another submission. |
 
-The controller accepts the Kernel RPC shape `{ state: "deferred" }` or the UI callback shape `{ status: "deferred" }`. Both keep the same request pending and prevent a duplicate submission. A timeout sets `unconfirmed` and keeps the request ID for reconciliation. Use a confirmed receipt for asynchronous transports. Returning `void` preserves the legacy behavior of confirming delivery immediately.
+The five values above follow the Kernel event schema. A workspace receipt may also report `expired`. This is a controller state only. The controller treats `submitted` and `{ state: "accepted", delivery: "deferred" }` as provisional. An RPC may return either `{ state }` or `{ status }`. Legacy callbacks returning `void` must only do so after confirming delivery.
 
 ```ts
 import { createPromptInjection, type AgentEvent, type PromptInjectionOptions } from "@shiluyuan/agent-ui-kit/core";
@@ -26,4 +32,6 @@ function bindInjection(options: PromptInjectionOptions) {
 }
 ```
 
-Pass authorized public events to `onEvent`, including those received after reconnect. The controller checks the session, run and request ID before settling. Once accepted or rejected, a duplicate replay or late RPC response cannot change that result. Dispose the controller when leaving its turn. The server must validate the expected turn and authorize the target run before calling Kernel.
+Pass authorized public events to `onEvent`, including those received after reconnect. The controller matches the session, run and request ID. A local timeout or rejected transport promise keeps the same request pending for reconciliation. A committed `unconfirmed` event finishes the attempt with an unknown result. A late RPC response cannot change a finished attempt. A closing `run.status` seals the controller and releases any pending text. Dispose it when leaving the turn. The server must validate the expected turn and authorize the target run before calling Kernel.
+
+Replay and checkpoints preserve each receipt in a `prompt` entry. The React conversation shows it when `display.inputReceipts` is `"summary"`. For custom views use `promptDeliveryMessage(state, "zh" | "en")`. Never include the injection text, raw error, or provider packet in a public receipt.

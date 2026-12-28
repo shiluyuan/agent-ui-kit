@@ -147,6 +147,7 @@ function visible(e: Entry, mode: Display, customExtensions: boolean): boolean {
       return mode.diffs !== "hidden";
     case "terminal":
       return mode.terminal !== "hidden";
+    case "prompt":
     case "input":
       return mode.inputReceipts === "summary";
     case "extension":
@@ -177,8 +178,10 @@ function groupEntries(entries: Entry[], mode: Display): TimelineRow[] {
   const rows: TimelineRow[] = [];
   for (const entry of entries) {
     if (
-      (mode.processGroups==="adaptive" && (entry.kind==="tool"||entry.kind==="reasoning"||
-        (entry.kind==="message"&&entry.role==="assistant"&&entry.phase==="commentary"))) ||
+      (mode.processGroups === "adaptive" &&
+        (entry.kind === "tool" || entry.kind === "reasoning" ||
+          entry.kind === "activity" || entry.kind === "delegation" ||
+          (entry.kind === "message" && entry.role === "assistant" && entry.phase === "commentary"))) ||
       mode.processGroups === "collapsed" &&
       ((entry.kind === "reasoning" && entry.status !== "streaming") ||
         entry.kind === "tool")

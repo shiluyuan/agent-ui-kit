@@ -1,8 +1,10 @@
 import type { AgentEvent, ConversationState, Entry, EventType, Payload } from "./types.js";
-import { activityKey, mergeWorkActivities } from "./activity-lifecycle.js";
+import { activityKey, mergeWorkActivities, settleWorkActivity } from "./activity-lifecycle.js";
 import validate from "./generated/validate.js";
 
-export { mergeWorkActivities };
+export { activityKey, mergeWorkActivities };
+export { settleWorkActivities } from "./activity-lifecycle.js";
+export { isWorkActivity } from "./activity-validation.js";
 
 /** A public, host-authorized snapshot of an operation. Never pass provider packets here. */
 export interface WorkActivity {
@@ -17,7 +19,13 @@ export interface WorkActivity {
   sequence?: number;
   /** Stable tool identity across input, progress and completion frames. */
   callId?: string;
-  /** Source revision for a plan, step or progress update. */
+  /** A public summary and assistant commentary may share a message ID. */
+  commentaryKind?: "message" | "reasoning";
+  /** An updated child can have an unknown status before its terminal observation. */
+  delegationPhase?: Payload<"delegation.observed">["phase"];
+  /** Native child attempts can restart under the same child identifier. */
+  attempt?: number;
+  /** Source revision for an activity or delegation. */
   revision?: number;
   baseRevision?: number;
   completed?: number;
@@ -28,7 +36,7 @@ export interface WorkActivity {
   /** Extra folding boundary, e.g. the current phase of a plan. */
   groupKey?: string;
   kind: "commentary" | "plan" | "tool" | "terminal" | "diff" | "test" |
-    "file" | "command" | "approval" | "status";
+    "file" | "command" | "approval" | "status" | "delegation";
   status: WorkActivityStatus;
   title: string;
   target?: string;
@@ -69,8 +77,9 @@ export interface WorkActivitySelectionOptions {
 function activityStatus(value: unknown): WorkActivityStatus {
   switch (value) {
     case "pending": case "preparing": case "ready": case "queued": return "pending";
-    case "running": case "streaming": return "running";
+    case "running": case "streaming": case "started": case "updated": return "running";
     case "succeeded": case "complete": case "completed": case "answered": case "resolved": return "succeeded";
+    case "closed": return "ended";
     case "interrupted": case "skipped": case "ended": return value;
     case "failed": case "expired": return "failed";
     case "denied": return "denied";
@@ -117,7 +126,7 @@ function redactInline(value: string) {
 }
 
 function safeInvocation(value: unknown) {
-  if (typeof value === "string") return redactInline(oneLine(value));
+  // Bare strings can be an entire prompt or script. Only inspect named fields.
   if (!value || typeof value !== "object" || Array.isArray(value)) return;
   const source = value as Record<string, unknown>;
   const fields = ["command", "path", "file", "pattern", "query", "cwd", "description"];
@@ -129,6 +138,18 @@ function safeInvocation(value: unknown) {
     }
   }
   return parts.length ? parts.join(" · ") : undefined;
+}
+
+function delegation(value: Payload<"delegation.observed">) {
+  const { phase, status, summary, revision, attempt } = value;
+  return {
+    kind: "delegation" as const,
+    delegationPhase: phase,
+    status: activityStatus(status ?? (phase === "ended" ? "unknown" : phase)),
+    title: bounded(summary, 512) || "delegation",
+    ...(revision !== undefined && { revision }),
+    ...(attempt !== undefined && { attempt }),
+  };
 }
 
 function terminalSummary(value: unknown, includeOutput = false) {
@@ -302,16 +323,7 @@ export function projectNativeActivity(
         ].filter(Boolean).join(" · ") || undefined,
       };
     case "delegation.observed":
-      return {
-        ...base,
-        id: identity,
-        kind: "tool",
-        status: activityStatus(data.status ?? data.phase),
-        title:
-          typeof data.summary === "string" && data.summary
-            ? data.summary
-            : "delegation",
-      };
+      return { ...base, id: identity, ...delegation(event.data) };
     case "approval.requested":
       return {
         ...base,
@@ -348,16 +360,28 @@ export function projectNativeActivity(
     case "reasoning.delta":
     case "reasoning.completed":
       if (options.includeReasoning && data.visibility === "public-summary")
-        return { ...base, id: identity, kind: "commentary", status: event.type.endsWith(".completed") ? "succeeded" : "running", title: "reasoning_summary", detail: bounded(data.text) };
+        return { ...base, id: identity, kind: "commentary", commentaryKind: "reasoning", status: event.type.endsWith(".completed") ? "succeeded" : "running", title: "reasoning_summary", detail: bounded(data.text) };
       return;
     case "message.delta":
     case "message.completed":
-      if (options.includeCommentary && data.role === "assistant")
-        return { ...base, id: identity, kind: "commentary", status: event.type.endsWith(".completed") ? "succeeded" : "running", title: data.phase === "final_answer" ? "assistant_final" : "assistant_commentary", detail: bounded(data.text) };
+      if (options.includeCommentary && data.role === "assistant" && data.phase === "commentary")
+        return { ...base, id: identity, kind: "commentary", commentaryKind: "message", status: event.type.endsWith(".completed") ? "succeeded" : "running", title: "assistant_commentary", detail: bounded(data.text) };
       return;
     default:
       return;
   }
+}
+
+export function processActivity(entry: Extract<Entry, { kind: "activity" | "delegation" }>): WorkActivity {
+  const identity = { id: entry.id, runId: entry.runId ?? undefined };
+  if (entry.kind === "delegation") return { ...identity, ...delegation(entry.value) };
+  const value = entry.value;
+  return {
+    ...identity,
+    kind: value.kind === "plan" ? "plan" : "status",
+    revision: value.revision,
+    ...activityFields(value),
+  };
 }
 
 function activityEntry(entry: Entry, options: WorkActivitySelectionOptions): WorkActivity | undefined {
@@ -380,16 +404,7 @@ function activityEntry(entry: Entry, options: WorkActivitySelectionOptions): Wor
         : {}),
     };
   }
-  if (entry.kind === "activity") {
-    const value = entry.value;
-    return {
-      id: entry.id,
-      runId: entry.runId ?? undefined,
-      kind: value.kind === "plan" ? "plan" : "status",
-      revision: value.revision,
-      ...activityFields(value),
-    };
-  }
+  if (entry.kind === "activity" || entry.kind === "delegation") return processActivity(entry);
   if (entry.kind === "diff") {
     return {
       id: entry.id,
@@ -417,16 +432,6 @@ function activityEntry(entry: Entry, options: WorkActivitySelectionOptions): Wor
       detail: entry.value.truncated ? "输出已截断" : undefined,
     };
   }
-  if (entry.kind === "delegation") {
-    const value = entry.value;
-    return {
-      id: entry.id,
-      runId: entry.runId ?? undefined,
-      kind: "tool",
-      status: activityStatus(value.status ?? value.phase),
-      title: value.summary || `delegation · ${value.agentId || value.nativeChildId.slice(0, 16)}`,
-    };
-  }
   if (entry.kind === "approval") {
     return {
       id: entry.id,
@@ -448,21 +453,23 @@ function activityEntry(entry: Entry, options: WorkActivitySelectionOptions): Wor
       detail: entry.reason,
     };
   }
-  if (entry.kind === "message" && options.includeCommentary && entry.role === "assistant") {
+  if (entry.kind === "message" && options.includeCommentary && entry.role === "assistant" && entry.phase === "commentary") {
     return {
       id: entry.id,
       runId: entry.runId ?? undefined,
       kind: "commentary",
+      commentaryKind: entry.kind,
       status: activityStatus(entry.status),
-      title: entry.phase === "final_answer" ? "assistant_final" : "assistant_commentary",
+      title: "assistant_commentary",
       detail: bounded(entry.text, 4096),
     };
   }
-  if (entry.kind === "reasoning" && options.includeReasoning) {
+  if (entry.kind === "reasoning" && options.includeReasoning && entry.visibility === "public-summary") {
     return {
       id: entry.id,
       runId: entry.runId ?? undefined,
       kind: "commentary",
+      commentaryKind: entry.kind,
       status: activityStatus(entry.status),
       title: "reasoning_summary",
       detail: bounded(entry.text, 4096),
@@ -485,13 +492,22 @@ export function workActivitiesForRun(
     .filter(entry => runId == null || entry.runId === runId)
     .map(entry => activityEntry(entry, options))
     .filter((entry): entry is WorkActivity => !!entry);
-  return mergeWorkActivities(rows);
+  return mergeWorkActivities(rows).map(item => {
+    const run = item.runId && state.runs.get(item.runId);
+    return run ? settleWorkActivity(item, run.status, run.pendingToolCallIds) : item;
+  });
+}
+
+export function mirroredStep(item: WorkActivity) {
+  return item.kind === "status" && item.revision !== undefined && item.steps?.length === 1 &&
+    item.steps[0].label === item.title && item.steps[0].status === item.status;
 }
 
 function foldable(a: WorkActivity) {
   return a.status === "succeeded"
-    && (a.kind === "tool" || a.kind === "command" || a.kind === "terminal")
-    && !a.steps?.length && (a.exitCode === undefined || a.exitCode === 0);
+    && (mirroredStep(a) || (!a.steps?.length &&
+      (a.kind === "tool" || a.kind === "command" || a.kind === "terminal")))
+    && (a.exitCode === undefined || a.exitCode === 0);
 }
 
 function matches(a: WorkActivity, query: string): boolean {

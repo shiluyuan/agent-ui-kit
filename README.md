@@ -69,8 +69,8 @@ npm run demo
 
 | 用途 | 版本与来源 |
 | --- | --- |
-| 源码候选 | 当前 main 为 `0.25.0-rc.2`。按[源码构建说明](docs/first-run.md#从源码构建)打包，记录实际提交和摘要。使用[活动流投影](docs/activity-stream.md)和[立即插入](docs/followup-queue.md#当前执行中的立即插入)请选这一版 |
-| 联调 Kernel 候选版 | 生成项目时显式传 `--kernel-rc`，使用 [Worker 和 Client 0.8.0-rc.4、Host 0.6.0-rc.4](docs/create-agent.md#从源码联调-kernel-候选版) |
+| 源码候选 | 当前 main 为 [`0.25.0-rc.3`](docs/releases/v0.25.0-rc.3.md)。按[源码构建说明](docs/first-run.md#从源码构建)打包，记录实际提交和摘要。使用[活动流投影](docs/activity-stream.md)和[立即插入](docs/followup-queue.md#当前执行中的立即插入)请选这一版 |
+| 联调 Kernel 候选版 | 生成项目时显式传 `--kernel-rc`，使用 [Worker 和 Client 0.8.0-rc.5、Host 0.6.0-rc.5](docs/create-agent.md#从源码联调-kernel-候选版) |
 | 安装正式版 | UI Kit `0.24.0`，按[安装说明](docs/first-run.md#准备安装包)校验 GitHub Release 附件。历史演示命令见[该版本说明](docs/releases/v0.24.0.md#先看效果) |
 | 使用 Host SDK | `@shiluyuan/agent-host@0.5.0` 配套 `@shiluyuan/agent-kernel-client@0.7.0`，详见[兼容性清单](cli/compatibility.json) |
 | 本地执行 | 使用 [Agent Kernel v0.7.0](https://github.com/shiluyuan/agent-kernel/releases/tag/v0.7.0) 的 Linux x86_64 Rust worker。轻量示例可直接用发行包内的客户端 |

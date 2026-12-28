@@ -1,0 +1,72 @@
+/** Only fixed copy can reach the UI through a runtime diagnostic. */
+const en = {
+  authFailed: "The model provider rejected this request. Check the credential and its route permissions.",
+  rateLimited: "The model provider rate limit was reached.",
+  billingError: "The model provider reported a billing issue.",
+  accountRestricted: "The model provider restricted access to this account.",
+  serverError: "The model service is temporarily unavailable.",
+  invalidRequest: "The model provider could not process this request.",
+  missingModel: "The requested model is unavailable.",
+  outputLimit: "The model provider reported an output limit.",
+  incompleteLength: "The answer stopped at the output token limit.",
+  incompleteContext: "The answer stopped at the context window limit.",
+  incompleteBudget: "The answer stopped at the spending limit.",
+  incompleteTurns: "The answer stopped at the turn limit.",
+  bindingTimeout: "Input was not sent. The host timed out saving the execution binding.",
+  slowStorage: "The host did not confirm the event stream in time.",
+  deadline: "The run exceeded its time limit.",
+  admissionTimeout: "The wait for an available runtime timed out.",
+  admissionOverflow: "The runtime queue is full. Try again later.",
+  admissionDraining: "The runtime is shutting down and cannot accept new requests.",
+};
+const zh: typeof en = {
+  authFailed: "模型服务拒绝了请求，请检查凭据及接口权限。",
+  rateLimited: "模型服务已达到限流阈值。",
+  billingError: "模型服务报告了计费问题。",
+  accountRestricted: "模型服务限制了当前账号的访问权限。",
+  serverError: "模型服务暂时不可用。",
+  invalidRequest: "模型服务无法处理本次请求。",
+  missingModel: "所选模型不可用。",
+  outputLimit: "模型服务报告了输出长度限制。",
+  incompleteLength: "已达到输出长度上限，回答未完成。",
+  incompleteContext: "已达到上下文窗口上限，回答未完成。",
+  incompleteBudget: "已达到费用上限，回答未完成。",
+  incompleteTurns: "已达到执行轮次上限，回答未完成。",
+  bindingTimeout: "本轮输入尚未发送，等待宿主保存执行绑定超时。",
+  slowStorage: "宿主未及时确认事件写入，本次运行已中断。",
+  deadline: "本次运行超过了时间限制。",
+  admissionTimeout: "等待可用运行环境超时。",
+  admissionOverflow: "执行队列已满，请稍后重试。",
+  admissionDraining: "运行环境正在停止，暂时无法接收新请求。",
+};
+export const diagnosticLabels = { en, zh };
+export const diagnosticKeys = new Map<string, keyof typeof en>([
+  ["claude.authentication_failed", "authFailed"],
+  ["claude.cloud_credential_error", "authFailed"],
+  ["claude.oauth_org_not_allowed", "accountRestricted"],
+  ["claude.account_on_hold", "accountRestricted"],
+  ["claude.verification_required", "accountRestricted"],
+  ["claude.billing_error", "billingError"],
+  ["claude.rate_limit", "rateLimited"],
+  ["claude.overloaded", "serverError"],
+  ["claude.server_error", "serverError"],
+  ["claude.invalid_request", "invalidRequest"],
+  ["claude.model_not_found", "missingModel"],
+  ["claude.max_output_tokens", "outputLimit"],
+  ["answer.incomplete.length", "incompleteLength"],
+  ["answer.incomplete.context", "incompleteContext"],
+  ["answer.incomplete.budget", "incompleteBudget"],
+  ["answer.incomplete.turns", "incompleteTurns"],
+  ["runtime.process_ack_timeout", "bindingTimeout"],
+  ["runtime.session_ack_timeout", "bindingTimeout"],
+  ["runtime.ack_timeout", "slowStorage"],
+  ["runtime.deadline", "deadline"],
+  ["runtime.admission.timeout", "admissionTimeout"],
+  ["runtime.admission.overflow", "admissionOverflow"],
+  ["runtime.admission.draining", "admissionDraining"],
+]);
+
+export function runDiagnosticMessage(code: string | undefined, locale: "zh" | "en" = "zh") {
+  const key = diagnosticKeys.get(code ?? "");
+  return key && diagnosticLabels[locale][key];
+}

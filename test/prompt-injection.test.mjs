@@ -118,3 +118,66 @@ test("React and Vue disable repeated delivery while pending and show the final r
     assert.doesNotMatch(html, /<textarea[^>]*disabled/);
   }
 });
+
+test("workspace provisional and expired receipts do not assert prompt application", async (t) => {
+  for (const state of ["accepted", "submitted"]) {
+    const controller = createPromptInjection({
+      sessionId: "s", runId: "r", expectedTurnId: "t",
+      inject: () => ({ state, delivery: "deferred" }),
+    });
+    t.after(() => controller.dispose());
+    controller.submit("one");
+    await Promise.resolve();
+    assert.equal(controller.getSnapshot().status, "deferred");
+    assert.equal(controller.submit("duplicate"), false);
+    assert.equal(controller.settle(controller.getSnapshot().pending, "expired"), true);
+    for (const html of [
+      renderToStaticMarkup(createElement(ReactInjection, { controller })),
+      await renderToString(createSSRApp({ render: () => h(VueInjection, { controller }) })),
+    ]) {
+      assert.match(html, /data-status="expired"/);
+      assert.match(html, /Delivery expired/);
+      assert.doesNotMatch(html, /<textarea[^>]*disabled/);
+    }
+  }
+});
+
+test("a transport error stays reconcilable and a committed unknown receipt releases its pending ID", async (t) => {
+  for (const inject of [
+    () => Promise.reject(new Error("private provider URL")),
+    () => ({ state: "accepted", runId: "other" }),
+  ]) {
+    const controller = createPromptInjection({ sessionId: "s", runId: "r", expectedTurnId: "t", inject });
+    t.after(() => controller.dispose());
+    controller.submit("one");
+    const request = controller.getSnapshot().pending;
+    await Promise.resolve();
+    assert.equal(controller.getSnapshot().status, "unconfirmed");
+    assert.equal(controller.getSnapshot().pending, request);
+    assert.doesNotMatch(JSON.stringify(controller.getSnapshot()), /private/);
+    assert.equal(controller.settle(request, "deferred"), false);
+    assert.equal(controller.settleEvent(injectionEvent(request, "unconfirmed")), true);
+    assert.equal(controller.getSnapshot().pending, undefined);
+    assert.equal(controller.settleEvent(injectionEvent(request, "accepted")), false);
+  }
+});
+
+test("applied wins over late admission and closure seals a pending request without retry", async (t) => {
+  const controller = createPromptInjection({
+    sessionId: "s", runId: "r", expectedTurnId: "t", inject: () => ({ state: "deferred" }),
+  });
+  t.after(() => controller.dispose());
+  controller.submit("one");
+  const first = controller.getSnapshot().pending;
+  assert.ok(controller.settleEvent(injectionEvent(first, "applied")));
+  await Promise.resolve();
+  assert.equal(controller.getSnapshot().status, "applied");
+  assert.ok(controller.submit("two"));
+  const end = { ...injectionEvent(first), type: "run.status", data: { status: "interrupted" } };
+  assert.equal(controller.settleEvent({ ...end, runId: "other" }), false);
+  assert.ok(controller.settleEvent(end));
+  await Promise.resolve();
+  assert.equal(controller.getSnapshot().status, "unconfirmed");
+  assert.equal(controller.getSnapshot().pending, undefined);
+  assert.equal(controller.submit("duplicate"), false);
+});
