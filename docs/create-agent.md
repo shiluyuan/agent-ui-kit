@@ -50,7 +50,8 @@ mkdir -p "$ASSETS/ui"
 npm ci
 npm pack --pack-destination "$ASSETS/ui"
 (cd "$ASSETS/ui" && sha256sum *.tgz > SHA256SUMS)
-KIT="$ASSETS/ui/shiluyuan-agent-ui-kit-0.24.0.tgz"
+KIT="$ASSETS/ui/shiluyuan-agent-ui-kit-$(node -p 'require("./package.json").version').tgz"
+test -s "$KIT"
 CLI="$PWD/cli/create-agent.mjs"
 ```
 
@@ -81,26 +82,36 @@ node "$CLI" ../editor-helper --template copilot --framework vue --kit "$KIT" --k
 
 如果应用已安装 UI Kit 0.24.0，可以在应用目录执行 `./node_modules/.bin/create-agent ../another-app --template chat`。此时会在临时目录离线打包已安装的 Kit，跳过 npm 生命周期脚本。未传入 `--kernel` 时，在新项目运行检查和启动前将 `KERNEL_DIR` 指向[解压后的发行目录](starter.md#准备本地-worker)，必要时用 `KERNEL_BIN` 单独指定 worker。首次安装公共依赖需要 npm 源或完整缓存。
 
-## 试用 Kernel v0.8.0-rc.2
+## 从源码联调 Kernel 候选版
 
-使用包含 `--kernel-rc` 的源码版生成器。已发布的 UI Kit 0.24.0 安装包仍使用稳定版组合。先在本仓库根目录运行 `npm ci` 和 `npm run build`，再执行以下命令。
+使用 `0.25.0-rc.1` 源码生成器和相邻的 `../agent-kernel` 源码，在 Linux x86_64 上构建。请先安装 Rust 稳定版、Cargo、Node.js 24.9+、npm、tar 和 sha256sum。Worker、Client、Host 必须来自同一个 Kernel 提交。记录两个仓库的提交及制品 SHA-256，避免依赖未发布的安装附件。
 
 ```bash
 set -eu
 RC="$(mktemp -d)"
-gh release download v0.8.0-rc.2 --repo shiluyuan/agent-kernel --dir "$RC"
-(cd "$RC" && sha256sum -c SHA256SUMS)
+git rev-parse HEAD
+git -C ../agent-kernel rev-parse HEAD
+npm ci
+npm run build
+npm pack --ignore-scripts --pack-destination "$RC"
+(
+  cd ../agent-kernel
+  sh scripts/package-linux.sh "$RC"
+  npm pack --ignore-scripts --pack-destination "$RC" ./bindings/node ./bindings/host
+)
+(cd "$RC" && sha256sum -c *.tar.gz.sha256 && sha256sum *.tgz *.tar.gz > SHA256SUMS)
 node cli/create-agent.mjs ../candidate-chat --template chat --framework react --durable --kernel-rc \
-  --kernel "$RC/agent-kernel-0.8.0-rc.2-linux-x86_64.tar.gz" \
-  --host "$RC/shiluyuan-agent-host-0.6.0-rc.2.tgz" \
-  --client "$RC/shiluyuan-agent-kernel-client-0.8.0-rc.2.tgz"
+  --kit "$RC/shiluyuan-agent-ui-kit-0.25.0-rc.1.tgz" \
+  --kernel "$RC/agent-kernel-0.8.0-rc.3-linux-x86_64.tar.gz" \
+  --host "$RC/shiluyuan-agent-host-0.6.0-rc.3.tgz" \
+  --client "$RC/shiluyuan-agent-kernel-client-0.8.0-rc.3.tgz"
 cd ../candidate-chat
 npm install
 npm run check:agent
 npm start
 ```
 
-默认版本保持 Worker 和 Client 0.7.0、Host 0.5.0。只有显式添加 `--kernel-rc` 时才使用 Worker 和 Client 0.8.0-rc.2、Host 0.6.0-rc.2。稳定版与候选版不能混装。若改用外部 `KERNEL_DIR`，运行前仍会核对版本。模板默认使用本地回显，进程复用需在应用服务端单独配置。已有存储升级或回退前请排空旧实例、备份数据，并阅读[迁移说明](https://github.com/shiluyuan/agent-kernel/blob/v0.8.0-rc.2/docs/host-store.md)。
+生成器默认使用 Worker 和 Client 0.7.0、Host 0.5.0。显式传入 `--kernel-rc` 后使用[候选版清单](../cli/compatibility-rc.json)。稳定版与候选版不能混装。若改用外部 `KERNEL_DIR`，运行前仍会核对版本。模板默认使用本地回显，进程复用需在应用服务端单独配置。已有存储升级或回退前请排空旧实例、备份数据，并阅读[迁移说明](https://github.com/shiluyuan/agent-kernel/blob/main/docs/host-store.md)。
 
 ## 生成多会话工作台或多助手产品
 
@@ -200,9 +211,11 @@ node "$CLI" ../saved-sidebar --template sidebar --framework react --durable \
 
 ## 版本与升级
 
+下表适用于默认生成方式。使用 `--kernel-rc` 时请按[候选版组合](#从源码联调-kernel-候选版)准备依赖。
+
 | 组件 | 版本 |
 | --- | --- |
-| UI Kit 与 CLI | `0.24.0` |
+| UI Kit 与 CLI | `0.24.0` 正式版，或 `0.25.0-rc.1` 源码候选版 |
 | 持久化单 Agent、工作台及并行讨论的 Host SDK | `0.5.0` |
 | 持久化单 Agent、工作台及并行讨论单独安装的 Node 客户端 | `0.7.0` |
 | Linux worker | `0.7.0` |

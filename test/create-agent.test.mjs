@@ -465,6 +465,15 @@ test("Kernel preview is opt-in, pins the full stack and rejects mixed packages",
   for (const name of ["host", "client", "worker"])
     assert.equal(result.archives[name].version, kernelCandidate[name]);
   const kit = join(src, "vendor", result.archives.kit.filename);
+  // Exercise the packed CLI in isolation. A checkout can hide a missing
+  // candidate manifest or a hard-coded dependency on the source tree.
+  const extracted = mkdtempSync(join(dir, "packed-"));
+  execFileSync("tar", ["-xzf", kit, "-C", extracted]);
+  const cli = join(extracted, "package", "cli");
+  assert.deepEqual({ ...versions, ...read(join(cli, "compatibility-rc.json")) }, kernelCandidate);
+  const packed = join(dir, "packed-rc");
+  successful(command(join(cli, "create-agent.mjs"), packed, "--kit", kit, "--kernel-rc", ...stack));
+  assert.deepEqual(read(join(packed, "agent.json")).versions, kernelCandidate);
   reject("rc-default", /Expected .*agent-host/, ...stack, "--kit", kit);
   reject(
     "rc-mixed",

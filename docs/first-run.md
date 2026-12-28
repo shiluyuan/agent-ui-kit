@@ -24,7 +24,7 @@ npm init -y
 
 确认校验输出中包含上述文件名并显示 `OK`。不同 Release 的同名校验清单需分目录保存。macOS 可用 `shasum -a 256 -c SHA256SUMS`。
 
-### 从源码构建 0.24.0
+### 从源码构建
 
 在 UI Kit 源码根目录执行。这里先构建再用 `--ignore-scripts` 跳过重复构建。若没有先执行 `npm run build`，请直接使用 `npm pack`，由 `prepack` 负责构建。
 
@@ -35,7 +35,7 @@ mkdir -p "$APP/vendor"
 npm ci
 npm run build
 VERSION="$(node -p 'require("./package.json").version')"
-test "$VERSION" = 0.24.0
+test "$VERSION" = "$(node -p 'require("./cli/compatibility.json").kit')"
 if [ -d .git ] || [ -f .git ]; then git rev-parse HEAD; fi
 npm pack --ignore-scripts --pack-destination "$APP/vendor"
 cd "$APP"

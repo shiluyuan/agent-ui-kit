@@ -1,4 +1,8 @@
-import type { AgentEvent, ConversationState, Entry, EventType } from "./types.js";
+import type { AgentEvent, ConversationState, Entry, EventType, Payload } from "./types.js";
+import { activityKey, mergeWorkActivities } from "./activity-lifecycle.js";
+import validate from "./generated/validate.js";
+
+export { mergeWorkActivities };
 
 /** A public, host-authorized snapshot of an operation. Never pass provider packets here. */
 export interface WorkActivity {
@@ -13,6 +17,14 @@ export interface WorkActivity {
   sequence?: number;
   /** Stable tool identity across input, progress and completion frames. */
   callId?: string;
+  /** Source revision for a plan, step or progress update. */
+  revision?: number;
+  baseRevision?: number;
+  completed?: number;
+  total?: number;
+  /** Delta text appends to the same terminal. A snapshot replaces it. */
+  terminalId?: string;
+  outputMode?: "delta" | "snapshot";
   /** Extra folding boundary, e.g. the current phase of a plan. */
   groupKey?: string;
   kind: "commentary" | "plan" | "tool" | "terminal" | "diff" | "test" |
@@ -33,7 +45,8 @@ export interface WorkActivity {
 }
 
 export type WorkActivityStatus =
-  | "pending" | "running" | "succeeded" | "failed" | "denied" | "unknown" | "blocked" | "cancelled";
+  | "pending" | "running" | "succeeded" | "failed" | "denied" | "unknown" | "blocked" | "cancelled"
+  | "interrupted" | "skipped" | "ended";
 
 export type WorkActivityGroup =
   | { key: string; type: "item"; item: WorkActivity }
@@ -57,7 +70,8 @@ function activityStatus(value: unknown): WorkActivityStatus {
   switch (value) {
     case "pending": case "preparing": case "ready": case "queued": return "pending";
     case "running": case "streaming": return "running";
-    case "succeeded": case "complete": case "completed": case "answered": case "resolved": case "ended": return "succeeded";
+    case "succeeded": case "complete": case "completed": case "answered": case "resolved": return "succeeded";
+    case "interrupted": case "skipped": case "ended": return value;
     case "failed": case "expired": return "failed";
     case "denied": return "denied";
     case "cancelled": case "canceled": return "cancelled";
@@ -97,7 +111,7 @@ function oneLine(value: string, limit = 512) {
 
 function redactInline(value: string) {
   return value.replace(
-    /((?:api[_-]?key|token|password|secret|authorization)\\s*[:=]\\s*)[^\\s,;]+/gi,
+    /((?:api[_-]?key|token|password|secret|authorization)["']?(?:\s*[:=]\s*|\s+))(?:bearer\s+)?(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi,
     "$1[redacted]",
   );
 }
@@ -117,17 +131,32 @@ function safeInvocation(value: unknown) {
   return parts.length ? parts.join(" · ") : undefined;
 }
 
-function terminalSummary(value: unknown) {
+function terminalSummary(value: unknown, includeOutput = false) {
   if (typeof value !== "string" || !value) return;
   const lines = value.split(/\r?\n/);
   const nonEmpty = lines.filter(line => line.trim());
   const bytes = new TextEncoder().encode(value).byteLength;
-  const tail = nonEmpty.slice(-2).map(line => redactInline(oneLine(line, 160))).join(" · ");
+  const tail = includeOutput
+    ? nonEmpty.slice(-2).map(line => redactInline(oneLine(line, 160))).join(" · ")
+    : undefined;
   return [
     nonEmpty.length + " 行",
     bytes.toLocaleString() + " B",
     tail || undefined,
   ].filter(Boolean).join(" · ");
+}
+
+function activityFields(value: Payload<"activity.delta">["changes"]) {
+  const { completed, total, steps } = value;
+  return {
+    title: value.title ?? "",
+    status: activityStatus(value.status),
+    detail: bounded(value.explanation),
+    completed,
+    total,
+    ...(completed !== undefined && total !== undefined ? { target: String(completed) + " / " + total } : {}),
+    ...(steps ? { steps: steps.map(step => ({ label: step.label, status: activityStatus(step.status) })) } : {}),
+  };
 }
 
 /**
@@ -140,6 +169,10 @@ export function projectNativeActivity(
   event: AgentEvent,
   options: WorkActivitySelectionOptions = {},
 ): WorkActivity | undefined {
+  // A downstream visibility filter may have removed the changes or steps.
+  // Drop the incomplete observation without consuming its revision. Ingestion
+  // still uses parseAgentEvent and rejects invalid wire frames.
+  if ((event.type === "activity.delta" || event.type === "activity.snapshot") && !validate(event)) return;
   const data = event.data as Record<string, unknown>;
   const base = {
     runId: event.runId ?? undefined,
@@ -148,12 +181,12 @@ export function projectNativeActivity(
     sequence: event.sequence,
   };
   const identity =
-    (typeof data.callId === "string" && data.callId) ||
+    (typeof data.requestId === "string" && data.requestId) ||
     (typeof data.activityId === "string" && data.activityId) ||
     (typeof data.changeId === "string" && data.changeId) ||
+    (typeof data.callId === "string" && data.callId) ||
     (typeof data.terminalId === "string" && data.terminalId) ||
     (typeof data.nativeChildId === "string" && data.nativeChildId) ||
-    (typeof data.requestId === "string" && data.requestId) ||
     (typeof data.messageId === "string" && data.messageId) ||
     event.id;
   const name = typeof data.name === "string" && data.name ? data.name : event.type;
@@ -210,7 +243,7 @@ export function projectNativeActivity(
         kind: toolKind(name),
         status,
         title: name,
-        detail: bounded(data.error) || (data.output !== undefined ? terminalSummary(jsonDetail(data.output)) : undefined),
+        detail: bounded(data.error) || (options.includeOutput ? terminalSummary(jsonDetail(data.output), true) : undefined),
         ...(options.includeOutput && data.output !== undefined
           ? { output: jsonDetail(data.output) }
           : {}),
@@ -227,21 +260,17 @@ export function projectNativeActivity(
         ...base,
         id: identity,
         kind: data.kind === "plan" ? "plan" : "status",
-        status: activityStatus(data.status),
-        title: typeof data.title === "string" ? data.title : "activity",
-        detail: bounded(data.explanation),
-        ...(data.completed !== undefined && data.total !== undefined
-          ? { target: String(data.completed) + " / " + String(data.total) }
-          : {}),
+        revision: event.data.revision,
+        ...activityFields(event.data),
       };
     case "activity.delta":
       return {
         ...base,
         id: identity,
         kind: "status",
-        status: "running",
-        title: "activity update",
-        detail: jsonDetail(data.changes),
+        revision: event.data.revision,
+        baseRevision: event.data.baseRevision,
+        ...activityFields(event.data.changes),
       };
     case "diff.updated":
       return {
@@ -258,15 +287,17 @@ export function projectNativeActivity(
         ...base,
         id: identity,
         kind: "terminal",
-        // Snapshot frames are emitted after the command completes. Delta
-        // frames remain neutral until the host emits a completion snapshot.
-        status: data.mode === "snapshot" ? "succeeded" : "unknown",
+        callId: event.data.callId,
+        terminalId: event.data.terminalId,
+        outputMode: event.data.mode,
+        // A complete output snapshot is not the exit status of a linked call.
+        status: !data.callId && data.mode === "snapshot" ? "succeeded" : "unknown",
         title: "terminal",
         ...(options.includeOutput && typeof data.text === "string"
           ? { output: bounded(data.text, 65536) }
           : {}),
         detail: [
-          terminalSummary(data.text),
+          terminalSummary(data.text, options.includeOutput),
           data.truncated === true ? "输出已截断" : undefined,
         ].filter(Boolean).join(" · ") || undefined,
       };
@@ -285,12 +316,13 @@ export function projectNativeActivity(
       return {
         ...base,
         id: identity,
+        callId: event.data.callId,
         kind: "approval",
         status: "pending",
         title: typeof data.title === "string" ? data.title : "approval",
       };
     case "approval.resolved":
-      return { ...base, id: identity, kind: "approval", status: "succeeded", title: "approval" };
+      return { ...base, id: identity, kind: "approval", status: "succeeded", title: "approval", detail: event.data.optionId };
     case "approval.expired":
       return { ...base, id: identity, kind: "approval", status: "failed", title: "approval", detail: bounded(data.reason) };
     case "interaction.requested":
@@ -331,19 +363,20 @@ export function projectNativeActivity(
 function activityEntry(entry: Entry, options: WorkActivitySelectionOptions): WorkActivity | undefined {
   if (entry.kind === "tool") {
     const progress = entry.progress;
-    const detail = progress
+    const detail = entry.error || (progress
       ? [progress.message, progress.completed !== undefined && progress.total !== undefined
         ? `${progress.completed} / ${progress.total}` : undefined].filter(Boolean).join(" · ")
-      : entry.error;
+      : safeInvocation(entry.input));
     return {
       id: entry.id,
       runId: entry.runId ?? undefined,
+      callId: entry.id,
       kind: toolKind(entry.name),
       status: activityStatus(entry.status),
       title: entry.name,
       detail: bounded(detail),
       ...(options.includeOutput && entry.output !== undefined
-        ? { output: bounded(JSON.stringify(entry.output), 4096) }
+        ? { output: jsonDetail(entry.output) }
         : {}),
     };
   }
@@ -353,13 +386,8 @@ function activityEntry(entry: Entry, options: WorkActivitySelectionOptions): Wor
       id: entry.id,
       runId: entry.runId ?? undefined,
       kind: value.kind === "plan" ? "plan" : "status",
-      status: activityStatus(value.status),
-      title: value.title,
-      detail: bounded(value.explanation),
-      ...(value.completed !== undefined ? { target: `${value.completed} / ${value.total ?? value.completed}` } : {}),
-      ...(value.steps?.length ? {
-        steps: value.steps.map(step => ({ label: step.label, status: activityStatus(step.status) })),
-      } : {}),
+      revision: value.revision,
+      ...activityFields(value),
     };
   }
   if (entry.kind === "diff") {
@@ -375,8 +403,11 @@ function activityEntry(entry: Entry, options: WorkActivitySelectionOptions): Wor
   }
   if (entry.kind === "terminal") {
     return {
-      id: entry.id,
+      id: entry.value.callId ?? entry.id,
       runId: entry.runId ?? undefined,
+      callId: entry.value.callId,
+      terminalId: entry.value.terminalId,
+      outputMode: entry.value.mode,
       kind: "terminal",
       // A terminal delta has no completion fact. Keep it neutral until a host
       // emits a tool/run completion event rather than claiming it succeeded.
@@ -399,6 +430,7 @@ function activityEntry(entry: Entry, options: WorkActivitySelectionOptions): Wor
   if (entry.kind === "approval") {
     return {
       id: entry.id,
+      callId: entry.request.callId,
       runId: entry.runId ?? undefined,
       kind: "approval",
       status: activityStatus(entry.status),
@@ -449,14 +481,12 @@ export function workActivitiesForRun(
   runId?: string | null,
   options: WorkActivitySelectionOptions = {},
 ): WorkActivity[] {
-  return Array.from(state.entries.values())
+  const rows = Array.from(state.entries.values())
     .filter(entry => runId == null || entry.runId === runId)
     .map(entry => activityEntry(entry, options))
     .filter((entry): entry is WorkActivity => !!entry);
+  return mergeWorkActivities(rows);
 }
-
-const identity = (a: WorkActivity) => JSON.stringify([a.runId, a.id]);
-const live = (a: WorkActivity) => a.status === "pending" || a.status === "running";
 
 function foldable(a: WorkActivity) {
   return a.status === "succeeded"
@@ -481,41 +511,17 @@ export function groupWorkActivities(
   const limit = options.groupThreshold ?? 3;
   const threshold = Number.isSafeInteger(limit) && limit >= 2 ? limit : 3;
   const query = options.query?.trim().toLowerCase();
-  const latest = new Map<string, WorkActivity>();
-  for (const original of items) {
-    let item = original;
-    const key = identity(item);
-    const prev = latest.get(key);
-    if (prev && !live(prev) && prev.status !== "unknown" && live(item)) continue;
-    if (prev) {
-      // A native command commonly emits started → terminal.output → completed
-      // with the same callId. Preserve useful fields while the final lifecycle
-      // status wins, so completion does not erase terminal evidence.
-      item = {
-        ...item,
-        output: item.output ?? prev.output,
-        detail: item.detail ?? prev.detail,
-        target: item.target ?? prev.target,
-        path: item.path ?? prev.path,
-        file: item.file ?? prev.file,
-        durationMs: item.durationMs ?? prev.durationMs,
-        exitCode: item.exitCode ?? prev.exitCode,
-      };
-    }
-    latest.set(key, item);
-  }
-
   const result: WorkActivityGroup[] = [];
   let pending: WorkActivity[] = [];
   function flush() {
     if (!pending.length) return;
     if (pending.length < threshold) {
-      for (const item of pending) result.push({ key: identity(item), type: "item", item });
+      for (const item of pending) result.push({ key: activityKey(item), type: "item", item });
     } else {
       const counts = new Map<string, number>();
       for (const item of pending) counts.set(item.title, (counts.get(item.title) ?? 0) + 1);
       result.push({
-        key: "group:" + identity(pending[0]),
+        key: "group:" + activityKey(pending[0]),
         type: "group",
         items: pending,
         counts: Array.from(counts, ([title, count]) => ({ title, count })),
@@ -523,14 +529,14 @@ export function groupWorkActivities(
     }
     pending = [];
   }
-  for (const [key, item] of latest) {
+  for (const item of mergeWorkActivities(items)) {
     if (!query && foldable(item)) {
       const first = pending[0];
       if (first && (first.runId !== item.runId || first.groupKey !== item.groupKey)) flush();
       pending.push(item);
     } else {
       flush();
-      if (!query || matches(item, query)) result.push({ key, type: "item", item });
+      if (!query || matches(item, query)) result.push({ key: activityKey(item), type: "item", item });
     }
   }
   flush();

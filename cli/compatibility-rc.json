@@ -1,0 +1,6 @@
+{
+  "worker": "0.8.0-rc.3",
+  "client": "0.8.0-rc.3",
+  "host": "0.6.0-rc.3",
+  "bundledClients": ["0.8.0-rc.3"]
+}

@@ -5,7 +5,7 @@
 .auk-activity-line{display:flex;align-items:baseline;gap:calc(var(--auk-space)*1.5);min-width:0;flex-wrap:wrap}
 .auk-activity-mark{display:inline-grid;place-items:center;width:1.1em;height:1.1em;border-radius:50%;font-weight:600;color:var(--auk-muted);flex:0 0 auto}
 .auk-activity-mark[data-status=succeeded]{color:var(--auk-success)}
-.auk-activity-mark[data-status=failed],.auk-activity-mark[data-status=denied]{color:var(--auk-danger)}
+.auk-activity-mark[data-status=failed],.auk-activity-mark[data-status=denied],.auk-activity-mark[data-status=interrupted]{color:var(--auk-danger)}
 .auk-activity-mark[data-status=blocked]{color:var(--auk-warning)}
 .auk-activity-mark[data-status=running]{color:var(--auk-accent)}
 .auk-activity-title{font-weight:500}

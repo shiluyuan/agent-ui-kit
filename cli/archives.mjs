@@ -12,10 +12,9 @@ export const versions = JSON.parse(
 // The stable profile remains the default for generated applications.
 export const kernelCandidate = {
   ...versions,
-  worker: "0.8.0-rc.2",
-  client: "0.8.0-rc.2",
-  bundledClients: ["0.8.0-rc.2"],
-  host: "0.6.0-rc.2",
+  ...JSON.parse(
+    readFileSync(new URL("./compatibility-rc.json", import.meta.url), "utf8"),
+  ),
 };
 
 export const names = {

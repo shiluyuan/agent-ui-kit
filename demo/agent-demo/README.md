@@ -19,7 +19,7 @@ npm run demo:agent
 
 ## 启动实时对话
 
-配套版本为 Agent UI Kit 0.24.0、Agent Kernel 0.7.0、Node Client 0.7.0 和 Host 0.5.0。以下步骤适用于 Linux x86_64、Node.js 24.9+、npm、Bash 和 Rust 1.88+。npm 包附带演示源码，以下安装脚本使用两个项目的源码仓库。
+当前源码组合为 UI Kit 0.25.0-rc.1、Kernel 和 Client 0.8.0-rc.3、Host 0.6.0-rc.3。稳定版组合见 [v0.24.0 说明](../../docs/releases/v0.24.0.md)。以下步骤适用于 Linux x86_64、Node.js 24.9+、npm、Bash 和 Rust 1.88+。npm 包附带演示源码，以下安装脚本使用两个项目的源码仓库。
 
 将 [agent-kernel](https://github.com/shiluyuan/agent-kernel) 和 [agent-ui-kit](https://github.com/shiluyuan/agent-ui-kit) 放在同一个父目录，从 UI Kit 仓库根目录执行以下命令。
 

@@ -18,10 +18,10 @@
 
 ## 离线体验 Agent Demo 工作台
 
-用 Node.js 24.9+、Git、Bash 和 npm 构建[单文件演示](demo/agent-demo/README.md#离线回放)。首次安装依赖需要访问 npm 源或使用完整缓存。已有 v0.24.0 源码时，在仓库根目录从 `npm ci` 开始。
+用 Node.js 24.9+、Git、Bash 和 npm 构建[单文件演示](demo/agent-demo/README.md#离线回放)。首次安装依赖需要访问 npm 源或使用完整缓存。已有当前 main 源码时，在仓库根目录从 `npm ci` 开始。
 
 ```sh
-git clone --branch v0.24.0 https://github.com/shiluyuan/agent-ui-kit.git
+git clone --branch main https://github.com/shiluyuan/agent-ui-kit.git
 cd agent-ui-kit
 npm ci
 npm run demo:agent
@@ -69,7 +69,9 @@ npm run demo
 
 | 用途 | 版本与来源 |
 | --- | --- |
-| 安装正式版 | UI Kit `0.24.0`，按[安装说明](docs/first-run.md#准备安装包)校验 GitHub Release 附件或从源码打包 |
+| 源码候选 | 当前 main 为 `0.25.0-rc.1`。按[源码构建说明](docs/first-run.md#从源码构建)打包，记录实际提交和摘要。使用[活动流投影](docs/activity-stream.md)和[立即插入](docs/followup-queue.md#当前执行中的立即插入)请选这一版 |
+| 联调 Kernel 候选版 | 生成项目时显式传 `--kernel-rc`，使用 [Worker 和 Client 0.8.0-rc.3、Host 0.6.0-rc.3](docs/create-agent.md#从源码联调-kernel-候选版) |
+| 安装正式版 | UI Kit `0.24.0`，按[安装说明](docs/first-run.md#准备安装包)校验 GitHub Release 附件。历史演示命令见[该版本说明](docs/releases/v0.24.0.md#先看效果) |
 | 使用 Host SDK | `@shiluyuan/agent-host@0.5.0` 配套 `@shiluyuan/agent-kernel-client@0.7.0`，详见[兼容性清单](cli/compatibility.json) |
 | 本地执行 | 使用 [Agent Kernel v0.7.0](https://github.com/shiluyuan/agent-kernel/releases/tag/v0.7.0) 的 Linux x86_64 Rust worker。轻量示例可直接用发行包内的客户端 |
 | 保留原版单页应用 | [v0.13.2](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.13.2) · [旧版启动方式](docs/starter.md#路线-b--使用原版单页示例) · [升级与回退](docs/releases/v0.24.0.md#升级与回退) |

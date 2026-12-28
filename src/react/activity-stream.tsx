@@ -18,17 +18,20 @@ const copy = {
     open: "打开文件", more: "另有", count: "步", time: "秒",
     pending: "待执行", running: "执行中", succeeded: "已完成", failed: "失败", blocked: "等待处理",
     denied: "已拒绝", unknown: "结果未知", cancelled: "已取消",
+    interrupted: "已中断", skipped: "已跳过", ended: "已结束",
   },
   en: {
     name: "Activity", search: "Search steps, files or output", empty: "No matching steps", output: "Show output", code: "Exit",
     open: "Open file", more: "plus", count: "steps", time: "s",
     pending: "Pending", running: "Running", succeeded: "Complete", failed: "Failed", blocked: "Blocked",
     denied: "Denied", unknown: "Unknown", cancelled: "Cancelled",
+    interrupted: "Interrupted", skipped: "Skipped", ended: "Ended",
   },
 };
 
 const marks: Record<WorkActivityStatus, string> = {
   succeeded: "✓", running: "●", failed: "×", denied: "×", unknown: "?", blocked: "!", cancelled: "–", pending: "○",
+  interrupted: "!", skipped: "–", ended: "■",
 };
 
 function Status({ value, locale }: { value: WorkActivityStatus; locale: Locale }) {
@@ -53,7 +56,7 @@ function Row({ item, locale, onFile, searching }: {
   const path = item.path ?? item.file;
   const time = elapsed(item.durationMs, locale);
   const status = item.status;
-  const failure = status === "failed" || status === "denied" || status === "blocked";
+  const failure = status === "failed" || status === "denied" || status === "blocked" || status === "interrupted";
   const steps = item.steps;
   return <li className="auk-activity-row" data-kind={item.kind} data-status={status}>
     <div className="auk-activity-line">

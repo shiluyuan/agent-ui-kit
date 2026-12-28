@@ -44,7 +44,7 @@ const usage = `Usage: create-agent NEW_DIRECTORY [options]
   --framework     ${frameworks.join("|")} (default: react)
   --design FILE   Apply exported agent-design.json to the generated app
   --kit PATH      UI Kit .tgz (default: pack the installed kit)
-  --kernel-rc     Use Worker and Client 0.8.0-rc.2 with Host 0.6.0-rc.2
+  --kernel-rc     Use Worker and Client 0.8.0-rc.3 with Host 0.6.0-rc.3
   --kernel PATH   Linux worker .tar.gz with a .sha256 file or SHA256SUMS
                   Otherwise set KERNEL_DIR before starting the project.
   --durable       Single-agent SQLite sessions, requires --host and --client

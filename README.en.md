@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/shiluyuan/agent-ui-kit/actions/workflows/test.yml) [![v0.24.0](https://img.shields.io/badge/release-v0.24.0-0969da)](https://github.com/shiluyuan/agent-ui-kit/releases/tag/v0.24.0) [![MIT](https://img.shields.io/badge/license-MIT-18794e)](LICENSE)
 
-[简体中文](README.md) · [Offline Agent Demo](demo/agent-demo/README.md) · [Quick start](#explore-the-ark-workspace-offline) · [Release notes](docs/releases/v0.24.0.md) · [API map](docs/modules.md) · [MIT](LICENSE)
+[简体中文](README.md) · [Offline Agent Demo](demo/agent-demo/README.md) · [Quick start](#explore-the-agent-demo-workspace-offline) · [Release notes](docs/releases/v0.24.0.md) · [API map](docs/modules.md) · [MIT](LICENSE)
 
 > Agent Demo is the standalone UI Kit example. The real Ark product lives in [shiluyuan/ark-ai](https://github.com/shiluyuan/ark-ai) and is kept outside this repository's demo directory.
 
@@ -16,10 +16,10 @@ Build a chat, a document assistant, or a multi-session workspace in **React or V
 
 ## Explore the Agent Demo workspace offline
 
-Build the [single-file demo](demo/agent-demo/README.md#离线回放) with Git, Bash, npm, and Node.js 24.9 or later. The first build needs access to the npm registry or a complete local cache. If you already have the v0.24.0 source, start at `npm ci` in the repository root.
+Build the [single-file demo](demo/agent-demo/README.md#离线回放) with Git, Bash, npm, and Node.js 24.9 or later. The first build needs access to the npm registry or a complete local cache. If you already have the current main checkout, start at `npm ci` in the repository root.
 
 ```sh
-git clone --branch v0.24.0 https://github.com/shiluyuan/agent-ui-kit.git
+git clone --branch main https://github.com/shiluyuan/agent-ui-kit.git
 cd agent-ui-kit
 npm ci
 npm run demo:agent
@@ -38,6 +38,10 @@ npm run demo
 Open [127.0.0.1:4173](http://127.0.0.1:4173). The sample pauses before reading a file. Choose **允许一次** (allow once) or **拒绝** (deny), then switch the **外观** (appearance) selector to **三栏工作台** (three-column workspace). The new layout shows the same decision. Refresh to try the other choice. These actions change only the sample state.
 
 To compare React and Vue, stop the demo with Ctrl+C and run `npm run demo:designer`. Open the address printed in the terminal. The [designer](docs/designer.md) lets you adjust spacing, colors, and event visibility, then [export a configuration](docs/studio.md) for a generated project.
+
+## Choose a version
+
+The current main branch is the `0.25.0-rc.1` source candidate. Use [the source build](docs/first-run.md#从源码构建) for [live activity updates](docs/activity-stream.md) and [in-turn prompt delivery](docs/contracts/prompt-injection.md). Record the commit and artifact checksum. The [candidate profile](cli/compatibility-rc.json) requires `--kernel-rc`, Worker and Client `0.8.0-rc.3`, and Host `0.6.0-rc.3`. The [default profile](cli/compatibility.json) uses the stable Kernel.
 
 ## Install the stable release
 
@@ -58,7 +62,7 @@ grep -oF '提交时附上运行记录。' conversation.html
 
 Check that the archive reports `OK`. The final command prints the assistant’s completed answer from the sample. This is a static HTML fragment. For Vue, install `vue@3` in place of both React packages and pass `vue` to the replay script. The library supports React 18.3 and 19, and Vue 3.3 through 3.x.
 
-If the assets are unavailable, run `npm ci` and `npm pack` in the source checkout. Set `KIT` to the absolute path of the resulting archive in your new project, then continue from `npm init -y`. Keep the archive and lockfile together for reproducible installs.
+To build this stable version locally, run `npm ci` and `npm pack` in a checkout of the `v0.24.0` tag. Set `KIT` to the absolute path of the resulting archive in your new project, then continue from `npm init -y`. Keep the archive and lockfile together for reproducible installs.
 
 ## Start a working sidebar
 

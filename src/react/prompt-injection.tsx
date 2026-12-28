@@ -11,9 +11,9 @@ export function PromptInjection({ controller, disabled = false, labels }: Prompt
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const [text, setText] = useState("");
   const copy = { ...defaults, ...labels };
-  const locked = disabled || state.status === "submitting" || state.status === "unconfirmed";
+  const locked = disabled || !!state.pending;
   return <section className="auk-prompt-injection" data-status={state.status} aria-label={copy.title}>
     <label><span>{copy.title}</span><textarea value={text} disabled={locked} placeholder={copy.placeholder} onChange={(event) => setText(event.currentTarget.value)} /></label>
-    <div className="auk-prompt-injection-actions"><button type="button" className="auk-primary" disabled={locked || !text.trim()} onClick={() => { if (controller.submit(text)) setText(""); }}>{copy.submit}</button><small role="status">{state.status === "submitting" ? copy.submitting : state.status === "accepted" ? copy.accepted : state.status === "deferred" ? copy.deferred : state.status === "unconfirmed" ? copy.unconfirmed : state.status === "error" ? state.error || copy.error : ""}</small></div>
+    <div className="auk-prompt-injection-actions"><button type="button" className="auk-primary" disabled={locked || !text.trim()} onClick={() => { if (controller.submit(text)) setText(""); }}>{copy.submit}</button><small role="status">{state.status === "submitting" ? copy.submitting : state.status === "accepted" ? copy.accepted : state.status === "deferred" ? copy.deferred : state.status === "unconfirmed" ? copy.unconfirmed : state.status === "error" || state.status === "rejected" ? state.error || copy.error : ""}</small></div>
   </section>;
 }

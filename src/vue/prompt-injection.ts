@@ -11,8 +11,8 @@ export const PromptInjection: DefineComponent<PromptInjectionProps> = defineComp
     watch(() => props.controller, (controller, _, cleanup) => { state.value = controller.getSnapshot(); cleanup(controller.subscribe(() => { state.value = controller.getSnapshot(); })); }, { immediate: true, flush: "sync" });
     return () => {
       const copy = { ...defaults, ...props.labels }, status = state.value.status;
-      const locked = !!props.disabled || status === "submitting" || status === "unconfirmed";
-      const message = status === "submitting" ? copy.submitting : status === "accepted" ? copy.accepted : status === "deferred" ? copy.deferred : status === "unconfirmed" ? copy.unconfirmed : status === "error" ? state.value.error || copy.error : "";
+      const locked = !!props.disabled || !!state.value.pending;
+      const message = status === "submitting" ? copy.submitting : status === "accepted" ? copy.accepted : status === "deferred" ? copy.deferred : status === "unconfirmed" ? copy.unconfirmed : status === "error" || status === "rejected" ? state.value.error || copy.error : "";
       return h("section", { class: "auk-prompt-injection", "data-status": status, "aria-label": copy.title }, [
         h("label", [h("span", copy.title), h("textarea", { value: text.value, disabled: locked, placeholder: copy.placeholder, onInput: (event: Event) => { text.value = (event.currentTarget as HTMLTextAreaElement).value; } })]),
         h("div", { class: "auk-prompt-injection-actions" }, [h("button", { type: "button", class: "auk-primary", disabled: locked || !text.value.trim(), onClick: () => { if (props.controller.submit(text.value)) text.value = ""; } }, copy.submit), h("small", { role: "status" }, message)])
