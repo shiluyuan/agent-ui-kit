@@ -398,3 +398,18 @@
 .auk .auk-prompt-injection[data-status="unconfirmed"] small { color: var(--auk-warning); }
 .auk .auk-prompt-injection[data-status="error"] small,
 .auk .auk-prompt-injection[data-status="rejected"] small { color: var(--auk-danger); }
+
+/* Catalog-scoped Surface primitives. Interaction callbacks remain Host-owned. */
+.auk .auk-surface { display: grid; gap: var(--auk-row-gap); min-width: 0; }
+.auk .auk-surface-column,.auk .auk-surface-card { display: grid; gap: var(--auk-row-gap); }
+.auk .auk-surface-row { display: flex; gap: var(--auk-row-gap); align-items: end; flex-wrap: wrap; }
+.auk .auk-surface-card { padding: var(--auk-card-padding); border: 1px solid var(--auk-border); border-radius: var(--auk-card-radius); background: var(--auk-surface); }
+.auk .auk-surface-field { display: grid; gap: var(--auk-space); }
+.auk .auk-surface-field input,.auk .auk-surface-field select { min-width: 12rem; }
+.auk .auk-surface-image { margin: 0; color: var(--auk-muted); }
+.auk .auk-surface-unknown { padding: var(--auk-space); border: 1px dashed var(--auk-border); }
+.auk .auk-content-part { margin: var(--auk-space) 0 0; padding: var(--auk-space); border: 1px solid var(--auk-border); border-radius: var(--auk-radius); background: var(--auk-surface); }
+.auk figure.auk-content-part { display: grid; gap: var(--auk-space); }
+.auk .auk-content-part figcaption { font-weight: 500; }
+.auk .auk-content-part small { color: var(--auk-muted); }
+.auk .auk-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

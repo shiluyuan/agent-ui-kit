@@ -71,7 +71,7 @@ function policies(profile, key, omit, prefix = "") {
 function hostArchives(versionsForTest = versions, omit = "") {
   const host = archive("host-" + versionsForTest.host + omit + ".tgz", "package", {
     ...policies(versionsForTest, "host", omit),
-    "index.mjs": "fixture",
+    "dist/index.mjs": "fixture",
     "package.json": JSON.stringify({
       name: names.host,
       version: versionsForTest.host,
@@ -83,7 +83,7 @@ function hostArchives(versionsForTest = versions, omit = "") {
     "package",
     {
       ...policies(versionsForTest, "client", omit),
-      "index.mjs": "fixture",
+      "dist/index.mjs": "fixture",
       "package.json": JSON.stringify({
         name: names.client,
         version: versionsForTest.client,
@@ -210,7 +210,7 @@ test("checks host and client pins, release checksums and isolates workspace asse
       name: names.client,
       version: versions.client,
     }),
-    "index.mjs": "fixture",
+    "dist/index.mjs": "fixture",
     ".env.local": "PRIVATE=fixture",
   });
   reject(
@@ -221,7 +221,7 @@ test("checks host and client pins, release checksums and isolates workspace asse
   );
   const stale = archive("stale.tgz", "package", {
     "package.json": JSON.stringify({ name: names.client, version: "0.0.0" }),
-    "index.mjs": "fixture",
+    "dist/index.mjs": "fixture",
   });
   reject(
     "stale-client",
@@ -233,7 +233,7 @@ test("checks host and client pins, release checksums and isolates workspace asse
   const worker = archive(prefix + ".tar.gz", prefix, {
     "bin/agent-kernel": "fixture",
     "examples/echo-bridge.mjs": "fixture",
-    "bindings/node/index.mjs": "fixture",
+    "bindings/node/dist/index.mjs": "fixture",
     "bindings/node/package.json": JSON.stringify({
       name: names.client,
       version: versions.bundledClients[0],
@@ -459,14 +459,14 @@ test("Kernel preview is opt-in, pins the full stack and rejects mixed packages",
   const workerFiles = {
     "bin/agent-kernel": "#!/bin/sh\necho agent-kernel " + kernelCandidate.worker + "\n",
     "examples/echo-bridge.mjs": "fixture",
-    "bindings/node/index.mjs": "fixture",
+    "bindings/node/dist/index.mjs": "fixture",
     "bindings/node/package.json": JSON.stringify({
       name: names.client,
       version: kernelCandidate.client,
     }),
   };
   const worker = archive(prefix + ".tar.gz", prefix, {
-    ...workerFiles, ...policies(kernelCandidate, "client", null, "bindings/node/"),
+    ...workerFiles, ...policies(kernelCandidate, "client", null, "bindings/node/dist/"),
   });
   writeFileSync(
     worker + ".sha256",
@@ -514,10 +514,10 @@ test("Kernel preview is opt-in, pins the full stack and rejects mixed packages",
   }
   const stale = prefix.replace("x86_64", "aarch64");
   const incomplete = archive(stale + ".tar.gz", stale, {
-    ...workerFiles, ...policies(kernelCandidate, "client", "task-policy.wasm", "bindings/node/"),
+    ...workerFiles, ...policies(kernelCandidate, "client", "workflow-policy.wasm", "bindings/node/dist/"),
   });
   writeFileSync(incomplete + ".sha256", sha(incomplete) + "  " + basename(incomplete) + "\n");
-  reject("rc-missing-bundle", /Archive missing bindings\/node\/task-policy\.wasm/,
+  reject("rc-missing-bundle", /Archive missing bindings\/node\/dist\/workflow-policy\.wasm/,
     "--kernel-rc", "--kit", kit, "--kernel", incomplete);
   reject("rc-default", /Expected .*agent-host/, ...stack, "--kit", kit);
   reject(

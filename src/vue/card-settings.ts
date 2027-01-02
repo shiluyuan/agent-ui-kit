@@ -12,6 +12,7 @@ import {
   type PresentationOptions,
 } from "../core/presentation.js";
 import { resolveAppearance, type Appearance } from "../core/appearance.js";
+import type { AgentUIProfile } from "../core/profile-system.js";
 export type CardDisplay = Pick<Display, "reasoning" | "tools" | "artifacts">;
 export interface CardLabels {
   input?: string;
@@ -64,6 +65,7 @@ export function provideCardSettings(
   props: PresentationOptions & {
     appearance?: Partial<Appearance>;
     labels?: Partial<CardLabels>;
+    profile?: AgentUIProfile;
   },
 ) {
   const parent = useCardSettings();
@@ -71,8 +73,17 @@ export function provideCardSettings(
     key,
     computed(() => ({
       nested: true,
-      appearance: resolveAppearance(props.appearance, parent.value.appearance),
-      display: resolveDisplay(props, parent.value.display),
+      appearance: resolveAppearance(
+        { ...props.profile?.ui.appearance, ...props.appearance },
+        parent.value.appearance,
+      ),
+      display: resolveDisplay(
+        {
+          preset: props.preset ?? props.profile?.ui.preset,
+          display: { ...props.profile?.ui.display, ...props.display },
+        },
+        parent.value.display,
+      ),
       labels: { ...parent.value.labels, ...props.labels },
     })),
   );

@@ -1,11 +1,12 @@
 import { defineComponent, h, type DefineComponent, type PropType, type SlotsType, type VNode } from "vue";
 import type { Entry } from "../core/index.js";
 import { useCardSettings } from "./card-settings.js";
+import { Markdown } from "./markdown.js";
+import { ContentPartView, type RenderableContentPart } from "./content-part.js";
 type MessageEntry = Extract<Entry, { kind: "message" }>;
-type ResourcePart = Exclude<NonNullable<MessageEntry["parts"]>[number], { kind: "text" }>;
+type ResourcePart = RenderableContentPart;
 type ContentSlot = (props: { entry: MessageEntry }) => VNode[];
 const roles = { user: "You", assistant: "Assistant", system: "System" };
-
 type MessageSlots = {
     default?: ContentSlot; avatar?: ContentSlot; actions?: ContentSlot;
     resource?: (props: { part: ResourcePart }) => VNode[];
@@ -27,9 +28,12 @@ export const Message: DefineComponent<{ entry: MessageEntry; label?: string }> &
         "data-variant": settings.value.appearance.messages,
       }, [
         h("header", [slots.avatar?.({ entry }), label ?? roles[entry.role]]),
-        slots.default ? slots.default({ entry }) : h("p", { class: "auk-message-text" }, entry.text),
+        slots.default ? slots.default({ entry }) : h(Markdown, { text: entry.text }),
         ...(entry.parts ?? []).filter((part) => part.kind !== "text").map((part) =>
-          h("span", { class: "auk-resource" }, [slots.resource?.({ part }) ?? part.label]),
+          h("div", { class: "auk-resource" }, [h(ContentPartView, {
+            part,
+            renderResource: (value: ResourcePart) => slots.resource?.({ part: value }),
+          })]),
         ),
         slots.actions && h("div", { class: "auk-options" }, [slots.actions({ entry })]),
       ]);

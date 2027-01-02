@@ -5,8 +5,10 @@ import { toJsxRuntime } from "hast-util-to-jsx-runtime";
 import type { Entry } from "../core/index.js";
 import { parseMarkdown } from "../dom/markdown.js";
 import { useSettings } from "./theme.js";
+import { ContentPartView, type RenderableContentPart } from "./content-part.js";
 
 type MessageEntry = Extract<Entry, { kind: "message" }>;
+type ResourcePart = RenderableContentPart;
 
 export interface MessageProps {
   entry: MessageEntry;
@@ -14,9 +16,7 @@ export interface MessageProps {
   avatar?: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
-  renderResource?: (part: {
-    kind: "attachment" | "citation"; label: string; resourceId: string;
-  }) => ReactNode;
+  renderResource?: (part: ResourcePart) => ReactNode;
 }
 
 export function Message({ entry, label, avatar, actions, children, renderResource }: MessageProps) {
@@ -29,7 +29,9 @@ export function Message({ entry, label, avatar, actions, children, renderResourc
         toJsxRuntime(parseMarkdown(entry.text, ["irc:", "ircs:", "xmpp:"]), { Fragment, jsx, jsxs })
       ) : children}
       {entry.parts?.filter((part) => part.kind !== "text").map((part, i) => (
-        <span className="auk-resource" key={i}>{renderResource?.(part) ?? part.label}</span>
+        <div className="auk-resource" key={i}>
+          <ContentPartView part={part} renderResource={renderResource} />
+        </div>
       ))}
       {actions != null && <div className="auk-options">{actions}</div>}
     </article>

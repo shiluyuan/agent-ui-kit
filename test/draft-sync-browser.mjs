@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import { findBrowserExecutable } from "./browser-executable.mjs";
 import { openBrowserHost } from "./browser-host.mjs";
 
 let current = { scope: "private", revision: 0, draft: null };
@@ -49,8 +50,10 @@ async function open(framework, width) {
   return { page, status, press, text, fits };
 }
 try {
+const executablePath = findBrowserExecutable(chromium);
+if (!executablePath) throw new Error("No Chromium-compatible browser executable found");
   browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+    executablePath,
     args: ["--no-sandbox"],
   });
   for (const [first, second] of [["react", "vue"], ["vue", "react"]]) {

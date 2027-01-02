@@ -1,6 +1,7 @@
 import type { Definitions as D, EventType } from "./generated/types.js";
 export type { EventType };
 export type Payload<T extends EventType> = D[T];
+export type ContentPart = D["part"];
 export interface Envelope {
   readonly version: 1;
   readonly id: string;

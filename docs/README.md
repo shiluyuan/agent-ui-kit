@@ -8,11 +8,15 @@
 
 [组件、配置继承与 --design 生成项目](studio.md) · [AG-UI 一致性与重连](ag-ui-recovery.md)
 
-[可视化配置器与紧凑中文工作台](designer.md) · 在仓库根目录运行 `npm run demo:designer`，预览 React 或 Vue 3，调整事件、排版、折叠与配色，导出 JSON。
+[统一产品 Demo Hub](../README.md#统一产品-demo-hub) · 在仓库根目录运行 `npm run demo`，在一个页面内查看产品形态、时间回放、事件映射、Coding / Review、Bot / Fleet、Surface、Kernel Bridge 和配置实验室。
+
+[可视化配置器与紧凑中文工作台](designer.md) · 在仓库根目录运行 `npm run demo:designer`，预览 React 或 Vue 3，调整事件、排版、折叠与配色，导出 JSON。该命令保留为独立调试入口。
 
 [按产品选择事件、折叠与工作台排版](product-profiles.md) · 包含 10、20、30、32 种事件配置，AG-UI 1.0 接入表，以及 React 和 Vue 3 的回放示例。
 
 [按产品和伙伴设置排版](typography.md) · 单 Agent 模板用顶栏 **Aa** 调整字号、行高和间距。主对话默认 14px / 1.55，侧边栏默认 13px / 1.5。支持 React、Vue 3、JSON 导入导出和本地保存。
+
+[当前架构状态](status-current.md) · [Runtime 到 UI 契约](runtime-to-ui.md) · [Surface Runtime](surface-runtime.md) · [Profile System](profile-system.md) · [当前兼容清单](compatibility-current.md) · [当前验收入口](acceptance-current.md)
 
 [单 Agent 持久化接入](single-agent.md) · 给主对话、侧栏、浮窗和编辑助手增加 `--durable` 即可启用会话恢复、记忆和分支。以下单会话说明默认使用轻量模式。
 
@@ -46,6 +50,6 @@
 
 ## 接口与样例
 
-UI 事件使用 `agent-ui.events/1`，Kernel 的宿主协议为 `agent-kernel.host/1`。二者分别演进。[模块地图](modules.md)标出了转换、持久化、渲染和用户操作各自的责任。用[事件 JSON Schema](contracts/ui-event.schema.json)、[示例会话](examples/conversation.jsonl)、[后台任务样例](examples/background.jsonl)和[离线检查器](examples/check.py)可以独立开发适配器。
+UI 事件使用 `agent-ui.events/1`，Runtime 到 UI 的映射使用 `runtime-to-ui/1`，Kernel 的宿主协议为 `agent-kernel.host/1`。三者分别演进。[模块地图](modules.md)标出了转换、持久化、渲染和用户操作各自的责任。用[UI 事件 JSON Schema](contracts/ui-event.schema.json)、[Runtime JSON Schema](contracts/runtime-to-ui.schema.json)、[Surface JSON Schema](contracts/surface-event.schema.json)、[示例会话](examples/conversation.jsonl)、[后台任务样例](examples/background.jsonl)和[离线检查器](examples/check.py)可以独立开发适配器。
 
 [项目首页](../README.md) · [Loom 与 Ark 宿主场景](host-scenarios.md) · [多产品事件回放](product-flows.md) · [Orca、AionUi 与 OpenMausBot 对照](external-apps.md)

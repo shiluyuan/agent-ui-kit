@@ -57,3 +57,5 @@ export * from "./draft-indicator.js";
 export * from "./session-workspace.js";
 export * from "./coding-surface.js";
 export * from "./activity-stream.js";
+export * from "./surface.js";
+export * from "./content-part.js";

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { projectWorkflowSnapshot } from "@shiluyuan/agent-ui-kit/adapters/workflow";
 import { chromium } from "playwright-core";
+import { findBrowserExecutable } from "./browser-executable.mjs";
 import { openJournal } from "../examples/sqlite-host.mjs";
 import { openBrowserHost } from "./browser-host.mjs";
 
@@ -39,8 +40,10 @@ emit("run.status", { status: "succeeded" });
 let host, browser;
 try {
   host = await openBrowserHost({ journal, sessionId, app: "test/tool-cards-app.jsx" });
+const executablePath = findBrowserExecutable(chromium);
+if (!executablePath) throw new Error("No Chromium-compatible browser executable found");
   browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium", args: ["--no-sandbox"],
+    executablePath, args: ["--no-sandbox"],
   });
   for (const framework of ["react", "vue"]) {
     const page = await browser.newPage({ viewport: { width: 360, height: 790 } });

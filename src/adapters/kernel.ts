@@ -122,4 +122,12 @@ export function projectKernelEvent(fact: KernelFact): DraftEvent[] {
   return [];
 }
 
+export { createKernelFactMiddleware } from "./runtime/kernel-fact.js";
+export type {
+  KernelFactMiddleware,
+  KernelFactMiddlewareOptions,
+  KernelFactMetrics,
+  KernelFactScope,
+} from "./runtime/kernel-fact.js";
+
 export * from "./acp-recovery.js";

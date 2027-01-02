@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { build } from "esbuild";
 import { chromium } from "playwright-core";
+import { findBrowserExecutable } from "./browser-executable.mjs";
 
 const kit = join(import.meta.dirname, "..");
 const mounts = {
@@ -264,8 +265,10 @@ async function exercise(page, framework) {
   assert.equal(await search.getAttribute("aria-label"), "Search capabilities");
 }
 
+const executablePath = findBrowserExecutable(chromium);
+if (!executablePath) throw new Error("No Chromium-compatible browser executable found");
 const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
+  executablePath,
 });
 try {
   for (const framework of Object.keys(mounts)) {

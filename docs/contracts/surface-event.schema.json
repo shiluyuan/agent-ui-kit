@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:shiluyuan:agent-ui-kit:surface:1",
+  "title": "Agent UI surface event envelope v1",
+  "type": "object",
+  "properties": {
+    "version": {"const": 1},
+    "id": {"type": "string", "minLength": 1},
+    "sequence": {"type": "integer", "minimum": 1},
+    "sessionId": {"type": "string", "minLength": 1},
+    "runId": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+    "surfaceId": {"type": "string", "minLength": 1},
+    "catalogId": {"type": "string", "minLength": 1},
+    "revision": {"type": "integer", "minimum": 1},
+    "createdAt": {"type": "string", "format": "date-time"},
+    "type": {"enum": ["surface.opened", "surface.updated", "surface.patch", "surface.action_requested", "surface.action_submitted", "surface.closed", "surface.expired", "surface.error"]},
+    "data": {"type": "object"}
+  },
+  "required": ["version", "id", "sequence", "sessionId", "runId", "surfaceId", "catalogId", "revision", "createdAt", "type", "data"],
+  "additionalProperties": false
+}

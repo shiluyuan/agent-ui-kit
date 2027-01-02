@@ -21,6 +21,66 @@
       "types": "./dist/core/index.d.ts",
       "import": "./dist/core/index.js"
     },
+    "./surfaces": {
+      "types": "./dist/surfaces/index.d.ts",
+      "import": "./dist/surfaces/index.js"
+    },
+    "./profiles": {
+      "types": "./dist/profiles/index.d.ts",
+      "import": "./dist/profiles/index.js"
+    },
+    "./adapters/registry": {
+      "types": "./dist/adapters/registry.d.ts",
+      "import": "./dist/adapters/registry.js"
+    },
+    "./adapters/shared": {
+      "types": "./dist/adapters/shared/index.d.ts",
+      "import": "./dist/adapters/shared/index.js"
+    },
+    "./adapters/runtime/kernel": {
+      "types": "./dist/adapters/runtime/kernel.d.ts",
+      "import": "./dist/adapters/runtime/kernel.js"
+    },
+    "./adapters/runtime/kernel-fact": {
+      "types": "./dist/adapters/runtime/kernel-fact.d.ts",
+      "import": "./dist/adapters/runtime/kernel-fact.js"
+    },
+    "./adapters/runtime": {
+      "types": "./dist/adapters/runtime/index.d.ts",
+      "import": "./dist/adapters/runtime/index.js"
+    },
+    "./adapters/runtime/ag-ui": {
+      "types": "./dist/adapters/runtime/ag-ui.d.ts",
+      "import": "./dist/adapters/runtime/ag-ui.js"
+    },
+    "./adapters/runtime/workflow": {
+      "types": "./dist/adapters/runtime/workflow.d.ts",
+      "import": "./dist/adapters/runtime/workflow.js"
+    },
+    "./adapters/surfaces": {
+      "types": "./dist/adapters/surfaces/index.d.ts",
+      "import": "./dist/adapters/surfaces/index.js"
+    },
+    "./adapters/surfaces/a2ui": {
+      "types": "./dist/adapters/surfaces/a2ui/index.d.ts",
+      "import": "./dist/adapters/surfaces/a2ui/index.js"
+    },
+    "./adapters/surfaces/openui": {
+      "types": "./dist/adapters/surfaces/openui/index.d.ts",
+      "import": "./dist/adapters/surfaces/openui/index.js"
+    },
+    "./adapters/surfaces/mcp-apps": {
+      "types": "./dist/adapters/surfaces/mcp-apps/index.d.ts",
+      "import": "./dist/adapters/surfaces/mcp-apps/index.js"
+    },
+    "./adapters/products": {
+      "types": "./dist/adapters/products/index.d.ts",
+      "import": "./dist/adapters/products/index.js"
+    },
+    "./profile-system": {
+      "types": "./dist/core/profile-system.d.ts",
+      "import": "./dist/core/profile-system.js"
+    },
     "./adapters/kernel": {
       "types": "./dist/adapters/kernel.d.ts",
       "import": "./dist/adapters/kernel.js"
@@ -132,13 +192,14 @@
     "test:designer": "npm run build && node test/designer-browser.mjs",
     "demo:workbench": "npm run build && node examples/workbench/serve.mjs",
     "test:workbench": "npm run build && node test/workbench-browser.mjs",
-    "test:browser": "npm run build && node test/browser.mjs",
+    "test:browser": "npm run build && node test/browser.mjs && node test/legacy-browser.mjs",
     "test:visual": "node test/visual/capture.mjs && python3 test/visual/report.py",
     "prepack": "npm run build",
     "demo": "npm run build && node examples/serve.mjs",
     "starter": "npm run build && node examples/starter/server.mjs",
     "demo:agent": "npm run build && bash demo/agent-demo/setup.sh --replay",
-    "test:agent": "npm run demo:agent && node demo/agent-demo/test.mjs"
+    "test:agent": "npm run demo:agent && node demo/agent-demo/test.mjs",
+    "test:legacy-browser": "npm run build && node test/legacy-browser.mjs"
   },
   "peerDependencies": {
     "react": ">=18.3 <20",
@@ -150,22 +211,23 @@
     "fast-json-patch": "3.1.1",
     "hast-util-to-jsx-runtime": "2.3.7",
     "remark-gfm": "4.0.1",
-    "unified": "11.0.5",
     "remark-parse": "11.0.0",
-    "remark-rehype": "11.1.2"
+    "remark-rehype": "11.1.2",
+    "unified": "11.0.5"
   },
   "devDependencies": {
+    "@types/hast": "3.0.5",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "esbuild": "0.25.12",
+    "lucide-react": "0.577.0",
     "playwright-core": "1.56.1",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "typescript": "5.9.3",
-    "vue": "3.5.46",
-    "@types/hast": "3.0.5"
+    "vue": "3.5.46"
   },
   "engines": {
     "node": ">=20.19"

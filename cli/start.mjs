@@ -18,7 +18,10 @@ const checking = process.argv[2] === "--check";
 // leave Wasm loading to the SDKs. No module is instantiated by this check.
 function checkPolicies(key, directory) {
   for (const file of versions.policies?.[key] ?? []) {
-    if (!WebAssembly.validate(readFileSync(join(directory, file))))
+    const direct = join(directory, file);
+    const modern = join(directory, "dist", file);
+    const path = existsSync(direct) ? direct : modern;
+    if (!existsSync(path) || !WebAssembly.validate(readFileSync(path)))
       throw Error("Invalid " + key + " policy module " + file);
   }
 }

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:shiluyuan:agent-ui-kit:runtime-to-ui:1",
+  "title": "Agent UI runtime-to-ui event envelope v1",
+  "type": "object",
+  "properties": {
+    "version": {"const": 1},
+    "id": {"type": "string", "minLength": 1},
+    "sequence": {"type": "integer", "minimum": 1},
+    "runtimeSequence": {"type": "string", "minLength": 1},
+    "executionId": {"type": "string", "minLength": 1},
+    "epoch": {"type": "string", "minLength": 1},
+    "sessionId": {"type": "string", "minLength": 1},
+    "runId": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+    "createdAt": {"type": "string", "format": "date-time"},
+    "harnessId": {"type": "string", "minLength": 1},
+    "transportId": {"type": "string", "minLength": 1},
+    "type": {
+      "enum": [
+        "run.started", "run.status", "run.waiting", "run.resumed", "run.parent_linked", "run.declaration",
+        "message.delta", "message.completed", "message.snapshot", "reasoning.delta", "reasoning.completed",
+        "tool.input.delta", "tool.input.ready", "tool.started", "tool.progress", "tool.completed",
+        "approval.requested", "approval.resolved", "approval.expired", "interaction.requested", "interaction.answered", "interaction.expired",
+        "activity.snapshot", "activity.delta", "usage.observed", "task.linked", "task.updated", "delegation.observed", "artifact.saved", "extension.published", "run.diagnostic",
+        "input.receipt", "prompt.injection", "diff.updated", "terminal.output", "run.options", "run.capabilities", "artifact.observed",
+        "artifact.versioned", "artifact.preview_available", "resource.created", "resource.updated",
+        "citation.observed", "file.changed", "state.snapshot", "state.delta", "state.reset", "state.conflict",
+        "surface.opened", "surface.updated", "surface.patch", "surface.action_requested",
+        "surface.action_submitted", "surface.closed", "surface.expired", "surface.error"
+      ]
+    },
+    "data": {"type": "object"}
+  },
+  "required": ["version", "id", "sequence", "runtimeSequence", "executionId", "epoch", "sessionId", "runId", "createdAt", "type", "data"],
+  "additionalProperties": false
+}

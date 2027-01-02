@@ -61,6 +61,15 @@ function assertMembers(paths, prefix, required) {
       );
 }
 
+function assertPolicyMembers(paths, prefix, required) {
+  for (const file of required) {
+    if (!paths.has(prefix + "/" + file) && !paths.has(prefix + "/dist/" + file))
+      throw Error(
+        "Archive missing " + file + ". Build and package the matching release first.",
+      );
+  }
+}
+
 function expectedDigest(file, required) {
   const sidecar = file + ".sha256";
   const source = existsSync(sidecar)
@@ -114,7 +123,7 @@ export function copyPackage(key, source, vendor, required, profile = versions) {
     );
   if (key === "host" && pkg.peerDependencies?.[names.client] !== profile.client)
     throw Error("Host SDK must declare Kernel client " + profile.client);
-  assertMembers(entries, "package", profile.policies?.[key] ?? []);
+  assertPolicyMembers(entries, "package", profile.policies?.[key] ?? []);
   return { copy: { ...copy, name, version }, pkg, path };
 }
 
@@ -133,9 +142,9 @@ export function copyWorker(source, vendor, profile = versions) {
   assertLayout(path, prefix, [
     "bin/agent-kernel",
     "examples/echo-bridge.mjs",
-    "bindings/node/index.mjs",
+    "bindings/node/dist/index.mjs",
     "bindings/node/package.json",
-    ...(profile.policies?.client ?? []).map((file) => "bindings/node/" + file),
+    ...(profile.policies?.client ?? []).map((file) => "bindings/node/dist/" + file),
   ]);
   const bundled = JSON.parse(
     readMember(path, prefix + "/bindings/node/package.json"),

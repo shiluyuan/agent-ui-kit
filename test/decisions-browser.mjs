@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { openBrowserHost } from "./browser-host.mjs";
 import { chromium } from "playwright-core";
+import { findBrowserExecutable } from "./browser-executable.mjs";
 const host = await openBrowserHost({ app: "test/decisions-app.jsx" });
+const executablePath = findBrowserExecutable(chromium);
+if (!executablePath) throw new Error("No Chromium-compatible browser executable found");
 const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
+  executablePath,
   args: ["--no-sandbox"],
 });
 try {

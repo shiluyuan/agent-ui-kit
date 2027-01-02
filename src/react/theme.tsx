@@ -25,6 +25,7 @@ import { resolveAppearance, type Appearance } from "../core/appearance.js";
 export type { Appearance } from "../core/appearance.js";
 import { promptDeliveryMessage } from "../core/prompt-injection.js";
 import { diagnosticLabels } from "../core/run-messages.js";
+import type { AgentUIProfile } from "../core/profile-system.js";
 const en = {
   ...diagnosticLabels.en,
   model: "Model",
@@ -147,6 +148,7 @@ export function AgentUI({
   typography,
   tokens,
   preset,
+  profile,
   display,
   labels,
   children,
@@ -160,18 +162,34 @@ export function AgentUI({
     density?: "compact" | "comfortable";
     typography?: TypographyInput;
     tokens?: ThemeTokens;
+    /** Optional product configuration. Explicit props override profile defaults. */
+    profile?: AgentUIProfile;
     labels?: Partial<Labels>;
     children?: ReactNode;
   }) {
   const parent = useSettings();
-  const variables = typography
-    ? typographyVariables(typography, tokens)
-    : themeVariables(tokens);
+  const profileUi = profile?.ui;
+  const resolvedTypography = typography ?? profileUi?.typography;
+  const resolvedTokens = { ...profileUi?.tokens, ...tokens };
+  const resolvedAppearance = resolveAppearance(
+    { ...profileUi?.appearance, ...appearance },
+    parent.appearance,
+  );
+  const resolvedDisplay = resolveDisplay(
+    {
+      preset: preset ?? profileUi?.preset,
+      display: { ...profileUi?.display, ...display },
+    },
+    parent.display,
+  );
+  const variables = resolvedTypography
+    ? typographyVariables(resolvedTypography, resolvedTokens)
+    : themeVariables(resolvedTokens);
   return (
     <Settings.Provider
       value={{
-        appearance: resolveAppearance(appearance, parent.appearance),
-        display: resolveDisplay({ preset, display }, parent.display),
+        appearance: resolvedAppearance,
+        display: resolvedDisplay,
         labels: { ...parent.labels, ...labels },
         nested: true,
       }}
@@ -182,13 +200,13 @@ export function AgentUI({
         data-root={parent.nested ? undefined : ""}
         data-theme={theme ?? (parent.nested ? undefined : "auto")}
         data-typography={
-          typography
-            ? typeof typography === "string"
-              ? typography
-              : typography.preset
+          resolvedTypography
+            ? typeof resolvedTypography === "string"
+              ? resolvedTypography
+              : resolvedTypography.preset
             : undefined
         }
-        data-density={density ?? (parent.nested ? undefined : "compact")}
+        data-density={density ?? profileUi?.density ?? (parent.nested ? undefined : "compact")}
         style={{ ...style, ...variables } as CSSProperties}
       >
         {children}

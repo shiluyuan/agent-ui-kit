@@ -66,3 +66,6 @@ export type { TurnHistoryProps, TurnHistoryOptions } from "./conversations/turn-
 export { resultWorkspaceOptions, type ResultActions, type ResultIdentity } from "./conversations/turn-result.js";
 export * from "./coding-surface.js";
 export * from "./activity-stream.js";
+export * from "./runtime-to-ui.js";
+export * from "./shared-state.js";
+export * from "./profile-system.js";

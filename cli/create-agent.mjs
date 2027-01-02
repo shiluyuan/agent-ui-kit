@@ -128,7 +128,7 @@ function generate(dest, args, temp) {
         key,
         args[key],
         vendor,
-        ["index.mjs"],
+        ["dist/index.mjs"],
         versions,
       ).copy;
   }

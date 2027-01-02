@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { chromium } from "playwright-core";
+import { findBrowserExecutable } from "./browser-executable.mjs";
 import { openJournal } from "../examples/sqlite-host.mjs";
 import { openBrowserHost } from "./browser-host.mjs";
 
@@ -118,8 +119,10 @@ async function exercise(browser, framework) {
     db.close();
   }
 }
+const executablePath = findBrowserExecutable(chromium);
+if (!executablePath) throw new Error("No Chromium-compatible browser executable found");
 const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium", args: ["--no-sandbox"],
+  executablePath, args: ["--no-sandbox"],
 });
 try {
   for (const framework of ["react", "vue"]) await exercise(browser, framework);

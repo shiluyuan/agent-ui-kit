@@ -29,15 +29,17 @@ npm run demo:agent
 
 用浏览器直接打开 `demo/agent-demo/build/Agent-Demo-Workspace.html`。在渠道周报里选一个渠道看走势，打开「源数据」核对明细，再点输入区的「播放」回放预算追问。页面使用合成数据和两轮预录对话，可离线筛选图表、导出 CSV 和 Markdown，无需启动服务或调用模型。要输入新问题，请按[演示说明](demo/agent-demo/README.md#启动实时对话)启动服务端。
 
-## 先试一次审批
+## 统一产品 Demo Hub
 
-在同一源码目录运行以下命令，回放带工具审批的[示例会话](docs/examples/conversation.jsonl)。无需模型密钥、数据库或 worker。
+在同一源码目录运行以下命令，打开统一的产品级 Demo Hub。无需模型密钥、数据库或 worker。
 
 ```sh
 npm run demo
 ```
 
-打开 [127.0.0.1:4173](http://127.0.0.1:4173)，在「读取说明文件」上选「允许一次」或「拒绝」，观察工具卡的结果。把「外观」从气泡切到三栏工作台，再切到文档，刚才的决定仍保留在同一份会话中。刷新可重试另一种选择。这里的按钮只修改样例状态。
+打开 [127.0.0.1:4173](http://127.0.0.1:4173)。这是唯一的主入口，所有产品 Demo 和能力页面都在同一个前端内切换。`产品 Demo` 页面包含 Agent Demo、Designer、Workbench、Solo Lab、Starter、Workspace 和 Devtools。每个 Tab 直接加载仓库原来的 HTML、CSS、构建产物和交互，统一 Hub 只负责导航，不重新绘制产品页面。其他页面包含产品形态、时间回放、事件映射、Coding / Review、Bot / Fleet、Surface、Kernel Bridge 和配置实验室。Kernel Bridge 会把 Kernel `runtime.event` 经 middleware、HTTP page、SSE 和 `watchConversation` 接入真实 Conversation，fixture 只提供可审计的离线回放数据。
+
+仓库仍保留 `npm run demo:designer`、`npm run demo:workbench`、`npm run demo:solo` 和 `npm run demo:agent` 作为兼容性调试入口。日常查看产品 Demo 只需要打开统一 Hub，不需要分别启动这些页面。
 
 要看 React 和 Vue 3 对同一份数据的呈现，按 Ctrl+C 后运行 `npm run demo:designer`。在[配置器](docs/designer.md)切换框架、调整排版与折叠方式，导出的 JSON 可交给[项目生成器](docs/studio.md)。
 
@@ -101,9 +103,11 @@ export function Chat({ sessionId, source }: { sessionId: string; source: EventSo
 
 这段代码只读。要发送消息、审批、取消执行或打开指定版本的产物，请绑定[宿主操作和能力声明](docs/integration.md)。每次操作仍由服务端重新鉴权和去重。
 
-**Vue 3** 使用 `@shiluyuan/agent-ui-kit/vue` 的 `useTimeline` 和独立卡片。直接复制 [Vue 单文件组件](docs/first-run.md#换成业务系统的实时会话)，或查看两套框架的[完整工作台](docs/integration.md#三栏工作台)和[助手侧栏](docs/agent-panel.md)。
+**Vue 3** 使用 `@shiluyuan/agent-ui-kit/vue` 的 `Conversation`、`PendingList`、`RunTree` 和 `ActivityStream`。需要细粒度布局时，再使用 `useTimeline` 和独立卡片。直接复制 [Vue 单文件组件](docs/first-run.md#换成业务系统的实时会话)，或查看两套框架的[完整工作台](docs/integration.md#三栏工作台)和[助手侧栏](docs/agent-panel.md)。
 
 ## 进阶用法
+
+当前架构以四层为边界。Runtime Adapter 接收 Kernel 或 AG-UI 事实，Core 负责可回放状态，Surface Runtime 负责动态 UI，Profile Resolver 负责产品形态和展示策略。详见[当前架构状态](docs/status-current.md)、[Runtime 到 UI 契约](docs/runtime-to-ui.md)、[Surface Runtime](docs/surface-runtime.md)和[Profile System](docs/profile-system.md)。
 
 - **把执行过程交给用户检查**　用[四档过程](docs/presentation.md)控制信息密度，在[问答和逐项审阅](docs/decisions.md)中收集决定。`WorkDetails` 的 [`showTimeline` 和 `showDependencies`](docs/work-details.md)可展示步骤耗时与上下游依赖。
 - **让用户继续上次的任务**　从[两轮演练](docs/solo-lab.md)了解工具权限、版本化产物和中断恢复。需要跨设备接着编辑时，按[草稿同步](docs/draft-sync.md)接入自己的读写服务。
